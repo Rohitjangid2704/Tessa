@@ -2,6 +2,7 @@ from collections.abc import Mapping, Sequence
 
 from tessa_api.schemas.common import Verdict
 from tessa_api.schemas.enums import VerdictStatus, VerdictTier
+from tessa_api.schemas.measure import CaseMeasure
 
 SCENARIO_TIMEOUT = "scenario_timeout"
 ATTEMPT_ERRORED = "attempt_errored"
@@ -43,7 +44,11 @@ def step_rollup(verdicts: Sequence[Verdict]) -> Verdict | None:
 def refreshed_attempt_verdict(
     stored: Verdict | None, before: Sequence[Verdict], after: Sequence[Verdict]
 ) -> Verdict | None:
-    if stored is None or stored.reason_code in ATTEMPT_LEVEL_REASON_CODES:
+    if (
+        stored is None
+        or stored.reason_code in ATTEMPT_LEVEL_REASON_CODES
+        or stored.measure is not None
+    ):
         return stored
     stored_severity = STEP_SEVERITY.get(stored.status)
     rolled_after = step_rollup(after)
@@ -61,7 +66,14 @@ def first_with_status(verdicts: Sequence[Verdict], status: VerdictStatus) -> Ver
     return next(verdict for verdict in verdicts if verdict.status is status)
 
 
-def uncertain_attempts_verdict(reason_code: str, reason: str | None) -> Verdict:
+def deciding_measure(verdicts: Sequence[Verdict]) -> CaseMeasure | None:
+    failed = next((verdict for verdict in verdicts if verdict.status is VerdictStatus.fail), None)
+    return (failed if failed is not None else verdicts[0]).measure
+
+
+def uncertain_attempts_verdict(
+    reason_code: str, reason: str | None, measure: CaseMeasure | None = None
+) -> Verdict:
     return Verdict(
         status=VerdictStatus.uncertain,
         tier=VerdictTier.code,
@@ -69,6 +81,7 @@ def uncertain_attempts_verdict(reason_code: str, reason: str | None) -> Verdict:
         reason_code=reason_code,
         reason=clip_reason(reason),
         skip_reason=None,
+        measure=measure,
     )
 
 
@@ -87,6 +100,7 @@ def aggregate_attempt_verdicts(verdicts: Sequence[Verdict]) -> Verdict:
             reason_code=ATTEMPTS_DISAGREE,
             reason=f"{passed} of {len(verdicts)} attempts passed",
             skip_reason=None,
+            measure=deciding_measure(verdicts),
         )
     if VerdictStatus.fail in statuses:
         return first_with_status(verdicts, VerdictStatus.fail)
@@ -95,5 +109,6 @@ def aggregate_attempt_verdicts(verdicts: Sequence[Verdict]) -> Verdict:
             ATTEMPTS_UNCERTAIN,
             first_with_status(verdicts, VerdictStatus.uncertain).reason
             or "at least one attempt was uncertain",
+            deciding_measure(verdicts),
         )
     return first_with_status(verdicts, VerdictStatus.pass_)

@@ -8,7 +8,7 @@ const NO_STDIN: ["ignore", "pipe", "pipe"] = ["ignore", "pipe", "pipe"];
 
 export const REPOSITORY_ROOT = path.resolve(process.cwd(), "..");
 export const API_ROOT = path.join(REPOSITORY_ROOT, "api");
-export const COMPOSE_FILE = path.join(REPOSITORY_ROOT, "deploy", "docker-compose.yml");
+export const COMPOSE_FILE = path.join(REPOSITORY_ROOT, "compose.yaml");
 export const DEFAULT_FIXTURE_DIRECTORY = path.join(API_ROOT, "tests", "fixtures", "bundles", "out");
 
 export const VIEWER_CREDENTIALS = {

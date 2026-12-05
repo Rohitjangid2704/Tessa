@@ -4,6 +4,7 @@ import pytest
 
 from tessa_api.schemas.enums import Tier0Check
 from tessa_api.schemas.scenario import HttpStep, SseStep
+from tessa_demo.server import RunningTarget
 from tessa_worker.adapters.http import HttpAdapter
 from tessa_worker.adapters.sse import SseAdapter
 from tessa_worker.checks.tier0 import evaluate_tier0
@@ -11,7 +12,6 @@ from tests.adapters.support import local_context
 from tests.adapters.test_http_adapter import api_context
 from tests.adapters.test_sse_adapter import chat_context
 from tests.checks.support import CONTEXT, checks_of
-from tests.fake_target.server import RunningTarget
 
 
 def api_step(path: str, expect: dict[str, Any], query: dict[str, Any] | None = None) -> HttpStep:

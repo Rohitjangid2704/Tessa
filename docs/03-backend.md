@@ -97,13 +97,12 @@ Some keys must hold the same value in several files. The defaults already match:
 
 ## Run everything in Docker instead
 
-The compose file can also build and run the API, the worker and the web app as containers. Create the `.env` files first (as above), then:
+`docker compose up` from the repository root starts Postgres, Temporal, the API, the worker, the web app and the demo app as containers. A one-shot `secrets` service generates the keys that must match across services on the first start and keeps them in the `tessa-secrets` volume, and a one-shot `migrate` service applies the migrations before the API starts. Settings go in the root `.env` (copy `.env.example`); `api/.env`, `worker/.env` and `client/.env.local` still work as overrides.
 
 ```bash
-docker compose -f deploy/docker-compose.yml --profile temporal --profile apps --profile web build
-docker compose -f deploy/docker-compose.yml --profile temporal --profile apps up -d
-docker compose -f deploy/docker-compose.yml --profile apps run --rm api alembic upgrade head
-docker compose -f deploy/docker-compose.yml --profile web up -d web
+docker compose pull              # fetch the published images (optional)
+docker compose up                # start everything
+docker compose up --build        # build the images from this checkout instead
 ```
 
 The containers override only the hostnames (`postgres`, `temporal`, `api`), use the `tessa-data` volume for files and run Chromium headless. Do not run a native API on port 8000 at the same time.

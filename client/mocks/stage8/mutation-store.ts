@@ -144,6 +144,7 @@ export class MutationStore {
       run_id: run.runId,
       mutant_id: run.mutantId,
       plan_id: run.planId,
+      baseline_run_id: null,
       status: entry?.run.status ?? FALLBACK_STATUS,
       outcomes: run.outcomes.map((item) => ({ ...item, caught_by: [...item.caught_by] })),
       power: run.power,
@@ -159,18 +160,14 @@ export class MutationStore {
     const killed = measured.filter((mutant) => mutant.last_outcome === "killed").length;
     const survivors = measured
       .filter((mutant) => mutant.last_outcome === "survived")
-      .map(
-        (mutant): MutationSurvivor => ({
-          mutant_id: mutant.id,
-          name: mutant.name,
-          invariant_ids: [...mutant.expected_catchers],
-        }),
-      );
+      .map((mutant): MutationSurvivor => ({
+        mutant_id: mutant.id,
+        name: mutant.name,
+        invariant_ids: [...mutant.expected_catchers],
+      }));
     const counts = new Map<string, MutationInvariantPower>();
     for (const mutant of measured) {
-      const latest = this.runsOfMutant(mutant.id).find(
-        (run) => this.statusOf(run) === "completed",
-      );
+      const latest = this.runsOfMutant(mutant.id).find((run) => this.statusOf(run) === "completed");
       for (const item of latest?.outcomes ?? []) {
         if (item.outcome !== "killed" && item.outcome !== "survived") {
           continue;

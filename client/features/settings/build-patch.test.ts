@@ -67,14 +67,14 @@ describe("buildSettingsPatch", () => {
       models: edited("models", settings, {
         [leafId("models", "judge", "effort")]: "high",
         [leafId("models", "judge", "max_usd")]: "0.1",
-        [leafId("models", "attack", "model")]: "  gpt-5.2-pro  ",
+        [leafId("models", "judge_tiebreak", "model")]: "  tiebreak-model  ",
       }),
     });
 
     expect(patch).toEqual({
       models: {
         judge: { effort: "high", max_usd: 0.1 },
-        attack: { model: "gpt-5.2-pro" },
+        judge_tiebreak: { model: "tiebreak-model" },
       },
     });
     expect(countPatchLeaves(patch)).toBe(3);
@@ -145,25 +145,28 @@ describe("buildSettingsPatch", () => {
     expect(patch).toEqual({ thresholds: { probe_confidence: null } });
   });
 
-  it("sets the Jev URL, removes it when emptied and leaves an unset one alone", () => {
-    const unset = settingsWith();
-    const jevId = leafId("endpoints", "jev_url");
+  it("sets the Laya URL, leaves an emptied one out and resets an overridden one", () => {
+    const settings = settingsWith();
+    const layaId = leafId("endpoints", "laya_url");
 
     expect(
-      buildSettingsPatch(unset, {
-        endpoints: edited("endpoints", unset, { [jevId]: "https://jev.qa.example.test" }),
+      buildSettingsPatch(settings, {
+        endpoints: edited("endpoints", settings, { [layaId]: "https://laya.qa.example.test" }),
       }),
-    ).toEqual({ endpoints: { jev_url: "https://jev.qa.example.test" } });
-    expect(
-      buildSettingsPatch(unset, { endpoints: edited("endpoints", unset, { [jevId]: "  " }) }),
-    ).toEqual({});
+    ).toEqual({ endpoints: { laya_url: "https://laya.qa.example.test" } });
 
-    const configured = settingsWith([[["endpoints", "jev_url"], "https://jev.qa.example.test"]]);
+    const emptied = edited("endpoints", settings, { [layaId]: "  " });
+    expect(buildSettingsPatch(settings, { endpoints: emptied })).toEqual({});
+    expect(collectChanges(settings, "endpoints", emptied).map((change) => change.kind)).toEqual([
+      "invalid",
+    ]);
+
+    const overridden = settingsWith([[["endpoints", "laya_url"], "https://laya.qa.example.test"]]);
     expect(
-      buildSettingsPatch(configured, {
-        endpoints: edited("endpoints", configured, { [jevId]: "" }),
+      buildSettingsPatch(overridden, {
+        endpoints: edited("endpoints", overridden, {}, [layaId]),
       }),
-    ).toEqual({ endpoints: { jev_url: null } });
+    ).toEqual({ endpoints: { laya_url: null } });
   });
 
   it("keeps an invalid value out of the patch but still counts it as a change", () => {
@@ -203,6 +206,6 @@ describe("describeSaved", () => {
         thresholds: { probe_confidence: 0.9, label_audit_rate: null },
       }),
     ).toBe("2 settings saved, 2 settings reset to default.");
-    expect(describeSaved({ endpoints: { jev_url: null } })).toBe("1 setting reset to default.");
+    expect(describeSaved({ endpoints: { laya_url: null } })).toBe("1 setting reset to default.");
   });
 });

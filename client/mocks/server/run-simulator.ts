@@ -68,7 +68,6 @@ function buildRunRow(options: LaunchOptions, id: string, createdAt: string): Run
     kind: options.kind,
     target_id: options.targetId,
     plan_id: options.planId,
-    run_group_id: null,
     status: "queued",
     counters: emptyCounters(),
     budget: {

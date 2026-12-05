@@ -12,6 +12,7 @@ from tessa_api.db.models import RunRow, ScheduleRow
 from tessa_api.errors import ApiError, not_found
 from tessa_api.schemas.common import Budget, RunCounters
 from tessa_api.schemas.enums import RunStatus, ScheduleTier
+from tessa_api.schemas.gate import GatePolicy
 from tessa_api.schemas.schedules import (
     Schedule,
     ScheduleDescription,
@@ -106,6 +107,7 @@ def to_schedule(
         last_run_id=row.last_run_id,
         next_run_at=next_run_at,
         notify=ScheduleNotify.model_validate(row.notify),
+        policy=None if row.policy is None else GatePolicy.model_validate(row.policy),
         last_run=None if last_run is None else to_last_run(last_run),
     )
 

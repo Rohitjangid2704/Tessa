@@ -41,16 +41,13 @@ function hasEntries(values: readonly unknown[] | undefined): boolean {
 }
 
 export function runMatchesFilters(
-  run: Pick<RunSummary, "target_id" | "status" | "kind" | "plan_id" | "run_group_id">,
+  run: Pick<RunSummary, "target_id" | "status" | "kind" | "plan_id">,
   filters: RunListFilters,
 ): boolean {
   if (filters.target_id !== undefined && filters.target_id !== run.target_id) {
     return false;
   }
   if (filters.plan_id !== undefined && filters.plan_id !== run.plan_id) {
-    return false;
-  }
-  if (filters.run_group_id !== undefined && filters.run_group_id !== run.run_group_id) {
     return false;
   }
   if (hasEntries(filters.status) && !filters.status?.includes(run.status)) {
@@ -65,7 +62,6 @@ export function provisionalRun(event: StreamEventOf<"run.created">, runId: strin
     kind: event.payload.kind,
     target_id: event.payload.target_id,
     plan_id: event.payload.plan_id,
-    run_group_id: null,
     status: event.payload.status,
     counters: EMPTY_COUNTERS,
     budget: EMPTY_BUDGET,

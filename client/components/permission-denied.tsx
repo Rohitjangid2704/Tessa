@@ -11,8 +11,7 @@ import { routes } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 
 export type PermissionDeniedRequirement =
-  | { action: PermissionId; requiredRole?: never }
-  | { requiredRole: UserRole; action?: never };
+  { action: PermissionId; requiredRole?: never } | { requiredRole: UserRole; action?: never };
 
 export type PermissionDeniedProps = PermissionDeniedRequirement & {
   variant?: "page" | "inline";

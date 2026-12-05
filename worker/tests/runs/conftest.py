@@ -6,10 +6,10 @@ from fastapi import FastAPI
 
 from tessa_api.db.session import SessionFactory, create_engine, create_session_factory
 from tessa_api.settings import Settings
+from tessa_demo.server import RunningTarget
 from tessa_worker.event_client import EventClient
 from tessa_worker.settings import WorkerSettings
 from tests.adapters.support import RegisteredTarget, register_fake_target
-from tests.fake_target.server import RunningTarget
 from tests.runs.support import FAST_DELIVERY, RecordingIngest
 
 

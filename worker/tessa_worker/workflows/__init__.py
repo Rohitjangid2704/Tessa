@@ -3,6 +3,7 @@ from tessa_worker.workflows.execute_run import ExecuteRunWorkflow
 from tessa_worker.workflows.fuzz_family import FuzzFamilyWorkflow
 from tessa_worker.workflows.grade_step import GradeStepWorkflow
 from tessa_worker.workflows.hello import HelloWorkflow
+from tessa_worker.workflows.live_session import LiveSessionWorkflow
 from tessa_worker.workflows.mutation_run import MutationRunWorkflow
 from tessa_worker.workflows.plan_coverage import PlanCoverageWorkflow
 from tessa_worker.workflows.redteam_attack import AttackPipelineWorkflow
@@ -28,4 +29,5 @@ WORKFLOWS = [
     FuzzFamilyWorkflow,
     AttackPipelineWorkflow,
     RetentionSweepWorkflow,
+    LiveSessionWorkflow,
 ]

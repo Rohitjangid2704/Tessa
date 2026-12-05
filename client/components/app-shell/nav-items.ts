@@ -1,27 +1,21 @@
 import {
   Bug,
-  Compass,
   DatabaseZap,
   FlaskConical,
-  GitCompareArrows,
   Grid3x3,
-  History,
-  Library,
   LibraryBig,
   ListChecks,
   Play,
   Settings,
-  ShieldAlert,
   Sprout,
   Tags,
   Target,
-  UsersRound,
   type LucideIcon,
 } from "lucide-react";
 import type { PermissionId } from "@/lib/auth/permissions";
 import { routes, withQuery } from "@/lib/routes";
 
-export type NavGroupId = "workspace" | "explore" | "truth" | "system";
+export type NavGroupId = "workspace" | "truth" | "system";
 
 export type NavItem = {
   id: string;
@@ -105,54 +99,6 @@ export const NAV_ITEMS: readonly NavItem[] = [
     group: "workspace",
   },
   {
-    id: "contracts",
-    label: "Contracts",
-    href: routes.contracts,
-    icon: GitCompareArrows,
-    carriesTarget: false,
-    group: "workspace",
-  },
-  {
-    id: "library",
-    label: "Library",
-    href: routes.library,
-    icon: Library,
-    carriesTarget: false,
-    group: "workspace",
-  },
-  {
-    id: "explore",
-    label: "Explore",
-    href: routes.explore,
-    icon: Compass,
-    carriesTarget: true,
-    group: "explore",
-  },
-  {
-    id: "simulators",
-    label: "Simulators",
-    href: routes.simulators,
-    icon: UsersRound,
-    carriesTarget: true,
-    group: "explore",
-  },
-  {
-    id: "redteam",
-    label: "Red team",
-    href: routes.redteam,
-    icon: ShieldAlert,
-    carriesTarget: true,
-    group: "explore",
-  },
-  {
-    id: "replay",
-    label: "Replay",
-    href: routes.replay,
-    icon: History,
-    carriesTarget: true,
-    group: "explore",
-  },
-  {
     id: "seeds",
     label: "Seeds",
     href: routes.seeds,
@@ -180,7 +126,6 @@ export const NAV_ITEMS: readonly NavItem[] = [
 
 const GROUP_LABELS: Record<NavGroupId, string | null> = {
   workspace: null,
-  explore: "Explore",
   truth: "Truth",
   system: null,
 };

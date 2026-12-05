@@ -12,7 +12,7 @@ from tests.test_settings import production_overrides, write_env
 
 REPO_ROOT = API_ROOT.parent
 WORKER_ENV_EXAMPLE = REPO_ROOT / "worker" / ".env.example"
-COMPOSE_PATH = REPO_ROOT / "deploy" / "docker-compose.yml"
+COMPOSE_PATH = REPO_ROOT / "compose.yaml"
 ROLES = ["JUDGE", "JUDGE_TIEBREAK"]
 ROLE_KEY_PREFIXES = ["MODEL", "EFFORT", "MAX_USD", "MAX_OUTPUT_TOKENS", "TIMEOUT_SECONDS"]
 ROLE_KEYS = [f"TESSA_{prefix}_{role}" for role in ROLES for prefix in ROLE_KEY_PREFIXES]
@@ -138,9 +138,7 @@ def test_an_invalid_stage_three_or_four_value_is_rejected(
         Settings(_env_file=path)
 
 
-@pytest.mark.parametrize(
-    "key", [*ROLE_KEYS[::7], *STAGE_FOUR_PLAIN_KEYS, "TESSA_ORACLE_MAX_ROWS"]
-)
+@pytest.mark.parametrize("key", [*ROLE_KEYS[::7], *STAGE_FOUR_PLAIN_KEYS, "TESSA_ORACLE_MAX_ROWS"])
 def test_a_missing_stage_three_or_four_key_fails_startup(tmp_path: Path, key: str) -> None:
     path = tmp_path / ".env"
     kept = [
@@ -162,9 +160,7 @@ def test_an_unknown_role_key_is_rejected_like_any_unknown_key(tmp_path: Path) ->
 
 
 def test_prod_refuses_stub_models(tmp_path: Path) -> None:
-    refused = write_env(
-        tmp_path, replace={**production_overrides(), "TESSA_STUB_MODELS": "true"}
-    )
+    refused = write_env(tmp_path, replace={**production_overrides(), "TESSA_STUB_MODELS": "true"})
     with pytest.raises(ValidationError) as caught:
         Settings(_env_file=refused)
     assert "stub_models must be false when env is prod" in str(caught.value)
@@ -198,11 +194,18 @@ def test_the_apps_profile_pins_stub_models_off(service: str) -> None:
     assert compose_environment(service)["TESSA_STUB_MODELS"] == "false"
 
 
-def test_provider_keys_never_appear_in_the_compose_file() -> None:
+def test_provider_keys_are_passed_on_from_the_root_env_and_never_given_a_value() -> None:
     text = COMPOSE_PATH.read_text(encoding="utf-8")
     for key in PROVIDER_KEYS:
-        assert key not in text
-    assert not re.search(r"sk-|api[_-]?key\s*[:=]", text, re.IGNORECASE)
+        lines = [line.strip() for line in text.splitlines() if key in line]
+        assert lines
+        assert all(line == f"{key}: ${{{key}:-}}" for line in lines), key
+    unallowed = [
+        line
+        for line in text.splitlines()
+        if not any(line.strip() == f"{key}: ${{{key}:-}}" for key in PROVIDER_KEYS)
+    ]
+    assert not re.search(r"sk-|api[_-]?key\s*[:=]", "\n".join(unallowed), re.IGNORECASE)
 
 
 @pytest.mark.parametrize("service", ["api", "worker"])

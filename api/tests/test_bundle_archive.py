@@ -39,9 +39,7 @@ def test_plain_archive_is_extracted() -> None:
 
 
 def test_single_tessa_prefix_is_stripped() -> None:
-    result = extract(
-        build_zip({"manifest.yaml": MANIFEST, "env.template": ""}, prefix="tessa/")
-    )
+    result = extract(build_zip({"manifest.yaml": MANIFEST, "env.template": ""}, prefix="tessa/"))
     assert set(result.files) == {"manifest.yaml", "env.template"}
 
 
@@ -122,9 +120,7 @@ def test_entries_differing_only_in_case_are_rejected() -> None:
 
 
 def test_duplicate_through_prefix_stripping_is_rejected() -> None:
-    error = rejection(
-        zip_entries([ZipEntry("tessa/a.txt", b"a"), ZipEntry("tessa//a.txt", b"b")])
-    )
+    error = rejection(zip_entries([ZipEntry("tessa/a.txt", b"a"), ZipEntry("tessa//a.txt", b"b")]))
     assert error.details[0].code == "duplicate_entry"
 
 

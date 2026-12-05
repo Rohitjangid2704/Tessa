@@ -61,6 +61,8 @@ export function buildTarget(overrides: Partial<Target> = {}): Target {
     app_kind: "llm_assistant",
     tier: "qa",
     allow_production: false,
+    allow_push: false,
+    in_shadow: false,
     target_token: newTargetToken(),
     hints: {},
     latest_bundle_id: null,

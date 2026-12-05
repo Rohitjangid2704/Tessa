@@ -1,6 +1,4 @@
-export type CronParseResult =
-  | { ok: true; cron: ParsedCron }
-  | { ok: false; message: string };
+export type CronParseResult = { ok: true; cron: ParsedCron } | { ok: false; message: string };
 
 export interface ParsedCron {
   minutes: ReadonlySet<number>;

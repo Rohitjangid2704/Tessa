@@ -1,22 +1,29 @@
-import { conflict, dependencyUnavailable, MockApiError, validationFailed } from "../factories/errors";
+import {
+  conflict,
+  dependencyUnavailable,
+  MockApiError,
+  validationFailed,
+} from "../factories/errors";
 import { newId } from "../factories/ids";
 import type { ApiContext } from "../handlers/api";
 import { launchRun } from "../server/run-simulator";
-import { assertTeamBudget } from "../stage10/teams-guard";
 import { BodyReader, type Source } from "../stage1/body";
 import { requireActiveTarget } from "../stage1/support";
 import { stableId } from "../stage2/ids";
 import { buildConfigSnapshot } from "../stage2/plan-service";
 import { nowIso } from "../stage2/support";
 import { invariantInfo } from "../stage5/invariant-catalog";
-import { productionBlockedError } from "../stage7/explore-service";
 import type { ErrorDetail, MockUser } from "../types";
 import { planOutcomes } from "./mutation-plan";
 import { mutationStore, type StoredMutationRun } from "./mutation-store";
 import "../streams/mutation-script";
 import type { Mutant, MutantStatus, RunHandle } from "@/lib/api/types";
 
-export const MUTANT_STATUSES = ["registered", "deployed", "retired"] as const satisfies readonly MutantStatus[];
+export const MUTANT_STATUSES = [
+  "registered",
+  "deployed",
+  "retired",
+] as const satisfies readonly MutantStatus[];
 
 export const MUTANT_NAME_MAX = 120;
 export const MUTANT_BRANCH_MAX = 200;
@@ -54,7 +61,12 @@ export interface ParsedMutationRun {
 }
 
 function readBaseUrl(reader: BodyReader, field: string): string | null | undefined {
-  const raw = reader.string(field, { required: false, nullable: true, max: MUTANT_BASE_URL_MAX, strip: true });
+  const raw = reader.string(field, {
+    required: false,
+    nullable: true,
+    max: MUTANT_BASE_URL_MAX,
+    strip: true,
+  });
   if (raw === undefined || raw === null) {
     return raw;
   }
@@ -69,7 +81,10 @@ function readBaseUrl(reader: BodyReader, field: string): string | null | undefin
 }
 
 function readCatchers(reader: BodyReader, required: boolean): string[] | undefined {
-  const listed = reader.stringList("expected_catchers", { nullable: !required, maxItems: MUTANT_MAX_CATCHERS });
+  const listed = reader.stringList("expected_catchers", {
+    nullable: !required,
+    maxItems: MUTANT_MAX_CATCHERS,
+  });
   if (listed === undefined) {
     if (required && !reader.has("expected_catchers")) {
       reader.issue("expected_catchers", "missing", "Field required");
@@ -104,7 +119,12 @@ export function parseMutantCreate(body: Source): ParsedMutantCreate {
   const reader = new BodyReader(body);
   const targetId = reader.uuid("target_id", { required: true });
   const name = reader.string("name", { required: true, min: 1, max: MUTANT_NAME_MAX, strip: true });
-  const branch = reader.string("branch", { required: true, min: 1, max: MUTANT_BRANCH_MAX, strip: true });
+  const branch = reader.string("branch", {
+    required: true,
+    min: 1,
+    max: MUTANT_BRANCH_MAX,
+    strip: true,
+  });
   const description = reader.string("description", {
     required: true,
     min: 1,
@@ -135,7 +155,13 @@ export function parseMutantCreate(body: Source): ParsedMutantCreate {
 
 export function parseMutantUpdate(body: Source): MutantChanges {
   const reader = new BodyReader(body);
-  const name = reader.string("name", { required: false, nullable: true, min: 1, max: MUTANT_NAME_MAX, strip: true });
+  const name = reader.string("name", {
+    required: false,
+    nullable: true,
+    min: 1,
+    max: MUTANT_NAME_MAX,
+    strip: true,
+  });
   const branch = reader.string("branch", {
     required: false,
     nullable: true,
@@ -195,7 +221,10 @@ export function createMutant(parsed: ParsedMutantCreate): Mutant {
     .mutantsOf(parsed.targetId)
     .some((mutant) => mutant.name.toLowerCase() === parsed.name.toLowerCase());
   if (duplicate) {
-    throw conflict("conflict", `A mutant named ${parsed.name} is already registered for this target`);
+    throw conflict(
+      "conflict",
+      `A mutant named ${parsed.name} is already registered for this target`,
+    );
   }
   return mutationStore.addMutant({
     id: newId(),
@@ -205,6 +234,7 @@ export function createMutant(parsed: ParsedMutantCreate): Mutant {
     description: parsed.description,
     expected_catchers: parsed.expectedCatchers,
     base_url: parsed.baseUrl,
+    deployed_marker: null,
     status: "registered",
     last_outcome: null,
     created_at: nowIso(),
@@ -232,10 +262,13 @@ export function applyMutantChanges(mutant: Mutant, changes: MutantChanges): Muta
   if (details.length > 0) {
     throw validationFailed(details);
   }
-  const renamed = changes.name !== undefined && changes.name.toLowerCase() !== mutant.name.toLowerCase();
+  const renamed =
+    changes.name !== undefined && changes.name.toLowerCase() !== mutant.name.toLowerCase();
   const duplicate = mutationStore
     .mutantsOf(mutant.target_id)
-    .some((other) => other.id !== mutant.id && other.name.toLowerCase() === next.name.toLowerCase());
+    .some(
+      (other) => other.id !== mutant.id && other.name.toLowerCase() === next.name.toLowerCase(),
+    );
   if (renamed && duplicate) {
     throw conflict("conflict", `A mutant named ${next.name} is already registered for this target`);
   }
@@ -259,6 +292,21 @@ export function isProductionUrl(url: string): boolean {
   return PRODUCTION_HOST_PATTERN.test(hostOf(url));
 }
 
+function productionBlockedError(targetName: string): MockApiError {
+  return new MockApiError(
+    409,
+    "production_blocked",
+    `${targetName} is a production target and does not allow this session`,
+    [
+      {
+        loc: ["target", "allow_production"],
+        code: "production_blocked",
+        message: "An admin must enable allow_production for this target",
+      },
+    ],
+  );
+}
+
 function productionOverrideError(): MockApiError {
   return new MockApiError(
     409,
@@ -275,7 +323,9 @@ function productionOverrideError(): MockApiError {
 }
 
 function unknownIdError(field: string, message: string): MockApiError {
-  return validationFailed([{ loc: ["body", field], code: "value_error", message: `Value error, ${message}` }]);
+  return validationFailed([
+    { loc: ["body", field], code: "value_error", message: `Value error, ${message}` },
+  ]);
 }
 
 export function startMutationRun(
@@ -295,7 +345,6 @@ export function startMutationRun(
   if (parsed.baseUrlOverride !== null && isProductionUrl(parsed.baseUrlOverride)) {
     throw productionOverrideError();
   }
-  assertTeamBudget(state, target.id);
   const mutant = mutationStore.findMutant(parsed.mutantId);
   if (mutant === undefined || mutant.target_id !== target.id) {
     throw unknownIdError("mutant_id", "mutant not found for this target");

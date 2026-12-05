@@ -10,6 +10,9 @@
   "cell": null,
   "authored_from": null,
   "synthetic": false,
+  "proves": [],
+  "from_code": false,
+  "cases": null,
   "steps": [
     {
       "label": null,

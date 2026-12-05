@@ -50,6 +50,40 @@ It records which code the bundle describes, so a later run can be tied to a comm
 
 `fixup_items` come first and are the to-do list. Each has `kind` (`error`, `check` or `warning`), `location` (file, pointer, line), `message` and `fix_hint`. Fix errors first, then checks (completeness points still missing), then warnings that are cheap to fix. `completeness.score` is compared with `completeness.bar`; `status` says whether it meets the bar. `hooks_missing` lists QA hooks the app lacks; they are reported, not fixed here. `diff_summary` compares with the latest stored version.
 
+## Questions for reviewers
+
+`post_question` puts one question on the target. A person with review rights (member or admin) answers it in the Tessa web app; the answer keeps who gave it and when. Write it so that a product owner can answer without reading code:
+
+- One decision per question. Say what the code does today and what is unclear, in one or two sentences.
+- Two to four options, short and different from each other. Add the current behaviour as one option when the code has one. Free text stays allowed unless the options cover every case.
+- `feature_id` is a feature of the latest valid bundle; the API answers `unknown_feature` for any other. A target with no valid bundle yet takes any feature id.
+
+| Answer of the API | Meaning | What to do |
+|---|---|---|
+| `question_already_open` (409) | The same feature and text still wait | Leave it; do not post it again |
+| `question_rounds_exhausted` (409) | Three rounds were used for this bundle version | Stop asking; keep `confidence: low` |
+| `unknown_feature` (422) | The feature id is not in the latest valid bundle | Fix the id, or upload first |
+
+A round is a batch of questions posted while no earlier question of the round still waits. When every question of a round is answered or withdrawn, the next one you post opens the next round. A new bundle version starts again at round 1. Nothing is forced: with nothing unclear, post nothing and do not wait.
+
+## Criteria from answers
+
+`list_questions` with `status: "answered"` returns each answer as `choice` and `text`, with `answered_by_name`. Each becomes one criterion of the question's feature, inside the manifest:
+
+```yaml
+features:
+  - id: rooms.list
+    criteria:
+      - id: ans-0192f3c4-7a1e-7c3b-9d2e-5f6a7b8c9d0e
+        statement: A manager sees only the rooms of their own property.
+        origin:
+          kind: answer
+          ref: 0192f3c4-7a1e-7c3b-9d2e-5f6a7b8c9d0e
+          by: A. Reviewer
+```
+
+The `ref` is the question id and `by` is the person's name; an answer without `by` is refused by the bundle check. The statement holds at most 500 characters and says what must hold, not what was asked. Once a bundle has the criterion, the question is no longer sent to the next pass.
+
 ## Mapping `.env` to the vault
 
 1. `get_environment` returns the declared variables. Only these can be set.

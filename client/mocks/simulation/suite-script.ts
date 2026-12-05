@@ -23,8 +23,6 @@ const STEP_GAP_BY_ADAPTER: Readonly<Record<AdapterKind, number>> = {
   browser: 1100,
   websocket: 700,
   graphql: 400,
-  webhook: 800,
-  cli: 600,
 };
 const FINISH_DELAY_MS = 150;
 const USD_DECIMALS = 1_000_000;

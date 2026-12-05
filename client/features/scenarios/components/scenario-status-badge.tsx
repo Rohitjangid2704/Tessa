@@ -24,7 +24,8 @@ const presentation = {
 } as const satisfies Record<ScenarioStatus, Pick<StatusBadgeProps, "tone" | "icon">>;
 
 const STATUS_HINTS: Partial<Record<ScenarioStatus, string>> = {
-  quarantined: "Quarantined after repeated flaky results. Runs skip it with the reason quarantined.",
+  quarantined:
+    "Quarantined after repeated flaky results. Runs skip it with the reason quarantined.",
 };
 
 export function ScenarioStatusBadge({

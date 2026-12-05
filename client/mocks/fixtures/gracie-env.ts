@@ -37,12 +37,12 @@ export const GRACIE_ENVIRONMENT: readonly DeclaredVariable[] = [
     interface_ids: ["events_sse"],
   },
   {
-    name: "GRACIE_OPS_HOOK_URL",
+    name: "GRACIE_OPS_EVENTS_URL",
     kind: "url",
     secret: false,
     required: false,
-    purpose: "Webhook that receives operations notifications; leave empty to skip webhook checks",
-    interface_ids: ["ops_webhook"],
+    purpose: "WebSocket that streams operations events; leave empty to skip the check",
+    interface_ids: ["ops_events"],
   },
   {
     name: "GRACIE_ADMIN_TOKEN",

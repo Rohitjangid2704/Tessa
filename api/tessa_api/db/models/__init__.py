@@ -10,6 +10,7 @@ from tessa_api.db.models.findings import ExplanationRow, FindingOccurrenceRow, F
 from tessa_api.db.models.grading import JudgeResultRow, LabelRow, ProbeResultRow
 from tessa_api.db.models.idempotency import IdempotencyKey
 from tessa_api.db.models.invariants import InvariantResultRow
+from tessa_api.db.models.live_sessions import LiveSessionRow, LiveSessionStepRow
 from tessa_api.db.models.model_calls import ModelCallRow
 from tessa_api.db.models.mutants import MutantRow, MutationRunRow
 from tessa_api.db.models.notifications import NotificationRow
@@ -18,6 +19,7 @@ from tessa_api.db.models.personas import GoalRow, PersonaRow
 from tessa_api.db.models.plans import CoverageCellRow, PlanRow
 from tessa_api.db.models.prompts import PromptIssueRow, PromptTemplateRow
 from tessa_api.db.models.proposals import ProposalItemRow, ProposalRow
+from tessa_api.db.models.questions import QuestionRow
 from tessa_api.db.models.redteam import AttackRow
 from tessa_api.db.models.run_events import RunEventRow
 from tessa_api.db.models.runs import RunRow, RunScenarioRow
@@ -50,6 +52,8 @@ __all__ = [
     "InvariantResultRow",
     "JudgeResultRow",
     "LabelRow",
+    "LiveSessionRow",
+    "LiveSessionStepRow",
     "ModelCallRow",
     "MutantRow",
     "MutationRunRow",
@@ -64,6 +68,7 @@ __all__ = [
     "PromptTemplateRow",
     "ProposalItemRow",
     "ProposalRow",
+    "QuestionRow",
     "RunEventRow",
     "RunRow",
     "RunScenarioRow",

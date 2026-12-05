@@ -55,9 +55,7 @@ async function listRunInvariants(context: ApiContext): Promise<Response> {
   query.finish();
   const rows = buildInvariantResults(entry, stageTwo(context).scenariosOfRun(entry.run.id))
     .filter((result) => statuses === undefined || statuses.includes(result.status))
-    .filter(
-      (result) => invariantIds === undefined || invariantIds.includes(result.invariant_id),
-    )
+    .filter((result) => invariantIds === undefined || invariantIds.includes(result.invariant_id))
     .filter((result) => packs === undefined || packs.includes(result.pack));
   return jsonResponse(paginate(rows));
 }
@@ -75,9 +73,7 @@ export function previousCompletedRun(context: ApiContext, entry: RunEntry): RunE
         candidate.run.status === "completed" &&
         Date.parse(candidate.run.created_at) < Date.parse(createdAt),
     )
-    .sort(
-      (left, right) => Date.parse(right.run.created_at) - Date.parse(left.run.created_at),
-    )[0];
+    .sort((left, right) => Date.parse(right.run.created_at) - Date.parse(left.run.created_at))[0];
 }
 
 async function readRunDiff(context: ApiContext): Promise<Response> {

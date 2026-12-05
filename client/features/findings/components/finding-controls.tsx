@@ -15,11 +15,24 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import type { Finding, FindingStatus } from "@/lib/api/types";
 import { useCanDo } from "@/lib/auth/can";
 import { describeFindingUpdateError, useUpdateFindingDetail } from "../detail-mutations";
-import { moveLabel, SEVERITY_LABELS, USER_TRANSITIONS } from "../detail-schemas";
+import {
+  formatWaiverDate,
+  moveLabel,
+  SEVERITY_LABELS,
+  USER_TRANSITIONS,
+  waiverDateOf,
+  waiverHasExpired,
+} from "../detail-schemas";
 import { KnownGapDialog, type KnownGapMode } from "./known-gap-dialog";
 
 export interface FindingControlsProps {
@@ -37,6 +50,14 @@ export function FindingControls({ finding }: FindingControlsProps) {
   const busy = update.isPending;
   const disabled = !access.allowed || busy;
   const moves = USER_TRANSITIONS[finding.status];
+  const [now] = useState(() => Date.now());
+  const waiverEnd = finding.waiver_expires_at ?? null;
+  const waiverExpired = waiverHasExpired(waiverEnd, now);
+  const waiverBy = finding.waiver_by_name ? ` by ${finding.waiver_by_name}` : "";
+  const waiverText =
+    waiverEnd === null
+      ? "No end date was set, so the gate counts this waiver as expired."
+      : `${waiverExpired ? "Waiver ended" : "Waived until"} ${formatWaiverDate(waiverEnd)}${waiverBy}`;
 
   function chooseStatus(status: FindingStatus): void {
     if (status === "known_gap") {
@@ -61,11 +82,22 @@ export function FindingControls({ finding }: FindingControlsProps) {
     setGapOpen(true);
   }
 
-  function submitReason(reason: string): void {
+  function submitReason(reason: string, waiverExpiresAt: string): void {
+    const waiverChanged =
+      finding.waiver_expires_at === null ||
+      finding.waiver_expires_at === undefined ||
+      waiverDateOf(waiverExpiresAt) !== waiverDateOf(finding.waiver_expires_at);
     const patch =
       gapMode === "move"
-        ? { status: "known_gap" as const, known_gap_reason: reason }
-        : { known_gap_reason: reason };
+        ? {
+            status: "known_gap" as const,
+            known_gap_reason: reason,
+            waiver_expires_at: waiverExpiresAt,
+          }
+        : {
+            known_gap_reason: reason,
+            ...(waiverChanged ? { waiver_expires_at: waiverExpiresAt } : {}),
+          };
     update.mutate(patch, { onSuccess: () => setGapOpen(false) });
   }
 
@@ -145,6 +177,16 @@ export function FindingControls({ finding }: FindingControlsProps) {
             <p className="text-sm wrap-anywhere whitespace-pre-wrap">
               {finding.known_gap_reason ?? "No reason was recorded."}
             </p>
+            <p
+              data-slot="waiver-until"
+              className={
+                waiverExpired
+                  ? "text-xs font-medium text-destructive"
+                  : "text-xs text-muted-foreground"
+              }
+            >
+              {waiverText}
+            </p>
           </div>
           <RequiresPermission action="findings.update">
             {() => (
@@ -179,6 +221,11 @@ export function FindingControls({ finding }: FindingControlsProps) {
         onOpenChange={handleGapOpenChange}
         mode={gapMode}
         initialReason={finding.known_gap_reason}
+        initialWaiverDate={
+          gapMode === "edit" && finding.waiver_expires_at
+            ? waiverDateOf(finding.waiver_expires_at)
+            : null
+        }
         pending={busy}
         error={gapOpen && update.isError ? update.error : null}
         onSubmit={submitReason}

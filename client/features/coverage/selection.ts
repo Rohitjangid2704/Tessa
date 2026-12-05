@@ -47,7 +47,6 @@ export function selectionReducer(state: SelectionState, action: SelectionAction)
 export interface SelectionSummary {
   total: number;
   byStatus: Record<CellStatus, number>;
-  generatable: CoverageCell[];
   authorable: CoverageCell[];
   blocked: CoverageCell[];
 }
@@ -60,7 +59,6 @@ export function summarizeSelection(cells: readonly CoverageCell[]): SelectionSum
   return {
     total: cells.length,
     byStatus,
-    generatable: cells.filter((cell) => cell.status === "empty"),
     authorable: cells.filter((cell) => cell.status === "needs_author" || cell.status === "empty"),
     blocked: cells.filter((cell) => cell.status === "blocked"),
   };

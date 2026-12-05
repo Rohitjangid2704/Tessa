@@ -27,12 +27,7 @@ export const LADDER_HEADINGS: Record<VerdictTier, string> = {
 };
 
 export type RungOutcome =
-  | "decided"
-  | "handed_on"
-  | "not_needed"
-  | "not_run"
-  | "awaiting_label"
-  | "pending";
+  "decided" | "handed_on" | "not_needed" | "not_run" | "awaiting_label" | "pending";
 
 export const RUNG_OUTCOME_LABELS: Record<RungOutcome, string> = {
   decided: "Produced the verdict",
@@ -96,9 +91,7 @@ export function highestTierReached(
   );
 }
 
-export function escalatedTo(
-  step: Pick<Step, "verdict" | "judge" | "probes">,
-): VerdictTier | null {
+export function escalatedTo(step: Pick<Step, "verdict" | "judge" | "probes">): VerdictTier | null {
   const highest = highestTierReached(step);
   return highest === "code" ? null : highest;
 }

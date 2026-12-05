@@ -6,8 +6,6 @@ import { newTargetToken, nowIso, slugify, type TargetSummary } from "../factorie
 import { parseJsonObject } from "../factories/validation";
 import { BodyReader } from "../stage1/body";
 import type { StageOneStore, TargetRecord } from "../stage1/store";
-import { applyTargetJevConsent, jevConsentStore } from "../stage10/jev-consent";
-import { applyTargetTeam, assertCanSetTargetTeam } from "../stage10/teams-service";
 import { pathUuid, requireActiveTarget, requireTarget, stageOne } from "../stage1/support";
 import { toTarget, toTargetSummary } from "../stage1/views";
 import type { MockUser } from "../types";
@@ -96,6 +94,7 @@ async function createTarget(context: ApiContext): Promise<Response> {
     appKind: appKind as TargetRecord["appKind"],
     tier: resolvedTier,
     allowProduction: false,
+    allowPush: false,
     targetToken: newTargetToken(),
     previousTargetToken: null,
     hints: hints ?? {},
@@ -119,7 +118,7 @@ const UPDATE_NON_NULL_FIELDS = [
   "app_kind",
   "tier",
   "allow_production",
-  "allow_jev",
+  "allow_push",
   "hints",
 ] as const;
 
@@ -138,9 +137,8 @@ async function updateTarget(context: ApiContext): Promise<Response> {
   const appKind = body.enum("app_kind", APP_KINDS, { required: false, nullable: true });
   const tier = body.enum("tier", TARGET_TIERS, { required: false, nullable: true });
   const allowProduction = body.boolean("allow_production", { nullable: true });
-  const allowJev = body.boolean("allow_jev", { nullable: true });
+  const allowPush = body.boolean("allow_push", { nullable: true });
   const hints = body.object("hints", { nullable: true });
-  const teamId = body.uuid("team_id", { required: false, nullable: true });
   if (body.details.length > 0) {
     throw validationFailed(body.details);
   }
@@ -156,14 +154,13 @@ async function updateTarget(context: ApiContext): Promise<Response> {
   if (allowProduction !== undefined && allowProduction !== target.allowProduction) {
     requireAdminForProduction(user, "Only an admin can change allow_production");
   }
-  if (allowJev !== undefined && allowJev !== jevConsentStore(context.state).isAllowed(targetId)) {
-    requireAdminForProduction(user, "Only an admin can change allow_jev");
+  if (allowPush !== undefined && allowPush !== target.allowPush) {
+    requireAdminForProduction(user, "Only an admin can change allow_push");
   }
   const tierChanges = tier !== undefined && tier !== null && tier !== target.tier;
   if (tierChanges && (tier === "production" || target.tier === "production")) {
     requireAdminForProduction(user, "Only an admin can change a production tier");
   }
-  assertCanSetTargetTeam(context.state, user, targetId, teamId);
 
   if (typeof name === "string") {
     target.name = name;
@@ -177,11 +174,12 @@ async function updateTarget(context: ApiContext): Promise<Response> {
   if (typeof allowProduction === "boolean") {
     target.allowProduction = allowProduction;
   }
+  if (typeof allowPush === "boolean") {
+    target.allowPush = allowPush;
+  }
   if (hints !== undefined && hints !== null) {
     target.hints = hints;
   }
-  applyTargetTeam(context.state, targetId, teamId);
-  applyTargetJevConsent(context.state, targetId, allowJev);
   return jsonResponse(toTarget(stageOne(context), target));
 }
 

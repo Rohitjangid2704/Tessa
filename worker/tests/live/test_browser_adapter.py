@@ -11,7 +11,7 @@ import yaml
 
 from tessa_api.ids import new_id
 from tessa_api.schemas.bundle_files import Flow
-from tessa_api.schemas.enums import AdapterKind, ArtifactKind, HealthCheckStatus
+from tessa_api.schemas.enums import AdapterKind, ArtifactKind, HealthCheckStatus, StepFailureCode
 from tessa_api.schemas.scenario import BrowserStep, HttpStep
 from tessa_api.schemas.steps import BrowserStepRequest, BrowserStepResponse
 from tessa_api.services.smoke_generator import browser_steps
@@ -412,6 +412,57 @@ async def test_an_element_that_is_not_there_fails_the_step_with_a_short_reason(
     assert "\n" not in record.error
     assert len(record.error) <= 300
     assert record.artifacts
+
+
+async def test_a_step_that_waits_for_an_element_that_is_not_there_says_element_missing(
+    runtime: BrowserRuntime, site: TestSite
+) -> None:
+    async with opened(runtime, site, step_timeout_seconds=1.0) as adapter:
+        await adapter.drive(browser_step("goto", url="/static"))
+        record = await adapter.drive(browser_step("click", target={"selector": "#book-room"}))
+    assert record.ok is False
+    failed = response_of(record)
+    assert failed.failure_code is StepFailureCode.element_missing
+    assert failed.failed_target == "selector=#book-room"
+
+
+async def test_a_step_on_an_element_that_is_hidden_says_element_not_visible(
+    runtime: BrowserRuntime, site: TestSite
+) -> None:
+    async with opened(runtime, site, step_timeout_seconds=1.0) as adapter:
+        await adapter.drive(browser_step("goto", url="/login"))
+        record = await adapter.drive(browser_step("click", target={"selector": "#error"}))
+    assert record.ok is False
+    assert response_of(record).failure_code is StepFailureCode.element_not_visible
+
+
+async def test_a_wait_for_that_expects_a_missing_element_says_element_missing(
+    runtime: BrowserRuntime, site: TestSite
+) -> None:
+    async with opened(runtime, site, step_timeout_seconds=1.0) as adapter:
+        await adapter.drive(browser_step("goto", url="/static"))
+        record = await adapter.drive(
+            browser_step("wait_for", expect={"dom_state": {"visible": [{"selector": "#gone"}]}})
+        )
+    assert record.ok is False
+    failed = response_of(record)
+    assert failed.failure_code is StepFailureCode.element_missing
+    assert failed.failed_target == "selector=#gone"
+
+
+async def test_a_failure_that_is_not_about_an_element_is_other_and_a_pass_has_no_code(
+    runtime: BrowserRuntime, site: TestSite
+) -> None:
+    async with opened(runtime, site, step_timeout_seconds=1.0) as adapter:
+        passed = await adapter.drive(browser_step("goto", url="/static"))
+        refused = await adapter.drive(browser_step("goto", url="http://example.invalid/x"))
+        never = await adapter.drive(
+            browser_step("wait_for", expect={"dom_state": {"text_contains": ["never appears"]}})
+        )
+    assert response_of(passed).failure_code is None
+    assert response_of(refused).failure_code is StepFailureCode.other
+    assert response_of(never).failure_code is StepFailureCode.other
+    assert response_of(never).failed_target is None
 
 
 async def test_an_exact_accessible_name_wins_over_longer_names_that_contain_it(

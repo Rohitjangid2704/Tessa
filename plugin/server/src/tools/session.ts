@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { unwrap, unwrapOptional } from "../client";
+import type { Schemas } from "../types";
 import { defineTool } from "./define";
 import { summariseEnvironment } from "./environment";
 
@@ -66,14 +67,14 @@ export const getTarget = defineTool({
   name: "get_target",
   title: "Get target",
   description:
-    "Read. One target with its latest bundle summary, the environment variable names with has_value and health (never values) and the proposal summary when there is one. Also makes this target the one the agent session works on.",
+    "Read. One target with its latest bundle summary, the environment variable names with has_value and health (never values) and the proposal summary when there is one, and the setup checklist with the work still in flight. target.allow_push says whether the fix loop may push a fix branch and open a draft pull request (false unless an admin turned it on). Also makes this target the one the agent session works on.",
   access: "read",
   input: {
     target_id: z.string().uuid(),
   },
   async handler(context, args) {
     const path = { target_id: args.target_id };
-    const [target, bundles, environment, proposal] = await Promise.all([
+    const [target, bundles, environment, proposal, setup] = await Promise.all([
       unwrap(context.api.client.GET("/api/v1/targets/{target_id}", { params: { path } })),
       unwrap(
         context.api.client.GET("/api/v1/targets/{target_id}/bundles", {
@@ -82,6 +83,7 @@ export const getTarget = defineTool({
       ),
       unwrap(context.api.client.GET("/api/v1/targets/{target_id}/environment", { params: { path } })),
       unwrapOptional(context.api.client.GET("/api/v1/targets/{target_id}/proposal", { params: { path } })),
+      unwrap(context.api.client.GET("/api/v1/targets/{target_id}/setup", { params: { path } })),
     ]);
     await context.session.selectTarget({ id: target.id, target_token: target.target_token });
     const statusCounts: Record<string, number> = {};
@@ -96,6 +98,7 @@ export const getTarget = defineTool({
         tier: target.tier,
         app_kind: target.app_kind,
         allow_production: target.allow_production,
+        allow_push: (target as Schemas["Target"] & { allow_push?: boolean }).allow_push === true,
         target_token: target.target_token,
         created_at: target.created_at,
         archived: target.archived_at !== null && target.archived_at !== undefined,
@@ -114,6 +117,7 @@ export const getTarget = defineTool({
             status_counts: statusCounts,
           }
         : null,
+      setup,
     };
   },
 });

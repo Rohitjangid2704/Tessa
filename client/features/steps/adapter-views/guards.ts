@@ -19,10 +19,7 @@ export function hasKind(value: unknown, kind: string): value is UnknownRecord {
   return isRecord(value) && value.kind === kind;
 }
 
-export function extraFieldsOf(
-  payload: object,
-  knownKeys: readonly string[],
-): UnknownRecord | null {
+export function extraFieldsOf(payload: object, knownKeys: readonly string[]): UnknownRecord | null {
   const extras = Object.fromEntries(
     Object.entries(payload).filter(([key]) => !knownKeys.includes(key)),
   );

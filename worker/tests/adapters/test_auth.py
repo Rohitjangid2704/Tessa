@@ -8,6 +8,12 @@ from fastapi import FastAPI
 from sqlalchemy import text
 
 from tessa_api.schemas.enums import EnvVarKind
+from tessa_demo.dataset import (
+    ADMIN_TOKEN,
+    MANAGER_TOKEN,
+    STAFF_EMAIL,
+    STAFF_PASSWORD,
+)
 from tessa_worker.adapters.auth import (
     AccessResolver,
     EnvironmentValue,
@@ -24,12 +30,6 @@ from tessa_worker.adapters.errors import (
     MissingPlaceholderError,
 )
 from tests.adapters.support import RegisteredTarget, environment_of, minimal_manifest
-from tests.fake_target.dataset import (
-    ADMIN_TOKEN,
-    MANAGER_TOKEN,
-    STAFF_EMAIL,
-    STAFF_PASSWORD,
-)
 
 
 def api_interface(auth: dict[str, Any] | None, interface_id: str = "api") -> dict[str, Any]:

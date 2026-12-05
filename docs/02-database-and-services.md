@@ -7,11 +7,11 @@ Tessa needs two services before the API starts: **Postgres** for its data and **
 The compose file runs `pgvector/pgvector:pg17` and, on the first start, creates the databases `tessa` (the app), `tessa_test` (the test suites) and `truth_fixture` (a small example database for trying the reference queries).
 
 ```bash
-cp deploy/.env.example deploy/.env
-docker compose -f deploy/docker-compose.yml up -d --wait postgres
+cp .env.example .env
+docker compose up -d --wait postgres
 ```
 
-`deploy/.env` holds the compose values:
+`.env` holds the compose values:
 
 | Key | Default |
 |---|---|
@@ -28,15 +28,15 @@ The connection string the API and the worker use is:
 postgresql+asyncpg://tessa:dev-only-tessa-postgres-password@127.0.0.1:5440/tessa
 ```
 
-If you change the password in `deploy/.env`, change it in `TESSA_DATABASE_URL` in `api/.env` and `worker/.env` too.
+If you change the password in `.env`, change it in `TESSA_DATABASE_URL` in `api/.env` and `worker/.env` too.
 
 Useful commands:
 
 ```bash
-docker compose -f deploy/docker-compose.yml ps
-docker compose -f deploy/docker-compose.yml stop postgres
-docker compose -f deploy/docker-compose.yml start postgres
-docker compose -f deploy/docker-compose.yml exec postgres psql -U tessa -d tessa
+docker compose ps
+docker compose stop postgres
+docker compose start postgres
+docker compose exec postgres psql -U tessa -d tessa
 ```
 
 The data lives in the Docker volume `tessa_tessa-postgres`, so it survives a restart. `docker compose down -v` deletes it. The init scripts in `deploy/postgres/init/` run only on an empty volume.
@@ -68,7 +68,7 @@ Leave it running in its own terminal. The workflow history is kept in `deploy/da
 **Option B: Temporal in Docker**
 
 ```bash
-docker compose -f deploy/docker-compose.yml --profile temporal up -d temporal
+docker compose up -d temporal
 ```
 
 Either way the Temporal UI is at <http://localhost:8233>. Use it to watch the workflows of a run.

@@ -21,7 +21,7 @@ export default function HomePage() {
     <>
       <PageHeader
         title="Home"
-        description="How far to trust the suite: the last nightly, open findings, cost, mutation power and judge agreement."
+        description="Tessa tests AI assistants and web apps from the outside. Here is how far to trust the suite: the last nightly, open findings, cost, mutation power and judge agreement."
       />
       <Suspense fallback={<HomeFallback />}>
         <HomeDashboard />

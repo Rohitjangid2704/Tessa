@@ -66,7 +66,7 @@ describe("stream event types", () => {
   it("marks the stage and persistence of every registered type", () => {
     for (const type of EVENT_TYPES) {
       const definition = EVENT_REGISTRY[type];
-      expect([0, 2, 3, 4]).toContain(definition.stage);
+      expect([0, 2, 3, 4, 5, 6, 7, 8, 11]).toContain(definition.stage);
       expect(["persisted", "ephemeral"]).toContain(definition.persistence);
     }
     expect(EVENT_REGISTRY["stream.heartbeat"].persistence).toBe("ephemeral");
@@ -87,9 +87,9 @@ describe("parseStreamMessage", () => {
   });
 
   it("returns unknown for an unregistered type and keeps its seq", () => {
-    expect(parseStreamMessage(envelope("finding.created", 9, { anything: true }))).toEqual({
+    expect(parseStreamMessage(envelope("scenario.retried", 9, { anything: true }))).toEqual({
       kind: "unknown",
-      type: "finding.created",
+      type: "scenario.retried",
       seq: 9,
     });
   });

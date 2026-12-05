@@ -20,13 +20,14 @@ export const SCENARIO_SCHEMA_URL = `${clientEnv.NEXT_PUBLIC_API_URL}/schemas/sce
 
 export const SCENARIO_YAML_MAX_LENGTH = 200_000;
 
-export const REVIEW_NOTE_MAX_LENGTH = 2000;
+export const REVIEW_NOTE_MAX_LENGTH = 1000;
 
 export const reviewFiltersCodec = createSearchParamsCodec({
   target_id: targetIdParam(),
   origin: enumListParam(SCENARIO_ORIGINS),
   scenario: textParam(),
   replay_id: uuidParam(),
+  repaired: booleanParam(),
 });
 
 export type ReviewFilterValues = ReturnType<typeof reviewFiltersCodec.parse>;

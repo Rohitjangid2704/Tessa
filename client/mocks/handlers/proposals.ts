@@ -64,9 +64,16 @@ async function planProposal(context: ApiContext): Promise<Response> {
   );
 }
 
+async function refreshMutantItems(context: ApiContext): Promise<Response> {
+  await requireUser(context, "member");
+  const target = requireActiveTarget(context, pathUuid(context, "target_id"));
+  return jsonResponse(readProposal(context.state, target));
+}
+
 export const proposalHandlers = [
   http.get("*/api/v1/targets/:target_id/proposal", api(getProposal)),
   http.put("*/api/v1/targets/:target_id/proposal", api(putTargetProposal)),
+  http.post("*/api/v1/targets/:target_id/proposal/mutants", api(refreshMutantItems)),
   http.patch("*/api/v1/proposal-items/:item_id", api(patchItem)),
   http.post("*/api/v1/targets/:target_id/proposal/plan", api(planProposal)),
 ];

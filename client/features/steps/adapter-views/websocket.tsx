@@ -88,7 +88,7 @@ function MessageTimeline({
             data-direction={entry.direction}
             className="flex flex-col gap-0.5 px-3 py-1.5 sm:grid sm:grid-cols-[5rem_6rem_minmax(0,1fr)] sm:gap-x-3"
           >
-            <span className="tabular-nums text-muted-foreground">{formatOffset(entry.at_ms)}</span>
+            <span className="text-muted-foreground tabular-nums">{formatOffset(entry.at_ms)}</span>
             <DirectionLabel direction={entry.direction} />
             <TruncatedText text={entry.data} className="font-mono" />
           </li>
@@ -172,8 +172,8 @@ export function WebsocketResponseView({
       />
       {response.truncated ? (
         <StepNotice tone="warning" title="Messages truncated">
-          The recorder stopped at its message cap, so later messages were not recorded. Do not read a
-          missing message as a defect until you know the capture was complete.
+          The recorder stopped at its message cap, so later messages were not recorded. Do not read
+          a missing message as a defect until you know the capture was complete.
         </StepNotice>
       ) : null}
       <Subsection title="Message timeline">

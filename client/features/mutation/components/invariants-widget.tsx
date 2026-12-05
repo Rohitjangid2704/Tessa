@@ -116,7 +116,9 @@ export function InvariantsWidget({
       })}
       {unknownSelected.length === 0 ? null : (
         <fieldset className="flex flex-col gap-2" disabled={disabled}>
-          <legend className="mb-1 text-xs font-medium text-muted-foreground">Not in the catalog</legend>
+          <legend className="mb-1 text-xs font-medium text-muted-foreground">
+            Not in the catalog
+          </legend>
           {unknownSelected.map((invariantId) => {
             const inputId = `${id}-${invariantId}`;
             return (

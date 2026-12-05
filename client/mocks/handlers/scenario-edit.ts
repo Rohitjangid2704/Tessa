@@ -25,7 +25,7 @@ import { api, jsonResponse, requireUser, type ApiContext } from "./api";
 type JsonRecord = Record<string, unknown>;
 
 const YAML_MAX_LENGTH = 200_000;
-const NOTE_MAX_LENGTH = 2000;
+const NOTE_MAX_LENGTH = 1000;
 const REVIEW_DECISIONS = ["accept", "reject"] as const;
 const PATCH_STATUSES = ["retired", "quarantined", "accepted"] as const;
 const FALLBACK_TITLE = "Untitled scenario";
@@ -147,8 +147,15 @@ async function createScenario(context: ApiContext): Promise<Response> {
         version: 1,
         yaml,
         parsed: structuredClone(check.doc),
+        broken_requirement: false,
+        in_shadow: false,
+        shadow_passes: 0,
         validation: check.validation,
-        provenance: { source: "manual", bundle_version: record.bundle.version, created_by: user.id },
+        provenance: {
+          source: "manual",
+          bundle_version: record.bundle.version,
+          created_by: user.id,
+        },
         created_at: now,
         updated_at: now,
       };
@@ -172,7 +179,11 @@ function readBaseVersion(reader: BodyReader, raw: JsonRecord): number | undefine
     return undefined;
   }
   if (base < 1) {
-    reader.issue("base_version", "greater_than_equal", "Input should be greater than or equal to 1");
+    reader.issue(
+      "base_version",
+      "greater_than_equal",
+      "Input should be greater than or equal to 1",
+    );
     return undefined;
   }
   return base;
@@ -258,12 +269,23 @@ async function reviewScenario(context: ApiContext): Promise<Response> {
     max: NOTE_MAX_LENGTH,
     strip: true,
   });
+  const broken = reader.boolean("broken_requirement", { nullable: false }) === true;
   if (reader.details.length > 0 || typeof decision !== "string") {
     throw validationFailed(reader.details);
   }
-  if (decision === "reject" && (note === undefined || note === null || note === "")) {
+  const noteMissing = note === undefined || note === null || note === "";
+  if (decision === "reject" && noteMissing) {
     throw validationFailed([
       { loc: ["body", "note"], code: "missing", message: "A note is required when rejecting" },
+    ]);
+  }
+  if (decision === "accept" && broken && noteMissing) {
+    throw validationFailed([
+      {
+        loc: ["body", "note"],
+        code: "missing",
+        message: "A note is required when accepting a broken requirement",
+      },
     ]);
   }
   const { scenario } = entry;
@@ -272,10 +294,11 @@ async function reviewScenario(context: ApiContext): Promise<Response> {
   }
   const now = nowIso();
   scenario.status = decision === "accept" ? "accepted" : "rejected";
+  scenario.broken_requirement = decision === "accept" && broken;
   scenario.updated_at = now;
   const review = {
     decision,
-    note: decision === "reject" ? (note ?? null) : null,
+    note: decision === "reject" || broken ? (note ?? null) : null,
     reviewed_by: user.id,
     reviewed_at: now,
   };

@@ -431,6 +431,8 @@ def test_features_are_typed_like_the_catalog_entry_of_the_plan() -> None:
         "writes_to",
         "confirmation",
         "expect_db",
+        "criteria",
+        "code",
     }
     assert set(feature["required"]) == {"id", "area", "kind", "description"}
     assert document["$defs"]["FeatureKind"]["enum"] == [kind.value for kind in FeatureKind]

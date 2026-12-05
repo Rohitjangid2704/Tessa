@@ -58,12 +58,19 @@ with workflow.unsafe.imports_passed_through():
         run_scenario_workflow_id,
         triage_findings_workflow_id,
     )
+    from tessa_worker.activities.invariant_oracle_models import (
+        EVALUATE_RUN_ORACLE_INVARIANTS_ACTIVITY,
+        ORACLE_INVARIANTS_START_TO_CLOSE,
+        EvaluateRunOracleInvariantsInput,
+        EvaluateRunOracleInvariantsResult,
+    )
     from tessa_worker.activities.names import (
         FINISH_RUN_SCENARIO,
         FREEZE_RUN_CONFIG,
         PUBLISH_RUN_PROGRESS,
         SKIP_RUN_SCENARIOS,
         SKIP_UNGRADED_STEPS,
+        VERIFY_RUN_MARKER,
     )
     from tessa_worker.activities.run_models import (
         FinishRunScenarioInput,
@@ -75,6 +82,8 @@ with workflow.unsafe.imports_passed_through():
         SkipRunScenariosResult,
         SkipUngradedStepsInput,
         SkipUngradedStepsResult,
+        VerifyRunMarkerInput,
+        VerifyRunMarkerResult,
     )
     from tessa_worker.counters import empty_counters
     from tessa_worker.events import emit_event
@@ -94,6 +103,9 @@ with workflow.unsafe.imports_passed_through():
 
 SEED_MISMATCH_REASON = "seed mismatch: the target data differs from the seed"
 SEED_FAILED_REASON = "the seed could not be asserted"
+MARKER_MISMATCH = "marker_mismatch"
+MARKER_MISSING_REASON = "the deployed marker was not found"
+VERIFY_RUN_MARKER_START_TO_CLOSE = timedelta(seconds=60)
 FREEZE_RUN_CONFIG_START_TO_CLOSE = timedelta(seconds=90)
 ENSURE_INVARIANT_SCENARIOS_START_TO_CLOSE = timedelta(seconds=90)
 TRIAGE_EXECUTION_TIMEOUT = timedelta(minutes=10)
@@ -193,6 +205,9 @@ class ExecuteRunWorkflow:
         self.subset = context.config_snapshot.scenario_ids is not None
         self.started_ledger = BudgetLedger(budget=context.budget, started_at=workflow.now())
         await self.set_status(run_id, RunStatus.planning)
+        mismatch = await self.marker_mismatch(run_id, context)
+        if mismatch is not None:
+            return await self.conclude(run_id, RunStatus.failed, f"{MARKER_MISMATCH}: {mismatch}")
         await self.plan(run_id, context)
         if self.cancel_requested:
             return await self.cancel_before_running(run_id)
@@ -213,12 +228,27 @@ class ExecuteRunWorkflow:
         await self.run_scenarios(run_id, context, request.max_concurrency)
         await self.settle_spend(run_id)
         await self.api_fuzz(run_id, context)
+        await self.check_oracle_invariants(run_id)
         triage_failure = await self.triage_findings(run_id)
         return await self.conclude(
             run_id,
             self.final_status(),
             joined_reason(self.final_reason(), *self.notices, triage_failure),
         )
+
+    async def marker_mismatch(self, run_id: UUID, context: RunContext) -> str | None:
+        if context.config_snapshot.marker is None:
+            return None
+        try:
+            verified = await call_activity(
+                VERIFY_RUN_MARKER,
+                VerifyRunMarkerInput(run_id=run_id),
+                VerifyRunMarkerResult,
+                VERIFY_RUN_MARKER_START_TO_CLOSE,
+            )
+        except ActivityError as error:
+            return failure_text(error)
+        return None if verified.ok else verified.reason or MARKER_MISSING_REASON
 
     async def plan(self, run_id: UUID, context: RunContext) -> None:
         if not self.subset:
@@ -350,6 +380,19 @@ class ExecuteRunWorkflow:
         if self.cancel_requested:
             self.stop = StopDecision(SkipReason.canceled, None)
             await self.set_status(run_id, RunStatus.canceling)
+
+    async def check_oracle_invariants(self, run_id: UUID) -> None:
+        if not self.owns_run or self.cancel_requested or self.stop_is_cancel():
+            return
+        try:
+            await call_activity(
+                EVALUATE_RUN_ORACLE_INVARIANTS_ACTIVITY,
+                EvaluateRunOracleInvariantsInput(run_id=run_id),
+                EvaluateRunOracleInvariantsResult,
+                ORACLE_INVARIANTS_START_TO_CLOSE,
+            )
+        except ActivityError as error:
+            self.notices.append(f"oracle rules were not evaluated: {failure_text(error)}")
 
     async def triage_findings(self, run_id: UUID) -> str | None:
         if not self.owns_run or self.cancel_requested or self.stop_is_cancel():

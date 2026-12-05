@@ -133,9 +133,7 @@ def build_handler() -> logging.Handler:
 
 def configure_logging(level: str) -> None:
     root = logging.getLogger()
-    for existing in [
-        handler for handler in root.handlers if handler.get_name() == "tessa-json"
-    ]:
+    for existing in [handler for handler in root.handlers if handler.get_name() == "tessa-json"]:
         root.removeHandler(existing)
     root.addHandler(build_handler())
     root.setLevel(level.upper())

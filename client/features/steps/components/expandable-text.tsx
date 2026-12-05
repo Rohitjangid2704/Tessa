@@ -14,8 +14,7 @@ import {
 export const TEXT_PREVIEW_CHARS = 480;
 
 export const MARK_CLASSES: Record<MarkKind, string> = {
-  gold:
-    "bg-tier-code-bg text-tier-code-fg underline decoration-solid decoration-2 underline-offset-2",
+  gold: "bg-tier-code-bg text-tier-code-fg underline decoration-solid decoration-2 underline-offset-2",
   forbidden:
     "bg-severity-critical-bg text-severity-critical-fg underline decoration-wavy decoration-2 underline-offset-2",
   unsupported:

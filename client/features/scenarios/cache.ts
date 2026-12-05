@@ -13,13 +13,17 @@ function mergeSummary(item: ScenarioSummary, scenario: Scenario): ScenarioSummar
     status: scenario.status,
     version: scenario.version,
     synthetic: scenario.synthetic,
+    broken_requirement: scenario.broken_requirement,
     validation: scenario.validation,
     provenance: scenario.provenance,
     updated_at: scenario.updated_at,
   };
 }
 
-function patchPages(data: ScenarioPages | undefined, scenario: Scenario): ScenarioPages | undefined {
+function patchPages(
+  data: ScenarioPages | undefined,
+  scenario: Scenario,
+): ScenarioPages | undefined {
   if (data === undefined) {
     return data;
   }
@@ -27,7 +31,9 @@ function patchPages(data: ScenarioPages | undefined, scenario: Scenario): Scenar
     ...data,
     pages: data.pages.map((page) => ({
       ...page,
-      items: page.items.map((item) => (item.id === scenario.id ? mergeSummary(item, scenario) : item)),
+      items: page.items.map((item) =>
+        item.id === scenario.id ? mergeSummary(item, scenario) : item,
+      ),
     })),
   };
 }

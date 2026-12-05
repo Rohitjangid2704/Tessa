@@ -223,7 +223,10 @@ def test_the_system_probe_knows_this_process_and_not_a_missing_one() -> None:
 def test_killing_a_tree_takes_the_children_with_it() -> None:
     probe = SystemProcessProbe()
     parent = subprocess.Popen(
-        [sys.executable, "-c", PARENT_WITH_CHILD], stdout=subprocess.PIPE, text=True
+        [sys.executable, "-c", PARENT_WITH_CHILD],
+        stdout=subprocess.PIPE,
+        text=True,
+        start_new_session=True,
     )
     try:
         assert parent.stdout is not None
@@ -239,7 +242,7 @@ def test_killing_a_tree_takes_the_children_with_it() -> None:
 
 def test_a_real_stray_is_killed_and_an_unrelated_process_survives(layout: BrowserLayout) -> None:
     probe = SystemProcessProbe()
-    stray = subprocess.Popen([sys.executable, "-c", SLEEPER])
+    stray = subprocess.Popen([sys.executable, "-c", SLEEPER], start_new_session=True)
     bystander = subprocess.Popen([sys.executable, "-c", SLEEPER])
     finished_owner = subprocess.Popen([sys.executable, "-c", "pass"])
     try:

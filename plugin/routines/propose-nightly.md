@@ -24,8 +24,8 @@ Steps:
 
 5. Check what changed. Run `git status --porcelain`. The only line allowed is a change to `tessa/proposal.yaml`. If other files changed, run `git checkout -- .` and `git clean -fd tessa/`, then stop and say which files they were. If nothing changed, stop and say the proposal is unchanged; do not open a pull request.
 
-6. Branch and commit. Create or reset the branch `claude/tessa-proposal` from the default branch, stage only `tessa/proposal.yaml`, and commit with the message `tessa: refresh proposal for <TARGET_ID>`. Push the branch. Never push to the default branch and never force-push anything else.
+6. Branch and commit. Create or reset the branch `tessa/proposal` from the default branch, stage only `tessa/proposal.yaml`, and commit with the message `tessa: refresh proposal for <TARGET_ID>`. Push the branch. Never push to the default branch and never force-push anything else.
 
-7. Open the pull request from `claude/tessa-proposal` to the default branch, or update the open one if it already exists. Title: `Tessa: refreshed test proposal`. Body, in this order: the number of items, the counts per risk, the five riskiest items (key, title, risk, one reason each), the line `Items are not ticked. Tick them on the Proposal page of the target in Tessa.`, and the id returned by `put_proposal`. If you cannot open a pull request, stop and say the branch is pushed.
+7. Open the pull request from `tessa/proposal` to the default branch, or update the open one if it already exists. Title: `Tessa: refreshed test proposal`. Body, in this order: the number of items, the counts per risk, the five riskiest items (key, title, risk, one reason each), the line `Items are not ticked. Tick them on the Proposal page of the target in Tessa.`, and the id returned by `put_proposal`. If you cannot open a pull request, stop and say the branch is pushed.
 
 8. Finish with one line: the pull request URL, or the reason you stopped.

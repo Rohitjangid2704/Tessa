@@ -4,14 +4,11 @@ import type { Provider } from "next-auth/providers";
 import { NextResponse } from "next/server";
 import { authorizeCredentials } from "@/lib/auth/credentials";
 import { decideGate } from "@/lib/auth/gate";
-import { completeSsoSignIn, createSsoProvider } from "@/lib/auth/sso";
-import { SSO_PROVIDER_ID, resolveSsoConfig } from "@/lib/auth/sso-config";
 import { getServerEnv } from "@/lib/env.server";
 import { routes } from "@/lib/routes";
 
 export const { handlers, auth, signIn, signOut } = NextAuth(() => {
   const env = getServerEnv();
-  const sso = resolveSsoConfig(env);
   const providers: Provider[] = [];
   if (env.AUTH_PASSWORD_LOGIN_ENABLED) {
     providers.push(
@@ -20,9 +17,6 @@ export const { handlers, auth, signIn, signOut } = NextAuth(() => {
         authorize: (credentials) => authorizeCredentials(credentials, env),
       }),
     );
-  }
-  if (sso) {
-    providers.push(createSsoProvider(sso));
   }
   return {
     secret: env.AUTH_SECRET,
@@ -41,15 +35,6 @@ export const { handlers, auth, signIn, signOut } = NextAuth(() => {
           return NextResponse.redirect(new URL(decision.location, request.nextUrl));
         }
         return true;
-      },
-      async signIn({ user, account, profile }) {
-        if (account?.provider !== SSO_PROVIDER_ID) {
-          return true;
-        }
-        if (sso === null) {
-          return false;
-        }
-        return completeSsoSignIn({ user, profile }, sso, env);
       },
       jwt({ token, user }) {
         if (user) {

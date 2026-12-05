@@ -20,6 +20,9 @@ dependencies = [
     "graphql-core==3.2.13",
 ]
 
+[project.scripts]
+tessa = "tessa_worker.cli.main:main"
+
 [dependency-groups]
 dev = [
     "pytest>=8.3",
@@ -51,7 +54,7 @@ target-version = "py313"
 select = ["E", "W", "F", "I", "B", "UP", "ASYNC", "SIM", "RUF", "PT", "C4"]
 
 [tool.ruff.lint.isort]
-known-first-party = ["tessa_worker", "tessa_api"]
+known-first-party = ["tessa_worker", "tessa_api", "tessa_demo"]
 
 [tool.mypy]
 python_version = "3.13"
@@ -71,6 +74,7 @@ warn_required_dynamic_aliases = true
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["../demo"]
 asyncio_mode = "auto"
 addopts = "--strict-markers -ra"
 markers = [

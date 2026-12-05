@@ -328,6 +328,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/demo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read the state of the demo */
+        get: operations["demo_read_demo"];
+        put?: never;
+        /** Create the demo target, upload its bundle, run the suite and file the finding */
+        post: operations["demo_start_demo"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/feeds/coverage": {
         parameters: {
             query?: never;
@@ -597,6 +615,109 @@ export interface paths {
         get: operations["limits_read_limits"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/live-sessions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Live sessions, newest first; steps are left out of the list */
+        get: operations["live_sessions_list_live_sessions"];
+        put?: never;
+        /** Open a live session on a QA target; never on production */
+        post: operations["live_sessions_create_live_session"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/live-sessions/{session_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One live session with its steps */
+        get: operations["live_sessions_read_live_session"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/live-sessions/{session_id}/actions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Do one browser action; the owner or an admin only */
+        post: operations["live_sessions_send_live_action"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/live-sessions/{session_id}/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Check the end state of a conversation against criteria; the owner or an admin only */
+        post: operations["live_sessions_check_live_session"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/live-sessions/{session_id}/finish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** End the session; a claim is proven by replay before it becomes a finding */
+        post: operations["live_sessions_finish_live_session"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/live-sessions/{session_id}/turns": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Send one chat message; the owner or an admin only */
+        post: operations["live_sessions_send_live_turn"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1000,6 +1121,40 @@ export interface paths {
         patch: operations["proposals_update_proposal_item"];
         trace?: never;
     };
+    "/api/v1/questions/{question_id}/answer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Answer an open question; only members and admins may answer */
+        put: operations["questions_answer_question"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/questions/{question_id}/withdraw": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Withdraw an open question */
+        post: operations["questions_withdraw_question"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/run-scenarios/{run_scenario_id}": {
         parameters: {
             query?: never;
@@ -1112,6 +1267,57 @@ export interface paths {
         };
         /** Persisted event log of a run */
         get: operations["runs_list_run_events"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/runs/{run_id}/evidence-pack": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Evidence pack of a finished run: gate decision, trust, traceability, failures with their explanations and known gaps */
+        get: operations["evidence_pack_read_evidence_pack"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/runs/{run_id}/evidence-pack.html": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Printable HTML evidence pack of a finished run; embeds text of the system under test, so it is served sandboxed */
+        get: operations["evidence_pack_read_evidence_pack_html"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/runs/{run_id}/gate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The gate decision of a finished run, with the reason for every item */
+        get: operations["gate_read_gate"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1276,6 +1482,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/scenarios/{scenario_id}/repair": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Record that the new version of a scenario repairs a missing element */
+        post: operations["repairs_link_scenario_repair"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/scenarios/{scenario_id}/review": {
         parameters: {
             query?: never;
@@ -1285,7 +1508,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Accept or reject a scenario in the review queue */
+        /** Accept or reject a scenario, or accept it as a broken requirement */
         post: operations["scenarios_review_scenario"];
         delete?: never;
         options?: never;
@@ -1523,6 +1746,23 @@ export interface paths {
         patch: operations["targets_update_target"];
         trace?: never;
     };
+    "/api/v1/targets/{target_id}/bundle/watch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The commit of the latest valid bundle and the repository paths whose change should refresh its manifest */
+        get: operations["bundle_watch_read_bundle_watch"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/targets/{target_id}/bundles": {
         parameters: {
             query?: never;
@@ -1592,6 +1832,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/targets/{target_id}/impact": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Map the changed files of a pull request to features and pick the scenarios to run */
+        post: operations["impact_read_impact"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/targets/{target_id}/prompt-issues": {
         parameters: {
             query?: never;
@@ -1628,6 +1885,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/targets/{target_id}/proposal/mutants": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add or refresh one item per surviving mutant in the current proposal, creating the proposal when the target has none; items that people ticked, declined or authored are not changed */
+        post: operations["proposals_refresh_mutant_items"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/targets/{target_id}/proposal/plan": {
         parameters: {
             query?: never;
@@ -1639,6 +1913,41 @@ export interface paths {
         put?: never;
         /** Save a plan that covers the selected items of the current proposal, or the items named in item_ids */
         post: operations["proposals_plan_from_proposal"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/targets/{target_id}/questions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Questions asked about a target, newest first */
+        get: operations["questions_list_questions"];
+        put?: never;
+        /** Ask a question about a feature; at most three rounds per bundle version */
+        post: operations["questions_create_question"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/targets/{target_id}/repair-candidates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Scenarios whose last run failed on a browser element that is missing */
+        get: operations["repairs_list_repair_candidates"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1696,6 +2005,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/targets/{target_id}/setup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read the setup checklist of a target and the work still in flight */
+        get: operations["targets_read_setup"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/targets/{target_id}/token/rotate": {
         parameters: {
             query?: never;
@@ -1713,6 +2039,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/targets/{target_id}/traceability": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Traceability from criteria to scenarios and verdicts, with two coverage numbers */
+        get: operations["traceability_read_traceability"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/trends": {
         parameters: {
             query?: never;
@@ -1722,6 +2065,23 @@ export interface paths {
         };
         /** One metric over the finished full-suite runs of a target; subset runs are left out */
         get: operations["trends_read_trend"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/trust": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** How far the verdicts of a run, or of the latest completed run, can be believed */
+        get: operations["trust_read_trust"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2459,6 +2819,13 @@ export interface components {
             /** @description observations of what the step expected from the page; null when none */
             dom_state: components["schemas"]["DomStateObservation"] | null;
             /**
+             * Failed Target
+             * @description the element the failing step looked for, as BrowserTarget.key() with secrets redacted; absent unless the step failed on an element
+             */
+            failed_target?: string | null;
+            /** @description why the step did not complete; absent when it completed or when the step was recorded before this field existed */
+            failure_code?: components["schemas"]["StepFailureCode"] | null;
+            /**
              * @description discriminator enum property added by openapi-typescript
              * @enum {string}
              */
@@ -2935,6 +3302,49 @@ export interface components {
          * @enum {string}
          */
         BundleValidationStatus: "valid" | "invalid";
+        /** BundleWatch */
+        BundleWatch: {
+            /**
+             * Bundle Id
+             * @description latest valid bundle of the target; null when the target has none
+             */
+            bundle_id: string | null;
+            /**
+             * Bundle Version
+             * @description version of that bundle
+             */
+            bundle_version: number | null;
+            /**
+             * Manifest Globs
+             * @description the part of watch_globs that came from the manifest (the code globs of its features and the source hints of its interfaces)
+             */
+            manifest_globs: string[];
+            /**
+             * Source Branch
+             * @description branch recorded with that commit
+             */
+            source_branch: string | null;
+            /**
+             * Source Commit
+             * @description commit the bundle describes, from its manifest source section or, failing that, the commit stored with the bundle; null when it records none
+             */
+            source_commit: string | null;
+            /**
+             * Source Dirty
+             * @description true when the working tree had uncommitted changes when the bundle was written, so the commit only approximates the code; null when the manifest has no source section
+             */
+            source_dirty: boolean | null;
+            /**
+             * Target Id
+             * Format: uuid
+             */
+            target_id: string;
+            /**
+             * Watch Globs
+             * @description repository path patterns, in git glob syntax (use them as :(glob) pathspecs), whose change should trigger a refresh of the manifest: the defaults first, then the patterns the manifest names
+             */
+            watch_globs: string[];
+        };
         /** CalibrationItem */
         CalibrationItem: {
             /**
@@ -2978,6 +3388,62 @@ export interface components {
              * @description decided pairs an item needs before its kappa is reported
              */
             min_labels: number;
+        };
+        /** CaseFailure */
+        CaseFailure: {
+            /**
+             * Case
+             * @description the columns of the case, as text, cut when long
+             */
+            case: {
+                [key: string]: string;
+            };
+            /**
+             * Index
+             * @description position of the case in its table, from 0
+             */
+            index: number;
+            /**
+             * Reason
+             * @description why the case did not pass, in one sentence
+             */
+            reason: string;
+        };
+        /**
+         * CaseMeasure
+         * @description What a scenario over a table of cases measured.
+         */
+        CaseMeasure: {
+            /**
+             * Failing
+             * @description the first 20 failing cases
+             */
+            failing: components["schemas"]["CaseFailure"][];
+            /**
+             * Failing Total
+             * @description all failing cases, including those not listed
+             */
+            failing_total: number;
+            /**
+             * Min Rate
+             * @description the pass threshold of the scenario, when it has one
+             */
+            min_rate: number | null;
+            /**
+             * Passed
+             * @description cases that passed
+             */
+            passed: number;
+            /**
+             * Rate
+             * @description passed divided by total; 0 when none ran
+             */
+            rate: number;
+            /**
+             * Total
+             * @description cases that ran
+             */
+            total: number;
         };
         /** Catalog */
         Catalog: {
@@ -3031,6 +3497,11 @@ export interface components {
             bundle_id: string;
             /** Cleanup */
             cleanup: string;
+            /**
+             * Code
+             * @description repository-relative glob patterns of the source files that implement the feature, from the manifest; empty when the bundle does not say
+             */
+            code?: string[];
             confidence: components["schemas"]["Confidence"];
             /** Confirmation */
             confirmation?: string | null;
@@ -3079,6 +3550,15 @@ export interface components {
          * @enum {string}
          */
         CellStatus: "empty" | "generated" | "covered" | "needs_author" | "blocked";
+        /** ClickAction */
+        ClickAction: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "click";
+            target: components["schemas"]["ElementRef"];
+        };
         /** ClockSnapshot */
         ClockSnapshot: {
             /**
@@ -3207,6 +3687,24 @@ export interface components {
             /** @description cells by status over the returned cells */
             totals: components["schemas"]["CoverageTotals"];
         };
+        /** CoverageNumbers */
+        CoverageNumbers: {
+            /**
+             * Cells Covered
+             * @description cells covered by any accepted scenario, as the coverage map counts
+             */
+            cells_covered: number;
+            /**
+             * Cells Proving Criteria
+             * @description covered cells with an accepted scenario that proves a criterion
+             */
+            cells_proving_criteria: number;
+            /**
+             * Cells Total
+             * @description cells of the baseline plan of the bundle
+             */
+            cells_total: number;
+        };
         /** CoverageRow */
         CoverageRow: {
             /** Area */
@@ -3287,6 +3785,38 @@ export interface components {
             /** Password */
             password: string;
         };
+        /**
+         * Criterion origin
+         * @description Where an acceptance criterion comes from: a requirement document, a user story, a ticket, or the answer of a person to a question Tessa asked.
+         */
+        CriterionOrigin: {
+            /**
+             * By
+             * @description The person who gave the answer; required when kind is answer.
+             * @example A. Reviewer
+             */
+            by?: string | null;
+            /**
+             * Kind
+             * @description What sort of source states the criterion.
+             * @example requirement
+             */
+            kind: components["schemas"]["CriterionOriginKind"];
+            /**
+             * Reference
+             * @description Path or id of the requirement document, id of the story or ticket, or id of the question for an answer.
+             * @example docs/requirements/rooms.md#r-12
+             * @example PROJ-481
+             */
+            ref?: string | null;
+        } & {
+            [key: string]: unknown;
+        };
+        /**
+         * CriterionOriginKind
+         * @enum {string}
+         */
+        CriterionOriginKind: "requirement" | "user_story" | "ticket" | "answer";
         /** DashboardInvalidateEvent */
         DashboardInvalidateEvent: {
             payload: components["schemas"]["DashboardInvalidatePayload"];
@@ -3356,6 +3886,63 @@ export interface components {
             oracle_result_id: string | null;
             status: components["schemas"]["VerdictStatus"];
         };
+        /** DemoRead */
+        DemoRead: {
+            /**
+             * Available
+             * @description false when this Tessa has no demo app configured (TESSA_DEMO_URL is empty)
+             */
+            available: boolean;
+            /**
+             * Error
+             * @description why the demo stopped, when state is failed
+             */
+            error: string | null;
+            /**
+             * Finding Id
+             * @description the finding the run filed, when it is done
+             */
+            finding_id: string | null;
+            /**
+             * Run Id
+             * @description the run of the demo, once it has started
+             */
+            run_id: string | null;
+            state: components["schemas"]["DemoState"];
+            /** Steps */
+            steps: components["schemas"]["DemoStep"][];
+            /**
+             * Target Id
+             * @description the demo target, once it exists
+             */
+            target_id: string | null;
+        };
+        /**
+         * DemoState
+         * @enum {string}
+         */
+        DemoState: "idle" | "running" | "finished" | "failed";
+        /** DemoStep */
+        DemoStep: {
+            /**
+             * Detail
+             * @description what the step found, once it is done or has failed
+             */
+            detail: string;
+            /**
+             * Key
+             * @description stable id of the step
+             */
+            key: string;
+            status: components["schemas"]["DemoStepStatus"];
+            /** Title */
+            title: string;
+        };
+        /**
+         * DemoStepStatus
+         * @enum {string}
+         */
+        DemoStepStatus: "pending" | "running" | "done" | "failed";
         /** DependencyCheck */
         DependencyCheck: {
             /** Detail */
@@ -3436,6 +4023,25 @@ export interface components {
          * @enum {string}
          */
         Effort: "minimal" | "low" | "medium" | "high";
+        /** ElementRef */
+        ElementRef: {
+            /**
+             * Index
+             * @description position among the elements of one snapshot with the same role and name
+             * @default 0
+             */
+            index: number;
+            /**
+             * Name
+             * @description accessible name; empty when it has none
+             */
+            name: string;
+            /**
+             * Role
+             * @description ARIA role of the element
+             */
+            role: string;
+        };
         /** EndpointSettings */
         EndpointSettings: {
             /** Laya Url */
@@ -3560,6 +4166,54 @@ export interface components {
              */
             unsupported_claim_candidates: string[];
         };
+        /** EvidenceExplanation */
+        EvidenceExplanation: {
+            /**
+             * Commit
+             * @description commit that introduced the defect; null when unknown
+             */
+            commit: string | null;
+            confidence: components["schemas"]["Confidence"];
+            /**
+             * Files
+             * @description files the cause lives in, as path or path:lines, from the repository root
+             */
+            files: string[];
+            /** @description what the evidence says is wrong: the app, the scenario, the harness, or unknown */
+            opinion: components["schemas"]["ExplanationOpinion"];
+            /** Root Cause */
+            root_cause: string;
+            /**
+             * Text
+             * @description the explanation as it was written
+             */
+            text: string;
+        };
+        /** EvidenceFailure */
+        EvidenceFailure: {
+            /**
+             * Criteria
+             * @description ids of the criteria that scenario proves
+             */
+            criteria: string[];
+            /** @description latest structured explanation; null when none has been recorded */
+            explanation: components["schemas"]["EvidenceExplanation"] | null;
+            finding_class: components["schemas"]["FindingClass"];
+            /**
+             * Finding Id
+             * Format: uuid
+             */
+            finding_id: string;
+            /**
+             * Scenario Title
+             * @description title of the scenario that found it; null for a finding without a scenario
+             */
+            scenario_title: string | null;
+            severity: components["schemas"]["Severity"];
+            status: components["schemas"]["FindingStatus"];
+            /** Title */
+            title: string;
+        };
         /** EvidenceGoldPoint */
         EvidenceGoldPoint: {
             /** Key */
@@ -3574,6 +4228,77 @@ export interface components {
             id: string;
             /** Rule */
             rule: string;
+        };
+        /** EvidenceKnownGap */
+        EvidenceKnownGap: {
+            /**
+             * Expired
+             * @description true when the waiver has ended, so it no longer waives
+             */
+            expired: boolean;
+            /**
+             * Finding Id
+             * Format: uuid
+             */
+            finding_id: string;
+            /**
+             * Reason
+             * @description why the failure is accepted; null only for a gap recorded before a reason was required
+             */
+            reason: string | null;
+            /** Title */
+            title: string;
+            /**
+             * Waived By
+             * @description name of the person who granted the waiver
+             */
+            waived_by: string | null;
+            /**
+             * Waived Until
+             * @description the day the waiver ends; null when the gap has no expiry
+             */
+            waived_until: string | null;
+        };
+        /**
+         * EvidencePack
+         * @description Everything that supports a release decision, for one finished run.
+         */
+        EvidencePack: {
+            /**
+             * Bundle Version
+             * @description version of the bundle the run ran against; null for a run without one
+             */
+            bundle_version: number | null;
+            /**
+             * Failures
+             * @description findings with an occurrence in this run that are neither resolved nor dismissed
+             */
+            failures: components["schemas"]["EvidenceFailure"][];
+            /** @description what the gate decides for this run, with its reasons */
+            gate: components["schemas"]["GateDecision"];
+            /**
+             * Generated At
+             * Format: date-time
+             */
+            generated_at: string;
+            /**
+             * Known Gaps
+             * @description all known gaps of the target, not only those seen in this run
+             */
+            known_gaps: components["schemas"]["EvidenceKnownGap"][];
+            run: components["schemas"]["Run"];
+            /**
+             * Schema Version
+             * @description version of this document
+             * @default 1
+             */
+            schema_version: number;
+            /** Target Name */
+            target_name: string;
+            /** @description criteria, the scenarios that prove them and their latest verdicts */
+            traceability: components["schemas"]["TraceabilityView"];
+            /** @description how far the verdicts of this run can be believed */
+            trust: components["schemas"]["TrustBlock"];
         };
         /** ExplainPromptParams */
         ExplainPromptParams: {
@@ -3932,6 +4657,31 @@ export interface components {
             ticket_url: string | null;
             /** Title */
             title: string;
+            /**
+             * Verified At
+             * @description when that preview run passed; null when not verified
+             */
+            verified_at?: string | null;
+            /**
+             * Verified Commit
+             * @description commit a passing run on a preview verified; null when none did, or when the run named no commit. A verified finding is not resolved until a run on the target passes
+             */
+            verified_commit?: string | null;
+            /**
+             * Verified Url
+             * @description address of the preview that run tested; null when not verified
+             */
+            verified_url?: string | null;
+            /**
+             * Waiver By Name
+             * @description who set the waiver; null when not known
+             */
+            waiver_by_name?: string | null;
+            /**
+             * Waiver Expires At
+             * @description end of the waiver of a known gap; null when the finding is not a known gap, and for an old known gap without one, which counts as expired
+             */
+            waiver_expires_at?: string | null;
         };
         /** FindingChange */
         FindingChange: {
@@ -4209,6 +4959,31 @@ export interface components {
             ticket_url: string | null;
             /** Title */
             title: string;
+            /**
+             * Verified At
+             * @description when that preview run passed; null when not verified
+             */
+            verified_at?: string | null;
+            /**
+             * Verified Commit
+             * @description commit a passing run on a preview verified; null when none did, or when the run named no commit. A verified finding is not resolved until a run on the target passes
+             */
+            verified_commit?: string | null;
+            /**
+             * Verified Url
+             * @description address of the preview that run tested; null when not verified
+             */
+            verified_url?: string | null;
+            /**
+             * Waiver By Name
+             * @description who set the waiver; null when not known
+             */
+            waiver_by_name?: string | null;
+            /**
+             * Waiver Expires At
+             * @description end of the waiver of a known gap; null when the finding is not a known gap, and for an old known gap without one, which counts as expired
+             */
+            waiver_expires_at?: string | null;
         };
         /** FindingUpdate */
         FindingUpdate: {
@@ -4225,6 +5000,11 @@ export interface components {
              * @description an explicit null clears it
              */
             ticket_url?: string | null;
+            /**
+             * Waiver Expires At
+             * @description when a known gap stops waiving the finding: in the future and at most 365 days ahead; absent or null sets 90 days from now when the finding moves to known_gap and keeps the stored date otherwise
+             */
+            waiver_expires_at?: string | null;
         };
         /** FindingUpdatedEvent */
         FindingUpdatedEvent: {
@@ -4267,6 +5047,21 @@ export interface components {
              */
             finding_id: string;
         };
+        /** FinishAction */
+        FinishAction: {
+            /** @description typed check that code runs on the original and on every replay snapshot */
+            assertion?: components["schemas"]["SnapshotAssertion"] | null;
+            /**
+             * Claim
+             * @description what the explorer believes it found; null when it found nothing
+             */
+            claim?: string | null;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "finish";
+        };
         /** FixupItem */
         FixupItem: {
             /** Fix Hint */
@@ -4298,6 +5093,143 @@ export interface components {
              */
             template_name: "fixup";
         };
+        /** GateDecision */
+        GateDecision: {
+            /**
+             * Advisory
+             * @description failures the policy only advises on
+             */
+            advisory: components["schemas"]["GateItem"][];
+            /**
+             * Blocked
+             * @description items that make the gate fail
+             */
+            blocked: components["schemas"]["GateItem"][];
+            /**
+             * Exit Code
+             * @description 0 pass, 1 fail, 2 uncertain: the exit code of the commit gate script
+             */
+            exit_code: number;
+            /** @description the policy the decision was made under */
+            policy: components["schemas"]["GatePolicy"];
+            /**
+             * Run Id
+             * Format: uuid
+             */
+            run_id: string;
+            /**
+             * Shadowed
+             * @description items of scenarios or targets still in shadow; they never block
+             */
+            shadowed: components["schemas"]["GateItem"][];
+            status: components["schemas"]["GateStatus"];
+            /**
+             * Summary
+             * @description one plain sentence
+             */
+            summary: string;
+            /**
+             * Uncertain
+             * @description verdicts that could not be decided
+             */
+            uncertain: components["schemas"]["GateItem"][];
+            /**
+             * Waived
+             * @description failures of known gaps with a valid waiver
+             */
+            waived: components["schemas"]["GateItem"][];
+        };
+        /** GateItem */
+        GateItem: {
+            /** @description null for run-level items */
+            finding_class: components["schemas"]["FindingClass"] | null;
+            /**
+             * Finding Id
+             * @description finding behind the item; null when the scenario has no finding yet
+             */
+            finding_id: string | null;
+            /**
+             * Reason
+             * @description plain text: why the item sits in its list
+             */
+            reason: string;
+            /**
+             * Run Scenario Id
+             * @description scenario execution behind the item; null when the item has none
+             */
+            run_scenario_id: string | null;
+            /**
+             * Scenario Id
+             * @description scenario behind the item; null for run-level items
+             */
+            scenario_id: string | null;
+            /** @description null for run-level items */
+            severity: components["schemas"]["Severity"] | null;
+            /** Title */
+            title: string;
+            /**
+             * Waived By
+             * @description name of the person who waived; waived items only
+             */
+            waived_by: string | null;
+            /**
+             * Waived Until
+             * @description set on waived items only
+             */
+            waived_until: string | null;
+        };
+        /**
+         * GatePolicy
+         * @description Which failing findings stop a release and which only advise.
+         *
+         *     A failing finding blocks when its class is in `block_classes` and its severity is at least
+         *     `block_min_severity`. Every other failing finding advises, including one whose class is in
+         *     neither list.
+         *
+         *     The default policy maps the decided wording to these classes: "wrong results" is
+         *     `wrong_result`, "security boundaries" is `security_boundary`, "server errors" is
+         *     `server_error` and "safety claims" is `safety_claim`. Every other class advises:
+         *     `invariant_violation`, `contract`, `flaky`, `performance`, `accessibility` and `harness`.
+         *     So a response that fails its schema check (`contract`), a leaked internal id or a write that
+         *     is not idempotent (`invariant_violation`) and a flaky scenario only advise.
+         *
+         *     An uncertain verdict is outside this policy: `block_uncertain` decides whether it stops the
+         *     release. A schedule may be stricter than the default.
+         */
+        GatePolicy: {
+            /**
+             * Advise Classes
+             * @description finding classes that are reported and never block; a class in neither list advises
+             */
+            advise_classes: components["schemas"]["FindingClass"][];
+            /**
+             * Block Classes
+             * @description finding classes that block when a failing finding is at least block_min_severity
+             */
+            block_classes: components["schemas"]["FindingClass"][];
+            /**
+             * @description a failing finding below this severity advises even when its class blocks
+             * @default low
+             */
+            block_min_severity: components["schemas"]["Severity"];
+            /**
+             * Block Uncertain
+             * @description when true an uncertain verdict stops the release
+             * @default true
+             */
+            block_uncertain: boolean;
+            /**
+             * Shadow Passes Required
+             * @description passes in a row before a scenario, invariant or target in shadow counts
+             * @default 3
+             */
+            shadow_passes_required: number;
+        };
+        /**
+         * GateStatus
+         * @enum {string}
+         */
+        GateStatus: "pass" | "fail" | "uncertain";
         /** GoldPoint */
         GoldPoint: {
             /**
@@ -4652,6 +5584,110 @@ export interface components {
             status: number;
         } & {
             [key: string]: unknown;
+        };
+        /** ImpactFeature */
+        ImpactFeature: {
+            /** Feature Id */
+            feature_id: string;
+            /**
+             * Matched Paths
+             * @description changed paths that a code pattern of the feature matches
+             */
+            matched_paths: string[];
+        };
+        /** ImpactRequest */
+        ImpactRequest: {
+            /**
+             * Limit
+             * @description most scenario ids to return, smoke scenarios first
+             * @default 40
+             */
+            limit: number;
+            /**
+             * Paths
+             * @description repository paths a change touched, as git prints them with forward slashes; for a rename list the old and the new path
+             */
+            paths: string[];
+        };
+        /** ImpactResult */
+        ImpactResult: {
+            /**
+             * Bundle Id
+             * @description latest valid bundle; null when there is none
+             */
+            bundle_id: string | null;
+            /**
+             * Fallback
+             * @description smoke_tier when the bundle maps no code to features, so the caller should run the smoke tier instead of a subset
+             * @enum {string}
+             */
+            fallback: "none" | "smoke_tier";
+            /**
+             * Feature Ids
+             * @description features whose code patterns match a changed path, in manifest order
+             */
+            feature_ids: string[];
+            /** Features */
+            features: components["schemas"]["ImpactFeature"][];
+            /**
+             * Note
+             * @description one sentence that sums the result up for a person
+             */
+            note: string;
+            /**
+             * Scenario Count By Feature
+             * @description accepted runnable scenarios per selected feature, before the limit
+             */
+            scenario_count_by_feature: {
+                [key: string]: number;
+            };
+            /**
+             * Scenario Ids
+             * @description accepted scenarios to run, smoke scenarios first, at most limit; with fallback smoke_tier these are the smoke scenarios of every feature
+             */
+            scenario_ids: string[];
+            /**
+             * Target Id
+             * Format: uuid
+             */
+            target_id: string;
+            /**
+             * Total Scenarios
+             * @description scenarios found before the limit
+             */
+            total_scenarios: number;
+            /**
+             * Truncated
+             * @description true when the limit cut scenarios off
+             */
+            truncated: boolean;
+            /**
+             * Unmapped Paths
+             * @description changed paths that no feature claims; empty when the bundle has no code patterns, see unscoped_reason
+             */
+            unmapped_paths: string[];
+            /**
+             * Unscoped Reason
+             * @description why the paths could not be mapped to features; null when they could
+             */
+            unscoped_reason: string | null;
+        };
+        /** InFlightItem */
+        InFlightItem: {
+            /** Count */
+            count: number;
+            /**
+             * Id
+             * @description stable id: findings_in_fix, scenarios_to_review or proposal_items
+             */
+            id: string;
+            /**
+             * Next Step
+             * @description what to do about it when the count is above zero
+             */
+            next_step: string | null;
+            /** Title */
+            title: string;
         };
         /**
          * InterfaceMode
@@ -5068,6 +6104,255 @@ export interface components {
              */
             explanation_max_chars: number | null;
         };
+        /** LiveActionRequest */
+        LiveActionRequest: {
+            /** Action */
+            action: components["schemas"]["NavigateAction"] | components["schemas"]["ClickAction"] | components["schemas"]["TypeAction"] | components["schemas"]["ReadAction"] | components["schemas"]["FinishAction"];
+        };
+        /** LiveActionResult */
+        LiveActionResult: {
+            /** Actions Left */
+            actions_left: number;
+            /** Console Errors */
+            console_errors: string[];
+            /** Error */
+            error: string | null;
+            /** Index */
+            index: number;
+            /**
+             * Observation
+             * @description redacted snapshot of the page after the action
+             */
+            observation: string | null;
+            /** Ok */
+            ok: boolean;
+            /** Url */
+            url: string | null;
+        };
+        /** LiveCheckRequest */
+        LiveCheckRequest: {
+            /**
+             * Criteria
+             * @description criteria of kind db, tool, text or judge, as in a goal
+             */
+            criteria: {
+                [key: string]: components["schemas"]["JsonValue"];
+            }[];
+        };
+        /** LiveCheckResult */
+        LiveCheckResult: {
+            /**
+             * Passed
+             * @description null when a criterion could not be decided
+             */
+            passed: boolean | null;
+            /** Results */
+            results: {
+                [key: string]: components["schemas"]["JsonValue"];
+            }[];
+        };
+        /**
+         * LiveClaimStatus
+         * @enum {string}
+         */
+        LiveClaimStatus: "confirmed" | "not_confirmed" | "none";
+        /** LiveFinishRequest */
+        LiveFinishRequest: {
+            assertion?: components["schemas"]["SnapshotAssertion"] | null;
+            /** Claim */
+            claim?: string | null;
+            /**
+             * Save As Scenario
+             * @default false
+             */
+            save_as_scenario: boolean;
+            /** Scenario Title */
+            scenario_title?: string | null;
+        };
+        /** LiveSession */
+        LiveSession: {
+            /** Actions Used */
+            actions_used: number;
+            /**
+             * Claim
+             * @description what the session claimed when it finished
+             */
+            claim: string | null;
+            /** @description confirmed when replay reproduced the claim, not_confirmed when it did not, none when the session made no claim */
+            claim_status: components["schemas"]["LiveClaimStatus"];
+            /** Cost Usd */
+            cost_usd: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Created By
+             * @description null when the user was removed
+             */
+            created_by: string | null;
+            /**
+             * Deadline At
+             * Format: date-time
+             * @description when the session ends by itself
+             */
+            deadline_at: string;
+            /** Finding Id */
+            finding_id: string | null;
+            /** Finished At */
+            finished_at: string | null;
+            /** Goal */
+            goal: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            kind: components["schemas"]["LiveSessionKind"];
+            /** Last Url */
+            last_url: string | null;
+            /** Max Actions */
+            max_actions: number;
+            /** Max Cost Usd */
+            max_cost_usd: number;
+            /** Max Minutes */
+            max_minutes: number;
+            /** Role */
+            role: string;
+            /** Scenario Id */
+            scenario_id: string | null;
+            status: components["schemas"]["LiveSessionStatus"];
+            /**
+             * Steps
+             * @description steps in order; empty in lists, filled on the single read and after a call
+             */
+            steps: components["schemas"]["LiveSessionStep"][];
+            /**
+             * Target Id
+             * Format: uuid
+             */
+            target_id: string;
+        };
+        /** LiveSessionCreate */
+        LiveSessionCreate: {
+            /**
+             * Goal
+             * @description what the session sets out to do or find
+             */
+            goal: string;
+            /** @default browser */
+            kind: components["schemas"]["LiveSessionKind"];
+            /**
+             * Max Actions
+             * @default 40
+             */
+            max_actions: number;
+            /**
+             * Max Cost Usd
+             * @default 0.5
+             */
+            max_cost_usd: number;
+            /**
+             * Max Minutes
+             * @default 15
+             */
+            max_minutes: number;
+            /**
+             * Role
+             * @description role of the manifest the session signs in as
+             */
+            role: string;
+            /**
+             * Target Id
+             * Format: uuid
+             */
+            target_id: string;
+        };
+        /**
+         * LiveSessionKind
+         * @enum {string}
+         */
+        LiveSessionKind: "browser" | "chat";
+        /** LiveSessionPage */
+        LiveSessionPage: {
+            /** Items */
+            items: components["schemas"]["LiveSession"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+            /** Total */
+            total: number | null;
+        };
+        /**
+         * LiveSessionStatus
+         * @enum {string}
+         */
+        LiveSessionStatus: "open" | "finished" | "failed" | "expired" | "capped";
+        /** LiveSessionStep */
+        LiveSessionStep: {
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /**
+             * Index
+             * @description position of the step in the session
+             */
+            index: number;
+            kind: components["schemas"]["LiveStepKind"];
+            /** Ok */
+            ok: boolean;
+            /**
+             * Summary
+             * @description what the step did; never holds page text or typed text
+             */
+            summary: string;
+            /**
+             * Url
+             * @description address of the page after the step, redacted
+             */
+            url: string | null;
+        };
+        /**
+         * LiveStepKind
+         * @enum {string}
+         */
+        LiveStepKind: "action" | "turn";
+        /** LiveTurnRequest */
+        LiveTurnRequest: {
+            /** Message */
+            message: string;
+        };
+        /** LiveTurnResult */
+        LiveTurnResult: {
+            /** Answer */
+            answer: string | null;
+            /** Cards */
+            cards: components["schemas"]["JsonValue"][];
+            /** Error */
+            error: string | null;
+            /** Index */
+            index: number;
+            /** Tools */
+            tools: components["schemas"]["JsonValue"][];
+        };
+        /**
+         * MeasuredScenario
+         * @description A finished scenario over a table of cases, with what it measured.
+         */
+        MeasuredScenario: {
+            measure: components["schemas"]["CaseMeasure"];
+            /**
+             * Scenario Id
+             * Format: uuid
+             */
+            scenario_id: string;
+            /** Title */
+            title: string;
+            /** @description the verdict of the scenario in this run */
+            verdict_status: components["schemas"]["VerdictStatus"];
+        };
         /**
          * ModelRole
          * @enum {string}
@@ -5427,6 +6712,16 @@ export interface components {
             mutant_id: string;
             /** Name */
             name: string;
+        };
+        /** NavigateAction */
+        NavigateAction: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "navigate";
+            /** Url */
+            url: string;
         };
         /** Notification */
         Notification: {
@@ -6278,7 +7573,7 @@ export interface components {
          * ProposalOrigin
          * @enum {string}
          */
-        ProposalOrigin: "bundle" | "put";
+        ProposalOrigin: "bundle" | "put" | "history";
         /** ProposalPlanCreate */
         ProposalPlanCreate: {
             /**
@@ -6301,7 +7596,7 @@ export interface components {
          * ProposalReason
          * @enum {string}
          */
-        ProposalReason: "recent_change" | "no_unit_tests" | "auth_path" | "money_path" | "migration" | "complexity" | "bug_history" | "external_dependency" | "user_visible";
+        ProposalReason: "recent_change" | "no_unit_tests" | "auth_path" | "money_path" | "migration" | "complexity" | "bug_history" | "external_dependency" | "user_visible" | "recent_failure" | "flaky" | "surviving_mutant" | "no_scenario";
         /**
          * ProposalRisk
          * @enum {string}
@@ -6371,6 +7666,303 @@ export interface components {
              * @enum {string}
              */
             template_name: "propose";
+        };
+        /** Question */
+        Question: {
+            /**
+             * Allow Free Answer
+             * @description whether the reviewer may also write an answer
+             */
+            allow_free_answer: boolean;
+            /** @description set exactly when status is answered */
+            answer: components["schemas"]["QuestionAnswer"] | null;
+            /** Asked By */
+            asked_by: string | null;
+            /** Asked By Name */
+            asked_by_name: string | null;
+            /**
+             * Bundle Id
+             * @description bundle that was the latest when it was asked
+             */
+            bundle_id: string | null;
+            /**
+             * Bundle Version
+             * @description version of that bundle; rounds are counted per bundle version
+             */
+            bundle_version: number | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Feature Id
+             * @description feature of the bundle the question is about
+             */
+            feature_id: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Options
+             * @description two to four answers to choose from
+             */
+            options: string[];
+            /**
+             * Round
+             * @description round of the bundle version, from 1 to 3
+             */
+            round: number;
+            status: components["schemas"]["QuestionStatus"];
+            /**
+             * Target Id
+             * Format: uuid
+             */
+            target_id: string;
+            /** Text */
+            text: string;
+        };
+        /** QuestionAnswer */
+        QuestionAnswer: {
+            /**
+             * Answered At
+             * Format: date-time
+             * @description when the question was answered
+             */
+            answered_at: string;
+            /**
+             * Answered By
+             * Format: uuid
+             * @description reviewer who answered
+             */
+            answered_by: string;
+            /**
+             * Answered By Name
+             * @description name of that reviewer
+             */
+            answered_by_name: string;
+            /**
+             * Choice
+             * @description the option the reviewer picked, if any
+             */
+            choice: string | null;
+            /**
+             * Text
+             * @description the free answer of the reviewer, if any
+             */
+            text: string | null;
+        };
+        /** QuestionAnswerCreate */
+        QuestionAnswerCreate: {
+            /**
+             * Choice
+             * @description one of the options of the question
+             */
+            choice?: string | null;
+            /**
+             * Text
+             * @description a free answer; only when the question allows it
+             */
+            text?: string | null;
+        };
+        /** QuestionCreate */
+        QuestionCreate: {
+            /**
+             * Allow Free Answer
+             * @default true
+             */
+            allow_free_answer: boolean;
+            /** Feature Id */
+            feature_id: string;
+            /** Options */
+            options: string[];
+            /** Text */
+            text: string;
+        };
+        /** QuestionPage */
+        QuestionPage: {
+            /** Items */
+            items: components["schemas"]["Question"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+            /** Total */
+            total: number | null;
+        };
+        /**
+         * QuestionStatus
+         * @enum {string}
+         */
+        QuestionStatus: "open" | "answered" | "withdrawn";
+        /** ReadAction */
+        ReadAction: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "read";
+            /** @description element whose text to read; absent reads the whole page */
+            target?: components["schemas"]["ElementRef"] | null;
+        };
+        /** RepairCandidate */
+        RepairCandidate: {
+            /**
+             * Age Seconds
+             * @description seconds since the failing run finished
+             */
+            age_seconds: number;
+            /**
+             * Attempt
+             * @description the last attempt of the scenario in that run
+             */
+            attempt: number;
+            /**
+             * Authored Id
+             * @description the id of the scenario file in the bundle; null for a scenario written in the web app
+             */
+            authored_id: string | null;
+            /**
+             * Failed At
+             * Format: date-time
+             */
+            failed_at: string;
+            failure_code: components["schemas"]["StepFailureCode"];
+            /** Feature Ids */
+            feature_ids: string[];
+            /**
+             * Last Passing Run Id
+             * @description most recent earlier run in which the scenario passed; null when none
+             */
+            last_passing_run_id: string | null;
+            /**
+             * Page Url
+             * @description address of the page when the step failed
+             */
+            page_url: string | null;
+            /**
+             * Reason
+             * @description short reason the run gave; null when it gave none
+             */
+            reason: string | null;
+            /**
+             * Run Id
+             * Format: uuid
+             */
+            run_id: string;
+            /**
+             * Run Scenario Id
+             * Format: uuid
+             */
+            run_scenario_id: string;
+            /**
+             * Scenario Id
+             * Format: uuid
+             */
+            scenario_id: string;
+            /**
+             * Selector
+             * @description the element the failing step looked for
+             */
+            selector: string;
+            /**
+             * Source Path
+             * @description path of the scenario file in the bundle it was last imported from, such as scenarios/auth.login.staff/login.yaml; null when unknown
+             */
+            source_path: string | null;
+            /**
+             * Step Id
+             * Format: uuid
+             */
+            step_id: string;
+            /**
+             * Step Index
+             * @description position of the failing step from 0
+             */
+            step_index: number;
+            /** Step Label */
+            step_label: string;
+            /** Title */
+            title: string;
+            /**
+             * Version
+             * @description version of the scenario the failing run executed
+             */
+            version: number;
+        };
+        /** RepairCandidateList */
+        RepairCandidateList: {
+            /** Items */
+            items: components["schemas"]["RepairCandidate"][];
+            /**
+             * Runs Considered
+             * @description finished suite runs that were read
+             */
+            runs_considered: number;
+        };
+        /** RepairLink */
+        RepairLink: {
+            repaired_from: components["schemas"]["RepairedFrom"];
+            /**
+             * Scenario Id
+             * Format: uuid
+             */
+            scenario_id: string;
+            status: components["schemas"]["ScenarioStatus"];
+            /**
+             * Version
+             * @description the new version that waits for review
+             */
+            version: number;
+        };
+        /** RepairLinkCreate */
+        RepairLinkCreate: {
+            /**
+             * Run Id
+             * Format: uuid
+             * @description the run in which the scenario failed on a missing element
+             */
+            run_id: string;
+            /**
+             * Step Index
+             * @description position of the failing step from 0
+             */
+            step_index: number;
+        };
+        /** RepairedFrom */
+        RepairedFrom: {
+            failure_code: components["schemas"]["StepFailureCode"];
+            /**
+             * Reason
+             * @description short reason the run gave; null when it gave none
+             */
+            reason: string | null;
+            /**
+             * Run Id
+             * Format: uuid
+             * @description run in which the scenario failed
+             */
+            run_id: string;
+            /**
+             * Scenario Id
+             * Format: uuid
+             */
+            scenario_id: string;
+            /**
+             * Selector
+             * @description the element the failing step looked for
+             */
+            selector: string;
+            /**
+             * Step Index
+             * @description position of the failing step from 0
+             */
+            step_index: number;
+            /**
+             * Version
+             * @description version of the scenario that failed
+             */
+            version: number;
         };
         /** ReproSeed */
         ReproSeed: {
@@ -6521,7 +8113,7 @@ export interface components {
         RunConfigSnapshot: {
             /**
              * Base Url Override
-             * @description address of the mutant that replaced the origin of the target URL variables; null outside mutation runs
+             * @description address that replaced the origin of the target URL variables: the mutant of a mutation run or the deployment of a preview run; null for other runs
              */
             base_url_override?: string | null;
             /**
@@ -6546,6 +8138,18 @@ export interface components {
             bundle_version: number | null;
             /** @description null until Stage 3 */
             clock: components["schemas"]["ClockSnapshot"] | null;
+            /**
+             * Commit Sha
+             * @description commit the tested deployment was built from, as the caller stated it; null when not stated
+             */
+            commit_sha?: string | null;
+            /**
+             * Environment Overlay Names
+             * @description names of the environment variables this run took from its own overlay instead of the target; the values are stored encrypted and never shown. Null when the run has no overlay
+             */
+            environment_overlay_names?: string[] | null;
+            /** @description route and text the run read on the deployment before it started; null when the run did not ask for the check */
+            marker?: components["schemas"]["DeployedMarker"] | null;
             /**
              * Models
              * @description null until Stage 4
@@ -6611,6 +8215,25 @@ export interface components {
         };
         /** RunCreate */
         RunCreate: {
+            /**
+             * Base Url Override
+             * @description origin of a deployment, such as a pull request preview, that replaces the origin of the target URL variables for this run; http or https, no path, query or credentials, and never a production address
+             */
+            base_url_override?: string | null;
+            /**
+             * Commit Sha
+             * @description commit the deployment was built from, 7 to 64 hex characters; recorded in the config snapshot
+             */
+            commit_sha?: string | null;
+            /**
+             * Environment Overlay
+             * @description values for variables the bundle declares, used for this run in place of the target's, such as the DSN of the preview's own database; stored encrypted
+             */
+            environment_overlay?: {
+                [key: string]: string;
+            } | null;
+            /** @description route that proves which build is deployed; the run reads it before it starts, on base_url_override or on the target's own address, and fails with marker_mismatch when the text is missing */
+            marker?: components["schemas"]["DeployedMarker"] | null;
             /**
              * Max Concurrency
              * @description scenarios run at once; capped by the server
@@ -6900,8 +8523,15 @@ export interface components {
              * Format: date-time
              */
             generated_at: string;
+            /**
+             * Measured Scenarios
+             * @description finished scenarios over a table of cases, with the measured rate and the failing cases; empty for a run without any
+             */
+            measured_scenarios?: components["schemas"]["MeasuredScenario"][];
             run: components["schemas"]["Run"];
             stats: components["schemas"]["RunStats"];
+            /** @description how far the verdicts of this run can be believed */
+            trust: components["schemas"]["TrustBlock"];
         };
         /** RunScenario */
         RunScenario: {
@@ -7112,6 +8742,11 @@ export interface components {
         /** Scenario */
         Scenario: {
             /**
+             * Broken Requirement
+             * @description true when a reviewer accepted the scenario although it fails because the app breaks a criterion the scenario proves
+             */
+            broken_requirement: boolean;
+            /**
              * Bundle Id
              * Format: uuid
              */
@@ -7132,6 +8767,11 @@ export interface components {
              * Format: uuid
              */
             id: string;
+            /**
+             * In Shadow
+             * @description true while the scenario runs and reports but does not count for the gate
+             */
+            in_shadow: boolean;
             origin: components["schemas"]["ScenarioOrigin"];
             /**
              * Parsed
@@ -7144,6 +8784,11 @@ export interface components {
             provenance: {
                 [key: string]: unknown;
             } | null;
+            /**
+             * Shadow Passes
+             * @description passes in a row in shadow; a scenario leaves shadow at the policy count
+             */
+            shadow_passes: number;
             status: components["schemas"]["ScenarioStatus"];
             /**
              * Synthetic
@@ -7433,6 +9078,12 @@ export interface components {
         };
         /** ScenarioReviewCreate */
         ScenarioReviewCreate: {
+            /**
+             * Broken Requirement
+             * @description accept a scenario that fails its dry runs because the app breaks a criterion it proves; needs decision accept, a note that says why, a scenario that cites a criterion and a failed dry run. The scenario then counts as a failing test and opens a finding
+             * @default false
+             */
+            broken_requirement: boolean;
             decision: components["schemas"]["ReviewDecision"];
             /** Note */
             note?: string | null;
@@ -7484,6 +9135,11 @@ export interface components {
         /** ScenarioSummary */
         ScenarioSummary: {
             /**
+             * Broken Requirement
+             * @description true when a reviewer accepted the scenario although it fails because the app breaks a criterion the scenario proves
+             */
+            broken_requirement: boolean;
+            /**
              * Bundle Id
              * Format: uuid
              */
@@ -7504,11 +9160,21 @@ export interface components {
              * Format: uuid
              */
             id: string;
+            /**
+             * In Shadow
+             * @description true while the scenario runs and reports but does not count for the gate
+             */
+            in_shadow: boolean;
             origin: components["schemas"]["ScenarioOrigin"];
             /** Provenance */
             provenance: {
                 [key: string]: unknown;
             } | null;
+            /**
+             * Shadow Passes
+             * @description passes in a row in shadow; a scenario leaves shadow at the policy count
+             */
+            shadow_passes: number;
             status: components["schemas"]["ScenarioStatus"];
             /**
              * Synthetic
@@ -7683,6 +9349,8 @@ export interface components {
              * Format: uuid
              */
             plan_id: string;
+            /** @description the gate policy of this schedule; null means the default policy */
+            policy?: components["schemas"]["GatePolicy"] | null;
             /** Temporal Schedule Id */
             temporal_schedule_id: string;
             tier: components["schemas"]["ScheduleTier"];
@@ -7722,6 +9390,11 @@ export interface components {
              * @description The saved plan this schedule runs.
              */
             plan_id: string;
+            /**
+             * Gate policy
+             * @description Which failing findings block the release and which only advise. Empty uses the default policy.
+             */
+            policy?: components["schemas"]["GatePolicy"] | null;
             /**
              * Tier
              * @description commit runs from CI through run-now with depth smoke and no judge; nightly and weekly run on a cron.
@@ -7796,6 +9469,8 @@ export interface components {
             /** Enabled */
             enabled?: boolean | null;
             notify?: components["schemas"]["ScheduleNotify"] | null;
+            /** @description an explicit null resets the schedule to the default policy */
+            policy?: components["schemas"]["GatePolicy"] | null;
             tier?: components["schemas"]["ScheduleTier"] | null;
             /** Timezone */
             timezone?: string | null;
@@ -8072,6 +9747,48 @@ export interface components {
             };
             thresholds: components["schemas"]["ThresholdSettings"];
         };
+        /** SetupChecklist */
+        SetupChecklist: {
+            /**
+             * Complete
+             * @description true when every setup item is done
+             */
+            complete: boolean;
+            /**
+             * In Flight
+             * @description work that a session can pick up where the last one stopped
+             */
+            in_flight: components["schemas"]["InFlightItem"][];
+            /** Items */
+            items: components["schemas"]["SetupItem"][];
+            /**
+             * Target Id
+             * Format: uuid
+             */
+            target_id: string;
+        };
+        /** SetupItem */
+        SetupItem: {
+            /**
+             * Detail
+             * @description what was found, in one sentence
+             */
+            detail: string;
+            /** Done */
+            done: boolean;
+            /**
+             * Id
+             * @description stable id: bundle, environment, health or run
+             */
+            id: string;
+            /**
+             * Next Step
+             * @description what to do next when the item is not done
+             */
+            next_step: string | null;
+            /** Title */
+            title: string;
+        };
         /**
          * Severity
          * @enum {string}
@@ -8197,6 +9914,16 @@ export interface components {
          * @enum {string}
          */
         SkipReason: "service_down" | "hook_missing" | "precondition_failed" | "env_missing" | "role_unavailable" | "budget_exceeded" | "canceled" | "production_blocked" | "flag_disabled" | "quarantined" | "seed_mismatch" | "adapter_unsupported";
+        /** SnapshotAssertion */
+        SnapshotAssertion: {
+            /** @description Tier 0 check, one of text_contains, text_not_contains, console, dom_state */
+            check: components["schemas"]["Tier0Check"];
+            /**
+             * Value
+             * @description text, console message fragment or dom state the check looks for
+             */
+            value: string;
+        };
         /** SseEvent */
         SseEvent: {
             /**
@@ -8379,6 +10106,11 @@ export interface components {
             /** @description grading verdict; null until graded */
             verdict: components["schemas"]["Verdict"] | null;
         };
+        /**
+         * StepFailureCode
+         * @enum {string}
+         */
+        StepFailureCode: "element_missing" | "element_not_visible" | "other";
         /** StepGradedEvent */
         StepGradedEvent: {
             payload: components["schemas"]["StepGradedPayload"];
@@ -8800,6 +10532,11 @@ export interface components {
         Target: {
             /** Allow Production */
             allow_production: boolean;
+            /**
+             * Allow Push
+             * @description true when the fix loop may push a fix branch and open a draft pull request; off by default
+             */
+            allow_push: boolean;
             app_kind: components["schemas"]["AppKind"];
             /** Archived At */
             archived_at?: string | null;
@@ -8817,6 +10554,11 @@ export interface components {
              * Format: uuid
              */
             id: string;
+            /**
+             * In Shadow
+             * @description true while the whole target does not count for the gate
+             */
+            in_shadow: boolean;
             /** Latest Bundle Id */
             latest_bundle_id?: string | null;
             /** Name */
@@ -8882,11 +10624,21 @@ export interface components {
         TargetUpdate: {
             /** Allow Production */
             allow_production?: boolean | null;
+            /**
+             * Allow Push
+             * @description admin only; true lets the fix loop push a fix branch and open a draft pull request, never to the default branch
+             */
+            allow_push?: boolean | null;
             app_kind?: components["schemas"]["AppKind"] | null;
             /** Hints */
             hints?: {
                 [key: string]: unknown;
             } | null;
+            /**
+             * In Shadow
+             * @description admin only; true puts the whole target in shadow so it does not count for the gate until its recent suite runs are clean
+             */
+            in_shadow?: boolean | null;
             /** Name */
             name?: string | null;
             tier?: components["schemas"]["TargetTier"] | null;
@@ -9096,6 +10848,78 @@ export interface components {
              */
             mode: "grid" | "focus";
         };
+        /** TraceabilityCriterion */
+        TraceabilityCriterion: {
+            /** Feature Id */
+            feature_id: string;
+            /**
+             * Id
+             * @description stable id of the criterion in the bundle
+             */
+            id: string;
+            origin: components["schemas"]["CriterionOrigin"];
+            /**
+             * Scenarios
+             * @description scenarios that cite the criterion in proves; retired and rejected ones are left out
+             */
+            scenarios: components["schemas"]["TraceabilityScenario"][];
+            /** Statement */
+            statement: string;
+        };
+        /** TraceabilityScenario */
+        TraceabilityScenario: {
+            /**
+             * Broken Requirement
+             * @description true when the scenario was accepted although the app breaks its criterion
+             */
+            broken_requirement: boolean;
+            /**
+             * Key
+             * @description authored id of the scenario; null when it has none
+             */
+            key: string | null;
+            /**
+             * Last Run Id
+             * @description run of the last verdict; null when it never ran
+             */
+            last_run_id: string | null;
+            /** @description verdict of the latest finished suite or dry run of the scenario; null when it never ran */
+            last_verdict: components["schemas"]["Verdict"] | null;
+            /**
+             * Scenario Id
+             * Format: uuid
+             */
+            scenario_id: string;
+            status: components["schemas"]["ScenarioStatus"];
+            /** Title */
+            title: string;
+        };
+        /** TraceabilityView */
+        TraceabilityView: {
+            /**
+             * Bundle Id
+             * @description latest valid bundle; null when there is none
+             */
+            bundle_id: string | null;
+            coverage: components["schemas"]["CoverageNumbers"];
+            /** Criteria */
+            criteria: components["schemas"]["TraceabilityCriterion"][];
+            /**
+             * Criteria Without Scenarios
+             * @description ids of the criteria no live scenario cites
+             */
+            criteria_without_scenarios: string[];
+            /**
+             * Scenarios Without Criteria
+             * @description accepted or in-review scenarios that are written from the code or cite no criterion
+             */
+            scenarios_without_criteria: components["schemas"]["TraceabilityScenario"][];
+            /**
+             * Target Id
+             * Format: uuid
+             */
+            target_id: string;
+        };
         /**
          * TrendMetric
          * @enum {string}
@@ -9122,6 +10946,71 @@ export interface components {
              * @description oldest first
              */
             points: components["schemas"]["TrendPoint"][];
+        };
+        /**
+         * TrustBlock
+         * @description How far the verdicts of a run can be believed, in one place.
+         */
+        TrustBlock: {
+            /**
+             * Flaky Rate
+             * @description fraction of finished scenarios with a flaky verdict
+             */
+            flaky_rate: number | null;
+            /**
+             * Judge Agreement
+             * @description Cohen's kappa of the judge against human labels, weighted by label count; null below the minimum label count
+             */
+            judge_agreement: number | null;
+            /**
+             * Judge Labels
+             * @description human labels behind the judge agreement
+             */
+            judge_labels: number;
+            /**
+             * Mutants
+             * @description mutants the suite power is counted over
+             */
+            mutants: number;
+            /**
+             * Mutation Measured At
+             * @description when the latest mutation run finished; null when none has
+             */
+            mutation_measured_at: string | null;
+            /**
+             * Pass Hat K
+             * @description fraction of finished scenarios whose k attempts all passed
+             */
+            pass_hat_k: number | null;
+            /**
+             * Suite Power
+             * @description share of known bugs the suite kills; null when no mutant has run
+             */
+            suite_power: number | null;
+            /**
+             * Uncertain
+             * @description verdicts that are still uncertain
+             */
+            uncertain: number;
+            /** @description verdicts by the tier that decided them */
+            verdicts_by_tier: components["schemas"]["TierMix"];
+        };
+        /** TypeAction */
+        TypeAction: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "type";
+            /**
+             * Submit
+             * @description press Enter after typing
+             * @default false
+             */
+            submit: boolean;
+            target: components["schemas"]["ElementRef"];
+            /** Text */
+            text: string;
         };
         /** User */
         User: {
@@ -9190,6 +11079,8 @@ export interface components {
              * @description confidence from 0 to 1; null when the tier gives none
              */
             confidence: number | null;
+            /** @description the measured rate and failing cases of a scenario over a table of cases */
+            measure?: components["schemas"]["CaseMeasure"] | null;
             /**
              * Reason
              * @description short human readable reason
@@ -10604,6 +12495,91 @@ export interface operations {
             };
         };
     };
+    demo_read_demo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DemoRead"];
+                };
+            };
+            /** @description Missing, invalid or expired credentials */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authenticated but not allowed */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    demo_start_demo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DemoRead"];
+                };
+            };
+            /** @description Missing, invalid or expired credentials */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authenticated but not allowed */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict with the current state */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     feeds_stream_coverage_feed: {
         parameters: {
             query?: {
@@ -11763,6 +13739,557 @@ export interface operations {
             };
             /** @description Authenticated but not allowed */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    live_sessions_list_live_sessions: {
+        parameters: {
+            query?: {
+                /** @description only sessions of this target */
+                target_id?: string | null;
+                status?: components["schemas"]["LiveSessionStatus"][] | null;
+                /** @description Page size, at most 200 */
+                limit?: number;
+                /** @description Opaque next_cursor of a previous page */
+                cursor?: string | null;
+                /** @description Count all matching rows into total */
+                include_total?: boolean;
+                /** @description Comma separated sort keys, a leading minus sorts descending. Allowed: created_at. Default: -created_at. */
+                sort?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LiveSessionPage"];
+                };
+            };
+            /** @description Missing, invalid or expired credentials */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authenticated but not allowed */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Request validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    live_sessions_create_live_session: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LiveSessionCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LiveSession"];
+                };
+            };
+            /** @description Missing, invalid or expired credentials */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authenticated but not allowed */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Resource not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict with the current state */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Request validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description A dependency is unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    live_sessions_read_live_session: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LiveSession"];
+                };
+            };
+            /** @description Missing, invalid or expired credentials */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authenticated but not allowed */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Resource not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Request validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    live_sessions_send_live_action: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LiveActionRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LiveActionResult"];
+                };
+            };
+            /** @description Missing, invalid or expired credentials */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authenticated but not allowed */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Resource not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict with the current state */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Request validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Upstream error */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description A dependency is unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    live_sessions_check_live_session: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LiveCheckRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LiveCheckResult"];
+                };
+            };
+            /** @description Missing, invalid or expired credentials */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authenticated but not allowed */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Resource not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict with the current state */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Request validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Upstream error */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description A dependency is unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    live_sessions_finish_live_session: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LiveFinishRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LiveSession"];
+                };
+            };
+            /** @description Missing, invalid or expired credentials */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authenticated but not allowed */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Resource not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict with the current state */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Request validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Upstream error */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description A dependency is unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    live_sessions_send_live_turn: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LiveTurnRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LiveTurnResult"];
+                };
+            };
+            /** @description Missing, invalid or expired credentials */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authenticated but not allowed */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Resource not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict with the current state */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Request validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Upstream error */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description A dependency is unavailable */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -13684,6 +16211,144 @@ export interface operations {
             };
         };
     };
+    questions_answer_question: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                question_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QuestionAnswerCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Question"];
+                };
+            };
+            /** @description Missing, invalid or expired credentials */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authenticated but not allowed */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Resource not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict with the current state */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Request validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    questions_withdraw_question: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                question_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Question"];
+                };
+            };
+            /** @description Missing, invalid or expired credentials */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authenticated but not allowed */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Resource not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict with the current state */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Request validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     run_scenarios_read_run_scenario: {
         parameters: {
             query?: never;
@@ -14198,6 +16863,213 @@ export interface operations {
             };
             /** @description Resource not found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Request validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    evidence_pack_read_evidence_pack: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EvidencePack"];
+                };
+            };
+            /** @description Missing, invalid or expired credentials */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authenticated but not allowed */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Resource not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict with the current state */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Request validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    evidence_pack_read_evidence_pack_html: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description HTML document served with Content-Security-Policy sandbox */
+            200: {
+                headers: {
+                    /** @description inline; filename="run-{run_id}-evidence-pack.html" */
+                    "Content-Disposition"?: string;
+                    /** @description sandbox */
+                    "Content-Security-Policy"?: string;
+                    /** @description nosniff */
+                    "X-Content-Type-Options"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/html": string;
+                };
+            };
+            /** @description Missing, invalid or expired credentials */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authenticated but not allowed */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Resource not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict with the current state */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Request validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    gate_read_gate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GateDecision"];
+                };
+            };
+            /** @description Missing, invalid or expired credentials */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authenticated but not allowed */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Resource not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict with the current state */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -15015,6 +17887,77 @@ export interface operations {
             };
             /** @description Resource not found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Request validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    repairs_link_scenario_repair: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                scenario_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RepairLinkCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RepairLink"];
+                };
+            };
+            /** @description Missing, invalid or expired credentials */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authenticated but not allowed */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Resource not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict with the current state */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -16421,6 +19364,64 @@ export interface operations {
             };
         };
     };
+    bundle_watch_read_bundle_watch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                target_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BundleWatch"];
+                };
+            };
+            /** @description Missing, invalid or expired credentials */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authenticated but not allowed */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Resource not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Request validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     bundles_list_bundles: {
         parameters: {
             query?: {
@@ -16746,6 +19747,68 @@ export interface operations {
             };
         };
     };
+    impact_read_impact: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                target_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ImpactRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImpactResult"];
+                };
+            };
+            /** @description Missing, invalid or expired credentials */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authenticated but not allowed */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Resource not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Request validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     prompt_issues_list_prompt_issues: {
         parameters: {
             query?: {
@@ -17035,6 +20098,73 @@ export interface operations {
             };
         };
     };
+    proposals_refresh_mutant_items: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                target_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Proposal"];
+                };
+            };
+            /** @description Missing, invalid or expired credentials */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authenticated but not allowed */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Resource not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict with the current state */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Request validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     proposals_plan_from_proposal: {
         parameters: {
             query?: never;
@@ -17100,6 +20230,204 @@ export interface operations {
             };
             /** @description Conflict with the current state */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Request validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    questions_list_questions: {
+        parameters: {
+            query?: {
+                status?: components["schemas"]["QuestionStatus"][] | null;
+                feature_id?: string | null;
+                /** @description Page size, at most 200 */
+                limit?: number;
+                /** @description Opaque next_cursor of a previous page */
+                cursor?: string | null;
+                /** @description Count all matching rows into total */
+                include_total?: boolean;
+                /** @description Comma separated sort keys, a leading minus sorts descending. Allowed: created_at. Default: -created_at. */
+                sort?: string | null;
+            };
+            header?: never;
+            path: {
+                target_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuestionPage"];
+                };
+            };
+            /** @description Missing, invalid or expired credentials */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authenticated but not allowed */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Resource not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Request validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    questions_create_question: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                target_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QuestionCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Question"];
+                };
+            };
+            /** @description Missing, invalid or expired credentials */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authenticated but not allowed */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Resource not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict with the current state */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Request validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    repairs_list_repair_candidates: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                target_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RepairCandidateList"];
+                };
+            };
+            /** @description Missing, invalid or expired credentials */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authenticated but not allowed */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Resource not found */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -17369,6 +20697,64 @@ export interface operations {
             };
         };
     };
+    targets_read_setup: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                target_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SetupChecklist"];
+                };
+            };
+            /** @description Missing, invalid or expired credentials */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authenticated but not allowed */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Resource not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Request validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     targets_rotate_target_token: {
         parameters: {
             query?: never;
@@ -17436,6 +20822,64 @@ export interface operations {
             };
         };
     };
+    traceability_read_traceability: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                target_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TraceabilityView"];
+                };
+            };
+            /** @description Missing, invalid or expired credentials */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authenticated but not allowed */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Resource not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Request validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     trends_read_trend: {
         parameters: {
             query: {
@@ -17463,6 +20907,67 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TrendSeries"];
+                };
+            };
+            /** @description Missing, invalid or expired credentials */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authenticated but not allowed */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Resource not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Request validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    trust_read_trust: {
+        parameters: {
+            query?: {
+                /** @description the run to describe */
+                run_id?: string | null;
+                /** @description the target whose latest completed run is described */
+                target_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TrustBlock"];
                 };
             };
             /** @description Missing, invalid or expired credentials */

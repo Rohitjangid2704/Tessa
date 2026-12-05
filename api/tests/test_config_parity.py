@@ -13,8 +13,8 @@ REPO_ROOT = API_ROOT.parent
 ENV_EXAMPLE = API_ROOT / ".env.example"
 ENV_TEST = API_ROOT / ".env.test"
 WORKER_ENV_EXAMPLE = REPO_ROOT / "worker" / ".env.example"
-DEPLOY_ENV_EXAMPLE = REPO_ROOT / "deploy" / ".env.example"
-COMPOSE_PATH = REPO_ROOT / "deploy" / "docker-compose.yml"
+ROOT_ENV_EXAMPLE = REPO_ROOT / ".env.example"
+COMPOSE_PATH = REPO_ROOT / "compose.yaml"
 APPS_PROFILE_SERVICES = ("api", "worker")
 PER_SERVICE_PATH_KEYS = frozenset({"TESSA_DATA_DIR"})
 COMPOSE_VARIABLE = re.compile(r"\$\{([A-Za-z_][A-Za-z0-9_]*)")
@@ -85,9 +85,9 @@ def test_compose_overrides_of_the_service_are_keys_its_example_declares(service:
     assert overrides - set(env_file_keys(example)) == set()
 
 
-def test_compose_variables_are_defined_in_the_deploy_example() -> None:
+def test_compose_variables_are_defined_in_the_root_example() -> None:
     referenced = set(COMPOSE_VARIABLE.findall(COMPOSE_PATH.read_text(encoding="utf-8")))
-    defined = set(env_file_keys(DEPLOY_ENV_EXAMPLE))
+    defined = set(env_file_keys(ROOT_ENV_EXAMPLE))
     assert referenced
     assert referenced - defined == set()
 

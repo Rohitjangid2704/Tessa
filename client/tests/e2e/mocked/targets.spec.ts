@@ -4,6 +4,7 @@ import { SIGNED_OUT_STORAGE_STATE } from "../helpers/auth-files";
 import { expectNoAxeViolations } from "../helpers/axe";
 import { clearMockFaults, resetMockApi } from "../helpers/mock-api";
 import { signInThroughForm } from "../helpers/login";
+import { listOnlyArchivedTargets } from "../helpers/targets";
 
 const { gracie, billing, liveShop, legacyPortal } = STAGE_ONE_IDS;
 const UNKNOWN_TARGET = "0198f6f2-4c2a-7d10-9c1e-6a4f0d3b9999";
@@ -75,7 +76,7 @@ test.describe("creating a target", () => {
     await expect(prompt).toHaveValue(TOKEN_PATTERN);
     await expect(prompt).toHaveValue(/schemas\/bundle\.v1\.json/);
     await expect(page.locator("[data-slot=discovery-prompt-panel] dl")).toContainText(
-      "Discovery v2",
+      "Discovery v3",
     );
     const shown = await prompt.inputValue();
 
@@ -273,6 +274,9 @@ test.describe("target detail", () => {
       "Bundles",
       "Environment",
       "Proposal",
+      "Traceability",
+      "Questions",
+      "Sessions",
     ]);
     await expect(tabs.getByRole("link", { name: "Overview" })).toHaveAttribute(
       "aria-current",
@@ -342,12 +346,12 @@ test.describe("target detail", () => {
     const issued = await prompt.inputValue();
 
     const history = page.getByRole("table", { name: "Prompt history" });
-    await expect(history.getByRole("row", { name: /Discovery v2/ })).toBeVisible();
-    await history.getByRole("button", { name: "Open Discovery v2 prompt" }).click();
+    await expect(history.getByRole("row", { name: /Discovery v3/ })).toBeVisible();
+    await history.getByRole("button", { name: "Open Discovery v3 prompt" }).click();
 
     const dialog = page.getByRole("dialog", { name: "Discovery prompt" });
     await expect(dialog.getByRole("textbox", { name: "Discovery prompt" })).toHaveValue(issued);
-    await dialog.getByRole("button", { name: "View template v2" }).click();
+    await dialog.getByRole("button", { name: "View template v3" }).click();
     await expect(
       page.getByRole("dialog", { name: "Discovery template" }).getByRole("textbox", {
         name: "Template text",
@@ -475,15 +479,29 @@ test.describe("hydration", () => {
 });
 
 test.describe("current target", () => {
-  test("carries the visited target in the nav and across a reload", async ({ page }) => {
+  test("carries the oldest active target in the nav when none is known, without remembering it", async ({
+    page,
+  }) => {
     await page.goto("/targets");
-    const nav = page.getByRole("navigation", { name: "Main" });
-    await expect(nav.getByRole("link", { name: "Catalog" })).toHaveAttribute("href", "/catalog");
 
-    await page.goto(`/targets/${gracie}`);
+    const nav = page.getByRole("navigation", { name: "Main" });
     await expect(nav.getByRole("link", { name: "Catalog" })).toHaveAttribute(
       "href",
       `/catalog?target_id=${gracie}`,
+    );
+    await expect(nav.getByRole("link", { name: "Targets" })).toHaveAttribute("href", "/targets");
+    await expect(nav.getByRole("link", { name: "Settings" })).toHaveAttribute("href", "/settings");
+    expect(
+      await page.evaluate((key) => window.localStorage.getItem(key), CURRENT_TARGET_KEY),
+    ).toBeNull();
+  });
+
+  test("carries the visited target in the nav and across a reload", async ({ page }) => {
+    await page.goto(`/targets/${billing}`);
+    const nav = page.getByRole("navigation", { name: "Main" });
+    await expect(nav.getByRole("link", { name: "Catalog" })).toHaveAttribute(
+      "href",
+      `/catalog?target_id=${billing}`,
     );
     await expect(nav.getByRole("link", { name: "Targets" })).toHaveAttribute("href", "/targets");
     await expect(nav.getByRole("link", { name: "Settings" })).toHaveAttribute("href", "/settings");
@@ -491,10 +509,10 @@ test.describe("current target", () => {
     await page.goto("/settings");
     await expect(nav.getByRole("link", { name: "Runs" })).toHaveAttribute(
       "href",
-      `/runs?target_id=${gracie}`,
+      `/runs?target_id=${billing}`,
     );
     expect(await page.evaluate((key) => window.localStorage.getItem(key), CURRENT_TARGET_KEY)).toBe(
-      gracie,
+      billing,
     );
   });
 
@@ -532,14 +550,39 @@ test.describe("current target", () => {
   test("marks a production target in the header switcher", async ({ page }) => {
     await page.goto(`/targets/${liveShop}`);
 
-    await expect(page.locator("[data-slot=target-switcher]")).toContainText("Production");
+    const switcher = page.locator("[data-slot=target-switcher]");
+    await expect(switcher.getByRole("combobox", { name: "Current target" })).toHaveText(
+      "Live Shop (production)",
+    );
+    await expect(switcher.getByText("Production", { exact: true })).toBeVisible();
   });
 
-  test("shows a placeholder in the switcher when no target is known", async ({ page }) => {
-    await page.goto("/targets");
-    await expect(page.getByRole("combobox", { name: "Current target" })).toContainText(
-      "Select a target",
+  test("marks an archived target in the header switcher", async ({ page }) => {
+    await page.goto(`/targets/${legacyPortal}`);
+
+    const switcher = page.locator("[data-slot=target-switcher]");
+    await expect(switcher.getByRole("combobox", { name: "Current target" })).toHaveText(
+      "Legacy Portal (archived)",
     );
+    await expect(switcher.getByText("Production", { exact: true })).toHaveCount(0);
+  });
+
+  test("shows the oldest active target in the switcher when none is known", async ({ page }) => {
+    await page.goto("/targets");
+
+    await expect(page.getByRole("combobox", { name: "Current target" })).toHaveText("Gracie");
+    await expect(page.getByText("Select a target")).toHaveCount(0);
+  });
+
+  test("offers to create a target when only an archived one is listed", async ({ page }) => {
+    await listOnlyArchivedTargets(page);
+    await page.goto("/targets");
+
+    await expect(page.getByRole("link", { name: "Create a target", exact: true })).toHaveAttribute(
+      "href",
+      "/targets/new",
+    );
+    await expect(page.getByRole("combobox", { name: "Current target" })).toHaveCount(0);
   });
 });
 
@@ -640,10 +683,10 @@ for (const scheme of colorSchemes) {
       await page.goto(`/targets/${gracie}`);
       await page.getByRole("button", { name: "Generate Discovery prompt" }).click();
       const history = page.getByRole("table", { name: "Prompt history" });
-      await expect(history.getByRole("row", { name: /Discovery v2/ })).toBeVisible();
+      await expect(history.getByRole("row", { name: /Discovery v3/ })).toBeVisible();
       await expectNoAxeViolations(page);
 
-      await history.getByRole("button", { name: "Open Discovery v2 prompt" }).click();
+      await history.getByRole("button", { name: "Open Discovery v3 prompt" }).click();
       const dialog = page.getByRole("dialog", { name: "Discovery prompt" });
       await expect(dialog.getByRole("textbox", { name: "Discovery prompt" })).toHaveValue(
         TOKEN_PATTERN,

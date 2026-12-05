@@ -8,6 +8,7 @@ from tessa_api.db.models import ScheduleRow
 from tessa_api.errors import ApiError
 from tessa_api.schemas.common import Budget, ErrorDetail
 from tessa_api.schemas.enums import ScheduleTier
+from tessa_api.schemas.gate import GatePolicy
 from tessa_api.schemas.schedules import (
     ScheduleCreate,
     ScheduleNotify,
@@ -34,6 +35,7 @@ class ScheduleValues:
     enabled: bool
     budget: Budget | None
     notify: ScheduleNotify
+    policy: GatePolicy | None
 
     @classmethod
     def from_create(cls, body: ScheduleCreate) -> Self:
@@ -44,6 +46,7 @@ class ScheduleValues:
             enabled=body.enabled,
             budget=body.budget,
             notify=normalised_notify(body.notify),
+            policy=body.policy,
         )
 
     @classmethod
@@ -55,6 +58,7 @@ class ScheduleValues:
             enabled=row.enabled,
             budget=None if row.budget is None else Budget.model_validate(row.budget),
             notify=ScheduleNotify.model_validate(row.notify),
+            policy=None if row.policy is None else GatePolicy.model_validate(row.policy),
         )
 
 
@@ -135,6 +139,7 @@ def merge_update(current: ScheduleValues, body: ScheduleUpdate) -> ScheduleValue
         notify=normalised_notify(body.notify)
         if "notify" in given and body.notify is not None
         else current.notify,
+        policy=body.policy if "policy" in given else current.policy,
     )
 
 
@@ -145,6 +150,7 @@ def apply_values(row: ScheduleRow, values: ScheduleValues) -> None:
     row.enabled = values.enabled
     row.budget = None if values.budget is None else values.budget.model_dump(mode="json")
     row.notify = values.notify.model_dump(mode="json")
+    row.policy = None if values.policy is None else values.policy.model_dump(mode="json")
 
 
 def spec_for(schedule_id: UUID, values: ScheduleValues, timing: ValidatedTiming) -> ScheduleSpec:

@@ -9,7 +9,6 @@ export type BundleCompletenessStatus = Schemas["BundleCompletenessStatus"];
 const SOURCE_LABELS: Record<BundleSourceKind, string> = {
   zip: "Zip upload",
   manifest_paste: "Pasted manifest",
-  git: "Git pull",
 };
 
 export const SHORT_HASH_LENGTH = 8;

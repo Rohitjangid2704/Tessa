@@ -56,7 +56,10 @@ def attempt_verdict(
     step_verdicts: Sequence[Verdict],
     invariant_verdicts: Sequence[Verdict],
 ) -> Verdict:
-    return worst_verdict([drive_verdict, *step_verdicts, *invariant_verdicts]) or drive_verdict
+    worst = worst_verdict([drive_verdict, *step_verdicts, *invariant_verdicts]) or drive_verdict
+    if worst.measure is None and drive_verdict.measure is not None:
+        return worst.model_copy(update={"measure": drive_verdict.measure})
+    return worst
 
 
 def scenario_verdict(attempt_verdicts: Sequence[Verdict]) -> Verdict:

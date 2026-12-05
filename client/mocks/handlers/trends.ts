@@ -49,13 +49,11 @@ async function readTrend(context: ApiContext): Promise<Response> {
         entry.run.status === "completed" &&
         (planId === undefined || entry.run.plan_id === planId.toLowerCase()),
     )
-    .map(
-      (entry): TrendRun => ({
-        entry,
-        rows: store.scenariosOfRun(entry.run.id),
-        openFindings: openFindingsOf(context, entry.run.id),
-      }),
-    );
+    .map((entry): TrendRun => ({
+      entry,
+      rows: store.scenariosOfRun(entry.run.id),
+      openFindings: openFindingsOf(context, entry.run.id),
+    }));
   return jsonResponse(
     buildTrendSeries({ metric, fromMs, toMs, planId: planId?.toLowerCase() ?? null, runs }),
   );

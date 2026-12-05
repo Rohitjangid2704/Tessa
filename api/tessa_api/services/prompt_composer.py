@@ -18,6 +18,7 @@ BUNDLE_VERSION = "BUNDLE_VERSION"
 COMPLETENESS_SCORE = "COMPLETENESS_SCORE"
 COMPLETENESS_BAR = "COMPLETENESS_BAR"
 FIXUP_ITEMS = "FIXUP_ITEMS"
+ANSWERS_BLOCK = "ANSWERS_BLOCK"
 
 NO_HINTS_TEXT = "- No app-specific instructions were selected."
 
@@ -64,6 +65,17 @@ def render_template(text: str, values: Mapping[str, str]) -> str:
     return TOKEN_PATTERN.sub(lambda match: replace_token(match, values), text)
 
 
+def template_uses_answers(text: str) -> bool:
+    return ANSWERS_BLOCK in template_variables(text)
+
+
+def answers_values(text: str, answers_block: str) -> dict[str, str]:
+    # Older template versions have no ANSWERS_BLOCK and must still render.
+    if template_uses_answers(text):
+        return {ANSWERS_BLOCK: answers_block}
+    return {}
+
+
 def bundle_schema_url(public_api_url: str) -> str:
     definition = find_definition("bundle", BUNDLE_SCHEMA_VERSION)
     if definition is None:
@@ -84,6 +96,7 @@ def render_discovery(
     target_token: str,
     app_kind: AppKind,
     hint_ids: Sequence[str],
+    answers_block: str = "",
 ) -> str:
     return render_template(
         template_text,
@@ -91,6 +104,7 @@ def render_discovery(
             SCHEMA_URL: bundle_schema_url(public_api_url),
             TARGET_TOKEN: target_token,
             APP_KIND_HINTS: render_hints(app_kind, hint_ids),
+            **answers_values(template_text, answers_block),
         },
     )
 

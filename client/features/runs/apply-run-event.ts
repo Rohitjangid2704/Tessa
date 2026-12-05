@@ -63,10 +63,6 @@ export function patchRunFromEvent(
     return {
       ...patchedRun(run, event),
       event_head_seq: Math.max(run.event_head_seq, event.seq),
-      stop_requested_at:
-        event.type === "run.stop_requested"
-          ? (run.stop_requested_at ?? event.ts)
-          : run.stop_requested_at,
     };
   });
 }

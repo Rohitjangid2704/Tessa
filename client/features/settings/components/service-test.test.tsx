@@ -25,14 +25,14 @@ const testButton = (label: string) =>
   screen.getByRole("button", { name: `Test ${label} connection` });
 
 describe("ServiceTestCard", () => {
-  it("lists the five testable services, idle, and not Slack or SMTP", () => {
+  it("lists the four testable services, idle, and not Slack", () => {
     renderWithProviders(<ServiceTestCard readOnly={false} />);
 
     expect(
       Array.from(document.querySelectorAll("[data-service]")).map((item) =>
         item.getAttribute("data-service"),
       ),
-    ).toEqual(["laya", "openai", "anthropic", "jev", "temporal"]);
+    ).toEqual(["laya", "openai", "anthropic", "temporal"]);
     for (const item of document.querySelectorAll("[data-service]")) {
       expect(item).toHaveAttribute("data-state", "idle");
     }
@@ -71,13 +71,14 @@ describe("ServiceTestCard", () => {
   });
 
   it("reports a service that is not configured as failed with that reason", async () => {
+    mockState.stageFour.settings.reset("unconfigured");
     const user = userEvent.setup();
     renderWithProviders(<ServiceTestCard readOnly={false} />);
 
-    await user.click(testButton("Jev"));
+    await user.click(testButton("OpenAI"));
 
-    await waitFor(() => expect(row("jev")).toHaveAttribute("data-state", "failed"));
-    expect(within(row("jev")).getByText("not configured")).toBeInTheDocument();
+    await waitFor(() => expect(row("openai")).toHaveAttribute("data-state", "failed"));
+    expect(within(row("openai")).getByText("not configured")).toBeInTheDocument();
   });
 
   it("replaces an earlier result when the test is run again", async () => {

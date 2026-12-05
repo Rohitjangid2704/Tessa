@@ -22,6 +22,8 @@ const BASE_TARGET: Target = {
   app_kind: "llm_assistant",
   tier: "qa",
   allow_production: false,
+  allow_push: false,
+  in_shadow: false,
   target_token: fixedToken("graciedemotoken"),
   hints: {},
   latest_bundle_id: null,

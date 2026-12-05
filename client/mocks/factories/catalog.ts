@@ -1,12 +1,10 @@
 import type { components } from "@/lib/api/schema";
-import type { InterimSchemas } from "@/lib/api/types";
 import { newId } from "./ids";
 
 type Schemas = components["schemas"];
 
 export type Catalog = Schemas["Catalog"];
-export type CatalogItem = Schemas["CatalogItem"] &
-  Partial<InterimSchemas["CatalogItemProposalFields"]>;
+export type CatalogItem = Schemas["CatalogItem"];
 export type CatalogArea = Schemas["CatalogArea"];
 export type CatalogRole = Schemas["CatalogRole"];
 export type CatalogInterface = Schemas["CatalogInterface"];

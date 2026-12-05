@@ -58,8 +58,7 @@ async def load_schedulable_plan(session: AsyncSession, plan_id: uuid.UUID) -> Pl
                 field_problem(
                     "plan_id",
                     "plan_not_schedulable",
-                    "The hidden coverage baseline plan is managed by Tessa and cannot be "
-                    "scheduled",
+                    "The hidden coverage baseline plan is managed by Tessa and cannot be scheduled",
                 )
             ]
         )

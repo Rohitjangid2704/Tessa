@@ -79,11 +79,6 @@ export function useCoverageFeed(targetId: string | null): CoverageFeed {
             void queryClient.invalidateQueries({ queryKey: qk.scenarios.lists() });
           });
           return;
-        case "generation.progress":
-          if (event.run_id !== null) {
-            queryClient.setQueryData(qk.generation.run(event.run_id), event.payload);
-          }
-          return;
         default:
           return;
       }

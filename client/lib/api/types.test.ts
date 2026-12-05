@@ -117,8 +117,12 @@ describe("generated API types", () => {
     expectTypeOf<Extract<StepResponse, { kind: "sse" }>["closed_by"]>().toEqualTypeOf<
       "server" | "limit" | "timeout"
     >();
-    expectTypeOf<StepRequest["kind"]>().toEqualTypeOf<"http" | "sse" | "browser">();
-    expectTypeOf<StepResponse["kind"]>().toEqualTypeOf<"http" | "sse" | "browser">();
+    expectTypeOf<StepRequest["kind"]>().toEqualTypeOf<
+      "http" | "sse" | "websocket" | "graphql" | "browser"
+    >();
+    expectTypeOf<StepResponse["kind"]>().toEqualTypeOf<
+      "http" | "sse" | "websocket" | "graphql" | "browser"
+    >();
   });
 });
 

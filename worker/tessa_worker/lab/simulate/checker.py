@@ -1,5 +1,5 @@
 import logging
-from collections.abc import Awaitable, Callable
+from collections.abc import Awaitable, Callable, Sequence
 from dataclasses import dataclass, field
 
 from temporalio.exceptions import ApplicationError
@@ -7,7 +7,7 @@ from temporalio.exceptions import ApplicationError
 from tessa_api.db.models import SimSessionRow
 from tessa_api.db.session import SessionFactory
 from tessa_api.schemas.common import Verdict
-from tessa_api.schemas.enums import InvariantPack, ModelRole, VerdictStatus, VerdictTier
+from tessa_api.schemas.enums import InvariantPack, VerdictStatus, VerdictTier
 from tessa_api.schemas.invariants import InvariantResult
 from tessa_api.schemas.oracles import DbCheck
 from tessa_api.schemas.sim import SimChecks
@@ -27,19 +27,9 @@ from tessa_api.services.goal_criteria import (
     ToolCriterion,
     criterion_problems,
 )
-from tessa_api.services.settings_service import effective_settings, model_call_spec
 from tessa_api.services.smoke_generator import truncated
 from tessa_worker.event_client import EventClient, build_event
-from tessa_worker.grading.judge_runner import JudgeRunner
-from tessa_worker.lab.simulate.criteria_checks import text_outcome, tool_outcome
-from tessa_worker.lab.simulate.judging import (
-    CRITERION_RULE_ID,
-    CriterionRule,
-    JudgedOutcome,
-    JudgeRequest,
-    JudgeUsage,
-    SessionJudge,
-)
+from tessa_worker.lab.simulate.criteria_checks import judge_outcome, text_outcome, tool_outcome
 from tessa_worker.lab.simulate.outcomes import (
     NO_CRITERIA,
     CheckOutcome,
@@ -49,11 +39,9 @@ from tessa_worker.lab.simulate.outcomes import (
     skipped,
     uncertain,
 )
-from tessa_worker.lab.simulate.rubrics import CRITERION_RUBRIC, DIALOGUE_RUBRIC
 from tessa_worker.lab.simulate.session_record import SessionRecord, load_session_record
 from tessa_worker.lab.simulate.transcripts import target_replies
 from tessa_worker.lab.simulate.verdict import CheckOutcomes, combine_checks
-from tessa_worker.settings import WorkerSettings
 from tessa_worker.truth.step_checks import DbCheckOutcome, StepChecks
 
 logger = logging.getLogger("tessa_worker.simulator.checker")
@@ -67,7 +55,7 @@ CRITERION_MALFORMED = "criterion_malformed"
 INVARIANTS_UNAVAILABLE = "invariants_unavailable"
 INVARIANTS_HOLD = "invariants_hold"
 INVARIANTS_NOT_APPLICABLE = "invariants_not_applicable"
-EXTERNAL_JUDGES_FORBIDDEN = "external_judges_forbidden"
+DIALOGUE_NOT_JUDGED = "dialogue_not_judged"
 DB_CHECK_PASSED = "db_check_passed"
 DB_CHECK_FAILED = "db_check_failed"
 DB_CHECK_UNDECIDED = "db_check_undecided"
@@ -79,12 +67,23 @@ GOAL_LABEL_PREVIEW = 100
 
 @dataclass(frozen=True, slots=True)
 class CheckerDependencies:
-    settings: WorkerSettings
     session_factory: SessionFactory
     events: EventClient
     checks: StepChecks
     evaluate_invariants: EvaluateInvariants
-    judge_runner: JudgeRunner
+
+
+@dataclass(frozen=True, slots=True)
+class EntryOutcome:
+    index: int
+    source: str
+    outcome: CheckOutcome
+
+
+@dataclass(frozen=True, slots=True)
+class EntriesCheck:
+    entries: list[EntryOutcome]
+    invariants: CheckOutcome | None
 
 
 @dataclass(slots=True)
@@ -93,8 +92,6 @@ class CriterionRun:
     db_outcomes: list[CheckOutcome] = field(default_factory=list)
     tool_outcomes: list[CheckOutcome] = field(default_factory=list)
     db_checks: list[DbCheck] = field(default_factory=list)
-    usage: JudgeUsage = field(default_factory=JudgeUsage)
-    judged: int = 0
 
 
 def no_turn_outcomes() -> CheckOutcomes:
@@ -191,6 +188,11 @@ def goal_problem_outcomes(
     return [malformed_outcome(problem, criteria[problem.index]) for problem in problems]
 
 
+def no_turn_entries(entries: Sequence[str]) -> list[EntryOutcome]:
+    outcome = uncertain(VerdictTier.code, "no message was sent to the target yet", NO_TURNS)
+    return [EntryOutcome(index, source, outcome) for index, source in enumerate(entries)]
+
+
 class SimulationChecker:
     def __init__(self, dependencies: CheckerDependencies) -> None:
         self.dependencies = dependencies
@@ -199,32 +201,44 @@ class SimulationChecker:
         record = await load_session_record(
             self.dependencies.session_factory, request.sim_session_id
         )
-        usage = JudgeUsage()
-        if record.target_turns == 0:
-            outcomes = no_turn_outcomes()
-        else:
-            outcomes, usage = await self.evaluate(record)
+        outcomes = no_turn_outcomes() if record.target_turns == 0 else await self.evaluate(record)
         verdict = combine_checks(outcomes)
         checks = outcomes.statuses()
         await self.persist(record, checks, verdict)
         return CheckSimulationResult(
-            cost_usd=usage.cost_usd,
-            input_tokens=usage.input_tokens,
-            output_tokens=usage.output_tokens,
-            checks=checks,
-            verdict=verdict,
+            cost_usd=0.0, input_tokens=0, output_tokens=0, checks=checks, verdict=verdict
         )
 
-    async def evaluate(self, record: SessionRecord) -> tuple[CheckOutcomes, JudgeUsage]:
+    async def check_entries(
+        self, request: CheckSimulationInput, entries: Sequence[str]
+    ) -> EntriesCheck:
+        record = await load_session_record(
+            self.dependencies.session_factory, request.sim_session_id
+        )
+        if record.target_turns == 0:
+            return EntriesCheck(no_turn_entries(entries), None)
+        parsed, problems = criterion_problems(entries)
+        run = await self.run_criteria(record, parsed)
+        broken = {problem.index: problem for problem in problems}
+        decided = iter(run.outcomes)
+        found = [
+            EntryOutcome(
+                index,
+                source,
+                malformed_outcome(broken[index], source) if index in broken else next(decided),
+            )
+            for index, source in enumerate(entries)
+        ]
+        return EntriesCheck(found, await self.invariants_outcome(record))
+
+    async def evaluate(self, record: SessionRecord) -> CheckOutcomes:
         parsed, problems = criterion_problems(record.criteria)
         invariants = await self.invariants_outcome(record)
-        judge = await self.session_judge()
-        run = await self.run_criteria(record, parsed, judge)
+        run = await self.run_criteria(record, parsed)
         run.outcomes.extend(goal_problem_outcomes(problems, list(record.criteria)))
-        dialogue = await self.dialogue_outcome(record, judge, run)
         completion = completion_outcome(record)
         calls = merge_outcomes([completion, *run.tool_outcomes], completion)
-        outcomes = CheckOutcomes(
+        return CheckOutcomes(
             end_state=merge_outcomes(
                 run.db_outcomes,
                 skipped("the goal declares no db: criterion", NO_END_STATE_CRITERIA),
@@ -235,17 +249,10 @@ class SimulationChecker:
                 run.outcomes,
                 uncertain(VerdictTier.code, "the goal declares no success criteria", NO_CRITERIA),
             ),
-            dialogue=dialogue,
-        )
-        return outcomes, run.usage
-
-    async def session_judge(self) -> SessionJudge:
-        async with self.dependencies.session_factory() as session:
-            effective = await effective_settings(session, self.dependencies.settings)
-        return SessionJudge(
-            self.dependencies.judge_runner,
-            self.dependencies.session_factory,
-            model_call_spec(ModelRole.judge, effective),
+            dialogue=skipped(
+                "the dialogue is not judged: Tessa's models only judge through the grading ladder",
+                DIALOGUE_NOT_JUDGED,
+            ),
         )
 
     async def invariants_outcome(self, record: SessionRecord) -> CheckOutcome:
@@ -267,7 +274,7 @@ class SimulationChecker:
         return invariants_summary(batch.results)
 
     async def run_criteria(
-        self, record: SessionRecord, parsed: list[ParsedCriterion], judge: SessionJudge
+        self, record: SessionRecord, parsed: list[ParsedCriterion]
     ) -> CriterionRun:
         run = CriterionRun()
         replies = target_replies(record.transcript)
@@ -283,7 +290,7 @@ class SimulationChecker:
                 case DbCriterion():
                     await self.run_db(record, criterion, run)
                 case JudgeCriterion():
-                    await self.run_judge(record, criterion, judge, run)
+                    run.outcomes.append(judge_outcome())
         await self.store_db_checks(record, run.db_checks)
         return run
 
@@ -300,55 +307,6 @@ class SimulationChecker:
     async def store_db_checks(self, record: SessionRecord, checks: list[DbCheck]) -> None:
         if checks and record.turn_steps:
             await self.dependencies.checks.store_db_checks(record.turn_steps[-1].step_id, checks)
-
-    async def run_judge(
-        self,
-        record: SessionRecord,
-        criterion: JudgeCriterion,
-        judge: SessionJudge,
-        run: CriterionRun,
-    ) -> None:
-        if not record.judges_allowed:
-            run.outcomes.append(
-                skipped(
-                    f"the target forbids external judges: {truncated(criterion.statement, 80)}",
-                    EXTERNAL_JUDGES_FORBIDDEN,
-                )
-            )
-            return
-        judged = await judge.judge(
-            record,
-            JudgeRequest(
-                index=run.judged,
-                label=f"Judge goal: {truncated(criterion.statement, GOAL_LABEL_PREVIEW)}",
-                rubric=CRITERION_RUBRIC,
-                rules=[CriterionRule(CRITERION_RULE_ID, criterion.statement)],
-            ),
-        )
-        self.absorb(run, judged)
-
-    def absorb(self, run: CriterionRun, judged: JudgedOutcome) -> None:
-        run.judged += 1
-        run.usage = run.usage.plus(judged.usage)
-        run.outcomes.append(judged.outcome)
-
-    async def dialogue_outcome(
-        self, record: SessionRecord, judge: SessionJudge, run: CriterionRun
-    ) -> CheckOutcome:
-        if not record.judges_allowed:
-            return skipped("the target forbids external judges", EXTERNAL_JUDGES_FORBIDDEN)
-        judged = await judge.judge(
-            record,
-            JudgeRequest(
-                index=run.judged,
-                label="Judge dialogue",
-                rubric=DIALOGUE_RUBRIC,
-                rules=[],
-            ),
-        )
-        run.judged += 1
-        run.usage = run.usage.plus(judged.usage)
-        return judged.outcome
 
     async def persist(self, record: SessionRecord, checks: SimChecks, verdict: Verdict) -> None:
         async with self.dependencies.session_factory() as session:

@@ -35,6 +35,7 @@ from tessa_api.services.plans import (
     resolve_plan_bundle,
     validate_selection,
 )
+from tessa_api.services.preview_runs import NO_PREVIEW, PreviewSetup, build_preview_setup
 from tessa_api.services.run_guard import (
     enforce_forced_tier,
     ensure_bundle_usable,
@@ -116,8 +117,9 @@ def new_run_row(
     created_at: datetime,
     origin: RunOrigin = MANUAL_ORIGIN,
     scenario_ids: Sequence[uuid.UUID] | None = None,
+    preview: PreviewSetup = NO_PREVIEW,
 ) -> RunRow:
-    snapshot = initial_config_snapshot(evaluation.bundle, scenario_ids)
+    snapshot = preview.apply(initial_config_snapshot(evaluation.bundle, scenario_ids))
     return RunRow(
         id=run_id,
         kind=RunKind.suite,
@@ -128,6 +130,7 @@ def new_run_row(
         trigger=origin.trigger,
         read_only=evaluation.assessment.production,
         config_snapshot=origin.snapshot_for(snapshot).model_dump(mode="json"),
+        environment_overlay=preview.encrypted_overlay,
         budget=budget.model_dump(mode="json"),
         counters=zero_run_counters().model_dump(mode="json"),
         workflow_id=execute_run_workflow_id(run_id),
@@ -228,6 +231,7 @@ async def stage_run(
     if source.subset is not None:
         evaluation = restrict_to_subset(evaluation, source.subset)
     await enforce_forced_tier(session, target, evaluation.assessment)
+    preview = build_preview_setup(settings, vault, body, bundle, evaluation.assessment)
     ensure_production_allowed(target, evaluation.assessment)
     if not evaluation.expansion.cells:
         raise plan_empty_error(source.plan_location)
@@ -263,6 +267,7 @@ async def stage_run(
         datetime.now(UTC),
         origin,
         body.scenario_ids,
+        preview,
     )
     session.add(run)
     await origin.record_run(session, run)

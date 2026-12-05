@@ -4,7 +4,7 @@ import type { Catalog, CatalogInterface } from "@/features/catalog/types";
 import { budgetToInput } from "./budget-input";
 import { clampAttempts } from "./schemas";
 import type { PlanBuilderState } from "./selection-reducer";
-import type { Budget, InterfaceMode, Plan, PlanCreateExtended, PlanSelection } from "./types";
+import type { Budget, InterfaceMode, Plan, PlanCreate, PlanSelection } from "./types";
 
 export const ALL_ROLES = ALL_ROLES_ID;
 
@@ -160,7 +160,10 @@ export function buildPlanSelection(
       featureIds.push(...areaFeatureIds.filter((featureId) => state.featureIds.has(featureId)));
     }
   }
-  const roleIds = normalizeRoleIds(state.roleIds, catalog.roles.map((role) => role.id));
+  const roleIds = normalizeRoleIds(
+    state.roleIds,
+    catalog.roles.map((role) => role.id),
+  );
   const capabilities = interfaceCapabilities(catalog.interfaces);
   const selection: PlanSelection = {
     feature_ids: featureIds,
@@ -189,15 +192,15 @@ export function buildPlanCreate({
   budget,
   saved,
   name,
-}: BuildPlanInput): PlanCreateExtended {
-  const plan: PlanCreateExtended = {
+}: BuildPlanInput): PlanCreate {
+  const plan: PlanCreate = {
     target_id: targetId,
     bundle_id: catalog.bundle_id,
     saved,
     selection: buildPlanSelection(state, catalog, budget),
+    include_api_fuzz: state.includeApiFuzz,
   };
-  const withFuzz = state.includeApiFuzz ? { ...plan, include_api_fuzz: true } : plan;
-  return name === undefined ? withFuzz : { ...withFuzz, name };
+  return name === undefined ? plan : { ...plan, name };
 }
 
 function listIds(ids: readonly string[]): string {
@@ -279,7 +282,9 @@ export function hydrateBuilderState(
   if (interfaceMode !== selection.interface_mode) {
     const wanted = INTERFACE_MODE_LABELS[selection.interface_mode];
     const used = INTERFACE_MODE_LABELS[interfaceMode];
-    notices.push(`The plan used ${wanted}, which this bundle cannot offer, so ${used} is selected.`);
+    notices.push(
+      `The plan used ${wanted}, which this bundle cannot offer, so ${used} is selected.`,
+    );
   }
 
   const budget = budgetToInput(selection.budget);

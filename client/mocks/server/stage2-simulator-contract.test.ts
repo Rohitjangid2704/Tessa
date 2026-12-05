@@ -448,7 +448,7 @@ describe("time control: hold, release, pause and advance", () => {
     };
     expect(after.controls).toMatchObject({ holds: [], seed: 1 });
     expect(after.clock).toMatchObject({ speed: 1, sleepers: 0 });
-    expect(after.runs).toHaveLength(6);
+    expect(after.runs).toHaveLength(15);
   });
 });
 
@@ -613,16 +613,16 @@ describe("run socket and replay", () => {
 
 describe("extension points", () => {
   it("lets a step hook add step.graded events and update the step", async () => {
+    const verdict = {
+      status: "pass",
+      tier: "laya",
+      confidence: 0.9,
+      reason_code: "hook_pass",
+      reason: null,
+      skip_reason: null,
+    } as const;
     unregister.push(
       registerStepRecordedHook((context) => {
-        const verdict = {
-          status: "pass",
-          tier: "laya",
-          confidence: 0.9,
-          reason_code: null,
-          reason: null,
-          skip_reason: null,
-        } as const;
         context.updateStep({ verdict });
         context.emit("step.graded", {
           step_id: context.step.id,
@@ -635,18 +635,24 @@ describe("extension points", () => {
     const handle = await client.startInlineRun({ roles: ["guest"], interface_mode: "api_only" });
     await client.runToEnd(handle.run_id);
     const events = await eventsOf(handle.run_id);
-    const graded = events.filter((event) => event.type === "step.graded");
     const recorded = events.filter((event) => event.type === "step.recorded");
-    expect(graded).toHaveLength(recorded.length);
+    const graded = events.filter((event) => event.type === "step.graded");
+    const added = graded.filter(
+      (event) => (event.payload.verdict as { reason_code: string }).reason_code === "hook_pass",
+    );
+    expect(added).toHaveLength(recorded.length);
+    expect(graded).toHaveLength(2 * recorded.length);
     expect(isGapFree(seqsOf(events))).toBe(true);
-    const index = events.findIndex((event) => event.type === "step.graded");
-    expect(events[index - 1]?.type).toBe("step.recorded");
+    for (const event of added) {
+      const before = events.slice(0, events.indexOf(event));
+      expect(before.findLast((candidate) => candidate.type === "step.recorded")).toMatchObject({
+        payload: { step_id: event.payload.step_id },
+      });
+    }
     const step = (await (
-      await client.get(`/api/v1/steps/${graded[0]?.payload.step_id}`)
-    ).json()) as {
-      verdict: { tier: string };
-    };
-    expect(step.verdict.tier).toBe("laya");
+      await client.get(`/api/v1/steps/${added[0]?.payload.step_id}`)
+    ).json()) as { verdict: unknown };
+    expect(step.verdict).toEqual(verdict);
   });
 
   it("lets a verdict resolver replace the attempt verdict", async () => {
@@ -822,6 +828,7 @@ describe("payloads against the app's zod registry", () => {
         "scenario.queued",
         "scenario.started",
         "scenario.verdict",
+        "step.graded",
         "step.recorded",
       ].sort(),
     );

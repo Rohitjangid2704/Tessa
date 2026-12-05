@@ -2,10 +2,10 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api/client";
 import { qk } from "@/lib/api/query-keys";
 import { unwrap } from "@/lib/api/unwrap";
-import type { PromptIssueCreateAny } from "@/lib/api/types";
+import type { PromptIssueCreate } from "@/lib/api/types";
 
 export interface IssuePromptVariables {
-  params: PromptIssueCreateAny;
+  params: PromptIssueCreate;
   idempotencyKey?: string;
 }
 

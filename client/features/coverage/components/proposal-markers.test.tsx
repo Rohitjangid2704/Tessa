@@ -100,14 +100,13 @@ describe("Legend entry", () => {
 });
 
 describe("SelectionBar author chip", () => {
-  const access = { canGenerate: true, canAuthor: true, productionTarget: false };
+  const access = { canAuthor: true };
 
   function renderBar(cells: ReturnType<typeof buildCoverageCell>[]) {
     renderWithProviders(
       <SelectionBar
         summary={summarizeSelection(cells)}
         access={access}
-        onGenerate={vi.fn()}
         onAuthor={vi.fn()}
         onClear={vi.fn()}
       />,

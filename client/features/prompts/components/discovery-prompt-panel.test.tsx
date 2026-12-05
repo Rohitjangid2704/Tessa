@@ -124,7 +124,7 @@ describe("DiscoveryPromptPanel generate", () => {
     expect(prompt).toContain(GRACIE_TARGET.target_token);
     expect(prompt).toContain("http://localhost:8000/schemas/bundle.v1.json");
     expect(prompt).toContain("List every tool the assistant can call");
-    expect(screen.getByText("Discovery v2")).toBeInTheDocument();
+    expect(screen.getByText("Discovery v3")).toBeInTheDocument();
     expect(screen.getAllByText(GRACIE_TARGET.target_token)[0]).toBeInTheDocument();
     expect(document.querySelector("dl time")).toHaveAttribute("datetime");
     expect(screen.getByRole("button", { name: "Copy prompt" })).toBeInTheDocument();

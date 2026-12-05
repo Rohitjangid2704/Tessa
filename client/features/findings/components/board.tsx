@@ -83,7 +83,9 @@ export function Board({ targetId }: BoardProps) {
 
   function toggleColumn(status: FindingStatus): void {
     setToggled((previous) =>
-      previous.includes(status) ? previous.filter((item) => item !== status) : [...previous, status],
+      previous.includes(status)
+        ? previous.filter((item) => item !== status)
+        : [...previous, status],
     );
   }
 
@@ -112,7 +114,9 @@ export function Board({ targetId }: BoardProps) {
           icon={Bug}
           action={
             <Button asChild>
-              <Link href={withQuery(routes.catalog, { target_id: targetId })}>Open the catalog</Link>
+              <Link href={withQuery(routes.catalog, { target_id: targetId })}>
+                Open the catalog
+              </Link>
             </Button>
           }
         />
@@ -195,6 +199,7 @@ export function Board({ targetId }: BoardProps) {
         }}
         mode="move"
         initialReason={null}
+        initialWaiverDate={null}
         pending={knownGap.pending}
         error={knownGap.error}
         onSubmit={knownGap.submit}

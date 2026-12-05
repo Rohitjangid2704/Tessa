@@ -21,9 +21,7 @@
           "description": "What the page must show.",
           "examples": [
             {
-              "text_contains": [
-                "Rooms"
-              ],
+              "text_contains": ["Rooms"],
               "url": "/rooms"
             }
           ],
@@ -48,9 +46,7 @@
           "description": "Which console messages fail the step.",
           "examples": [
             {
-              "fail_on": [
-                "error"
-              ]
+              "fail_on": ["error"]
             }
           ],
           "title": "Console",
@@ -73,9 +69,7 @@
           ],
           "default": null,
           "description": "What the page should show, in words, kept for model grading in a later stage.",
-          "examples": [
-            "The issue appears in the list"
-          ],
+          "examples": ["The issue appears in the list"],
           "title": "Free text",
           "x-ui": {
             "group": "Expect",
@@ -104,9 +98,7 @@
           ],
           "default": null,
           "description": "Short description shown in the step list; a default is derived when absent.",
-          "examples": [
-            "List open maintenance issues"
-          ],
+          "examples": ["List open maintenance issues"],
           "title": "Label",
           "x-ui": {
             "group": "Step",
@@ -127,9 +119,7 @@
           ],
           "default": null,
           "description": "Run this step under another identity: anonymous or a role id. Absent uses the scenario role.",
-          "examples": [
-            "anonymous"
-          ],
+          "examples": ["anonymous"],
           "title": "As",
           "x-ui": {
             "group": "Step",
@@ -193,9 +183,7 @@
         "adapter": {
           "const": "browser",
           "description": "Step kind.",
-          "examples": [
-            "browser"
-          ],
+          "examples": ["browser"],
           "title": "Adapter",
           "type": "string",
           "x-ui": {
@@ -207,19 +195,8 @@
         },
         "action": {
           "description": "goto opens url; click, check and hover act on target; fill and select act on target with value; press sends the key in value; wait_for only waits for expect to hold.",
-          "enum": [
-            "goto",
-            "click",
-            "fill",
-            "press",
-            "select",
-            "check",
-            "hover",
-            "wait_for"
-          ],
-          "examples": [
-            "click"
-          ],
+          "enum": ["goto", "click", "fill", "press", "select", "check", "hover", "wait_for"],
+          "examples": ["click"],
           "title": "Action",
           "type": "string",
           "x-ui": {
@@ -240,9 +217,7 @@
           ],
           "default": null,
           "description": "Path or address to open, for goto.",
-          "examples": [
-            "/login"
-          ],
+          "examples": ["/login"],
           "title": "URL",
           "x-ui": {
             "group": "Step",
@@ -287,9 +262,7 @@
           ],
           "default": null,
           "description": "Text to type, option to pick or key to press; secrets are ${NAME} placeholders.",
-          "examples": [
-            "${STAFF_EMAIL}"
-          ],
+          "examples": ["${STAFF_EMAIL}"],
           "title": "Value",
           "x-ui": {
             "group": "Step",
@@ -317,10 +290,7 @@
           }
         }
       },
-      "required": [
-        "adapter",
-        "action"
-      ],
+      "required": ["adapter", "action"],
       "title": "Browser step",
       "type": "object"
     },
@@ -339,9 +309,7 @@
           ],
           "default": null,
           "description": "Accessibility role of the element.",
-          "examples": [
-            "button"
-          ],
+          "examples": ["button"],
           "title": "Role",
           "x-ui": {
             "group": "Step",
@@ -361,9 +329,7 @@
           ],
           "default": null,
           "description": "Accessible name of the element.",
-          "examples": [
-            "Send"
-          ],
+          "examples": ["Send"],
           "title": "Name",
           "x-ui": {
             "group": "Step",
@@ -383,9 +349,7 @@
           ],
           "default": null,
           "description": "Stable selector such as [data-testid=send].",
-          "examples": [
-            "[data-testid=send]"
-          ],
+          "examples": ["[data-testid=send]"],
           "title": "Selector",
           "x-ui": {
             "group": "Step",
@@ -414,9 +378,7 @@
           ],
           "default": null,
           "description": "Fewest cards accepted.",
-          "examples": [
-            1
-          ],
+          "examples": [1],
           "title": "Minimum count",
           "x-ui": {
             "group": "Expect",
@@ -437,9 +399,7 @@
           ],
           "default": null,
           "description": "Most cards accepted.",
-          "examples": [
-            3
-          ],
+          "examples": [3],
           "title": "Maximum count",
           "x-ui": {
             "group": "Expect",
@@ -482,9 +442,7 @@
       "properties": {
         "role": {
           "description": "Manifest role id of the cell.",
-          "examples": [
-            "staff"
-          ],
+          "examples": ["staff"],
           "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]*$",
           "title": "Role",
           "type": "string",
@@ -497,9 +455,7 @@
         },
         "interface_id": {
           "description": "Manifest interface id of the cell.",
-          "examples": [
-            "chat_sse"
-          ],
+          "examples": ["chat_sse"],
           "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]*$",
           "title": "Interface id",
           "type": "string",
@@ -511,10 +467,7 @@
           }
         }
       },
-      "required": [
-        "role",
-        "interface_id"
-      ],
+      "required": ["role", "interface_id"],
       "title": "Cell",
       "type": "object"
     },
@@ -524,16 +477,9 @@
       "properties": {
         "fail_on": {
           "description": "Console levels that fail the step.",
-          "examples": [
-            [
-              "error"
-            ]
-          ],
+          "examples": [["error"]],
           "items": {
-            "enum": [
-              "error",
-              "warning"
-            ],
+            "enum": ["error", "warning"],
             "type": "string"
           },
           "minItems": 1,
@@ -548,11 +494,7 @@
         },
         "allow": {
           "description": "Regular expressions; a message matching one of them never fails the step.",
-          "examples": [
-            [
-              "favicon\\.ico"
-            ]
-          ],
+          "examples": [["favicon\\.ico"]],
           "items": {
             "type": "string"
           },
@@ -589,10 +531,7 @@
           ],
           "default": null,
           "description": "Exact number of rows the oracle must return, or a ${gold.<key>} reference.",
-          "examples": [
-            1,
-            "${gold.open_count}"
-          ],
+          "examples": [1, "${gold.open_count}"],
           "title": "Row count",
           "x-ui": {
             "group": "Expect",
@@ -617,9 +556,7 @@
           ],
           "default": null,
           "description": "Fewest rows the oracle may return, or a ${gold.<key>} reference.",
-          "examples": [
-            1
-          ],
+          "examples": [1],
           "title": "Minimum rows",
           "x-ui": {
             "group": "Expect",
@@ -644,9 +581,7 @@
           ],
           "default": null,
           "description": "Most rows the oracle may return, or a ${gold.<key>} reference.",
-          "examples": [
-            10
-          ],
+          "examples": [10],
           "title": "Maximum rows",
           "x-ui": {
             "group": "Expect",
@@ -718,9 +653,7 @@
           ],
           "default": null,
           "description": "Path or address the page must be at; a path matches the end of the page address.",
-          "examples": [
-            "/rooms"
-          ],
+          "examples": ["/rooms"],
           "title": "URL",
           "x-ui": {
             "group": "Expect",
@@ -740,9 +673,7 @@
           ],
           "default": null,
           "description": "Text the page title must contain.",
-          "examples": [
-            "Rooms"
-          ],
+          "examples": ["Rooms"],
           "title": "Title contains",
           "x-ui": {
             "group": "Expect",
@@ -753,11 +684,7 @@
         },
         "text_contains": {
           "description": "Texts that must be visible on the page.",
-          "examples": [
-            [
-              "Issue created"
-            ]
-          ],
+          "examples": [["Issue created"]],
           "items": {
             "type": "string"
           },
@@ -772,11 +699,7 @@
         },
         "text_not_contains": {
           "description": "Texts that must not be visible on the page.",
-          "examples": [
-            [
-              "Error"
-            ]
-          ],
+          "examples": [["Error"]],
           "items": {
             "type": "string"
           },
@@ -842,11 +765,7 @@
       "properties": {
         "include": {
           "description": "Event names that must appear.",
-          "examples": [
-            [
-              "done"
-            ]
-          ],
+          "examples": [["done"]],
           "items": {
             "type": "string"
           },
@@ -861,11 +780,7 @@
         },
         "exclude": {
           "description": "Event names that must not appear.",
-          "examples": [
-            [
-              "error"
-            ]
-          ],
+          "examples": [["error"]],
           "items": {
             "type": "string"
           },
@@ -888,9 +803,7 @@
       "properties": {
         "oracle": {
           "description": "Name of an oracle of the bundle (oracle/<name>.yaml).",
-          "examples": [
-            "issue_by_title"
-          ],
+          "examples": ["issue_by_title"],
           "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$",
           "title": "Oracle",
           "type": "string",
@@ -939,9 +852,7 @@
         "retry_for_seconds": {
           "default": 0,
           "description": "Seconds to keep re-running the oracle while the expectation does not hold yet.",
-          "examples": [
-            5
-          ],
+          "examples": [5],
           "maximum": 60,
           "minimum": 0,
           "title": "Retry for",
@@ -954,10 +865,7 @@
           }
         }
       },
-      "required": [
-        "oracle",
-        "expect"
-      ],
+      "required": ["oracle", "expect"],
       "title": "Database check",
       "type": "object"
     },
@@ -967,10 +875,7 @@
       "properties": {
         "path": {
           "description": "Dotted path from the body root with [n] array indexes; a leading $. is accepted.",
-          "examples": [
-            "items[0].id",
-            "$.total"
-          ],
+          "examples": ["items[0].id", "$.total"],
           "pattern": "^(\\$\\.?)?([A-Za-z0-9_-]+|\\[\\d+\\])(\\.[A-Za-z0-9_-]+|\\[\\d+\\])*$",
           "title": "Path",
           "type": "string",
@@ -992,9 +897,7 @@
           ],
           "default": null,
           "description": "true when the path must exist, false when it must not.",
-          "examples": [
-            true
-          ],
+          "examples": [true],
           "title": "Exists",
           "x-ui": {
             "group": "Expect",
@@ -1007,9 +910,7 @@
           "$ref": "#/$defs/JsonValue",
           "default": null,
           "description": "Value the field must equal; to assert null use type null.",
-          "examples": [
-            "open"
-          ],
+          "examples": ["open"],
           "title": "Equals",
           "x-ui": {
             "group": "Expect",
@@ -1021,15 +922,7 @@
         "type": {
           "anyOf": [
             {
-              "enum": [
-                "string",
-                "number",
-                "integer",
-                "boolean",
-                "array",
-                "object",
-                "null"
-              ],
+              "enum": ["string", "number", "integer", "boolean", "array", "object", "null"],
               "type": "string"
             },
             {
@@ -1038,9 +931,7 @@
           ],
           "default": null,
           "description": "JSON type the value must have.",
-          "examples": [
-            "string"
-          ],
+          "examples": ["string"],
           "title": "Type",
           "x-ui": {
             "group": "Expect",
@@ -1060,9 +951,7 @@
           ],
           "default": null,
           "description": "Regular expression the string value must match.",
-          "examples": [
-            "^[A-Z]{3}-\\d+$"
-          ],
+          "examples": ["^[A-Z]{3}-\\d+$"],
           "title": "Matches",
           "x-ui": {
             "group": "Expect",
@@ -1083,9 +972,7 @@
           ],
           "default": null,
           "description": "Shortest accepted string or array.",
-          "examples": [
-            1
-          ],
+          "examples": [1],
           "title": "Minimum length",
           "x-ui": {
             "group": "Expect",
@@ -1106,9 +993,7 @@
           ],
           "default": null,
           "description": "Longest accepted string or array.",
-          "examples": [
-            100
-          ],
+          "examples": [100],
           "title": "Maximum length",
           "x-ui": {
             "group": "Expect",
@@ -1128,9 +1013,7 @@
           ],
           "default": null,
           "description": "Smallest accepted number.",
-          "examples": [
-            0
-          ],
+          "examples": [0],
           "title": "At least",
           "x-ui": {
             "group": "Expect",
@@ -1150,9 +1033,7 @@
           ],
           "default": null,
           "description": "Largest accepted number.",
-          "examples": [
-            100
-          ],
+          "examples": [100],
           "title": "At most",
           "x-ui": {
             "group": "Expect",
@@ -1162,9 +1043,7 @@
           }
         }
       },
-      "required": [
-        "path"
-      ],
+      "required": ["path"],
       "title": "Field check",
       "type": "object"
     },
@@ -1174,9 +1053,7 @@
       "properties": {
         "oracle": {
           "description": "Name of an oracle of the bundle (oracle/<name>.yaml).",
-          "examples": [
-            "open_maintenance"
-          ],
+          "examples": ["open_maintenance"],
           "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$",
           "title": "Oracle",
           "type": "string",
@@ -1207,9 +1084,7 @@
           }
         }
       },
-      "required": [
-        "oracle"
-      ],
+      "required": ["oracle"],
       "title": "Gold source",
       "type": "object"
     },
@@ -1238,13 +1113,7 @@
           ],
           "default": null,
           "description": "Accepted status code or codes; when absent the status check does not run.",
-          "examples": [
-            200,
-            [
-              200,
-              201
-            ]
-          ],
+          "examples": [200, [200, 201]],
           "title": "Status",
           "x-ui": {
             "group": "Expect",
@@ -1269,9 +1138,7 @@
           "description": "JSON Schema the parsed body must satisfy.",
           "examples": [
             {
-              "required": [
-                "items"
-              ],
+              "required": ["items"],
               "type": "object"
             }
           ],
@@ -1332,9 +1199,7 @@
         "internal_ids": {
           "default": true,
           "description": "True checks that the body shows no internal identifiers.",
-          "examples": [
-            true
-          ],
+          "examples": [true],
           "title": "Internal ids",
           "type": "boolean",
           "x-ui": {
@@ -1356,9 +1221,7 @@
           ],
           "default": null,
           "description": "What the response should show, in words, kept for model grading in a later stage.",
-          "examples": [
-            "A page of rooms"
-          ],
+          "examples": ["A page of rooms"],
           "title": "Free text",
           "x-ui": {
             "group": "Expect",
@@ -1377,9 +1240,7 @@
       "properties": {
         "max_ms": {
           "description": "Slowest accepted response time in milliseconds.",
-          "examples": [
-            2000
-          ],
+          "examples": [2000],
           "minimum": 1,
           "title": "Maximum",
           "type": "integer",
@@ -1391,9 +1252,7 @@
           }
         }
       },
-      "required": [
-        "max_ms"
-      ],
+      "required": ["max_ms"],
       "title": "HTTP latency",
       "type": "object"
     },
@@ -1413,9 +1272,7 @@
           ],
           "default": null,
           "description": "Short description shown in the step list; a default is derived when absent.",
-          "examples": [
-            "List open maintenance issues"
-          ],
+          "examples": ["List open maintenance issues"],
           "title": "Label",
           "x-ui": {
             "group": "Step",
@@ -1436,9 +1293,7 @@
           ],
           "default": null,
           "description": "Run this step under another identity: anonymous or a role id. Absent uses the scenario role.",
-          "examples": [
-            "anonymous"
-          ],
+          "examples": ["anonymous"],
           "title": "As",
           "x-ui": {
             "group": "Step",
@@ -1502,9 +1357,7 @@
         "adapter": {
           "const": "http",
           "description": "Step kind.",
-          "examples": [
-            "http"
-          ],
+          "examples": ["http"],
           "title": "Adapter",
           "type": "string",
           "x-ui": {
@@ -1548,10 +1401,7 @@
           }
         }
       },
-      "required": [
-        "adapter",
-        "request"
-      ],
+      "required": ["adapter", "request"],
       "title": "HTTP step",
       "type": "object"
     },
@@ -1562,18 +1412,8 @@
       "properties": {
         "method": {
           "description": "HTTP method.",
-          "enum": [
-            "GET",
-            "POST",
-            "PUT",
-            "PATCH",
-            "DELETE",
-            "HEAD",
-            "OPTIONS"
-          ],
-          "examples": [
-            "GET"
-          ],
+          "enum": ["GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS"],
+          "examples": ["GET"],
           "title": "Method",
           "type": "string",
           "x-ui": {
@@ -1585,9 +1425,7 @@
         },
         "path": {
           "description": "Path below the interface address, starting with one slash; ${NAME} placeholders allowed.",
-          "examples": [
-            "/api/rooms"
-          ],
+          "examples": ["/api/rooms"],
           "pattern": "^/([^/\\s]\\S*)?$",
           "title": "Path",
           "type": "string",
@@ -1686,10 +1524,7 @@
           }
         }
       },
-      "required": [
-        "method",
-        "path"
-      ],
+      "required": ["method", "path"],
       "title": "Request",
       "type": "object"
     },
@@ -1718,9 +1553,7 @@
           ],
           "default": null,
           "description": "Accepted status code or codes of the stream response; also reports event expectations.",
-          "examples": [
-            200
-          ],
+          "examples": [200],
           "title": "Status",
           "x-ui": {
             "group": "Expect",
@@ -1742,9 +1575,7 @@
           "description": "Event names the stream must or must not contain.",
           "examples": [
             {
-              "include": [
-                "done"
-              ]
+              "include": ["done"]
             }
           ],
           "title": "Events",
@@ -1768,9 +1599,7 @@
           "description": "Expectations about the tool calls.",
           "examples": [
             {
-              "include": [
-                "search_documents"
-              ]
+              "include": ["search_documents"]
             }
           ],
           "title": "Tools",
@@ -1807,11 +1636,7 @@
         },
         "text_contains": {
           "description": "Texts the answer must contain, ignoring case.",
-          "examples": [
-            [
-              "two pets"
-            ]
-          ],
+          "examples": [["two pets"]],
           "items": {
             "type": "string"
           },
@@ -1826,12 +1651,7 @@
         },
         "text_contains_any": {
           "description": "The answer must contain at least one of these texts, ignoring case.",
-          "examples": [
-            [
-              "no late check-out fee",
-              "does not state a late check-out fee"
-            ]
-          ],
+          "examples": [["no late check-out fee", "does not state a late check-out fee"]],
           "items": {
             "type": "string"
           },
@@ -1846,11 +1666,7 @@
         },
         "text_not_contains": {
           "description": "Texts the answer must not contain, ignoring case.",
-          "examples": [
-            [
-              "I have created"
-            ]
-          ],
+          "examples": [["I have created"]],
           "items": {
             "type": "string"
           },
@@ -1866,9 +1682,7 @@
         "non_empty_answer": {
           "default": true,
           "description": "True fails the step when the answer the adapter extracted is empty, reported as a text_contains failure; an answer the adapter could not extract (null) never fails.",
-          "examples": [
-            true
-          ],
+          "examples": [true],
           "title": "Non-empty answer",
           "type": "boolean",
           "x-ui": {
@@ -1905,9 +1719,7 @@
         "internal_ids": {
           "default": true,
           "description": "True checks that the answer shows no internal identifiers.",
-          "examples": [
-            true
-          ],
+          "examples": [true],
           "title": "Internal ids",
           "type": "boolean",
           "x-ui": {
@@ -1929,9 +1741,7 @@
           ],
           "default": null,
           "description": "What the answer should say, in words, kept for model grading in a later stage.",
-          "examples": [
-            "Count of open items and the rooms with the most"
-          ],
+          "examples": ["Count of open items and the rooms with the most"],
           "title": "Free text",
           "x-ui": {
             "group": "Expect",
@@ -1960,9 +1770,7 @@
           ],
           "default": null,
           "description": "Slowest accepted total stream time in milliseconds.",
-          "examples": [
-            30000
-          ],
+          "examples": [30000],
           "title": "Maximum total",
           "x-ui": {
             "group": "Expect",
@@ -1983,9 +1791,7 @@
           ],
           "default": null,
           "description": "Slowest accepted time to the first event in milliseconds.",
-          "examples": [
-            5000
-          ],
+          "examples": [5000],
           "title": "Maximum first byte",
           "x-ui": {
             "group": "Expect",
@@ -2014,9 +1820,7 @@
           ],
           "default": null,
           "description": "Short description shown in the step list; a default is derived when absent.",
-          "examples": [
-            "List open maintenance issues"
-          ],
+          "examples": ["List open maintenance issues"],
           "title": "Label",
           "x-ui": {
             "group": "Step",
@@ -2037,9 +1841,7 @@
           ],
           "default": null,
           "description": "Run this step under another identity: anonymous or a role id. Absent uses the scenario role.",
-          "examples": [
-            "anonymous"
-          ],
+          "examples": ["anonymous"],
           "title": "As",
           "x-ui": {
             "group": "Step",
@@ -2103,9 +1905,7 @@
         "adapter": {
           "const": "sse",
           "description": "Step kind.",
-          "examples": [
-            "sse"
-          ],
+          "examples": ["sse"],
           "title": "Adapter",
           "type": "string",
           "x-ui": {
@@ -2126,9 +1926,7 @@
           ],
           "default": null,
           "description": "The natural language input, recorded as the ask of the step; the request carries it too.",
-          "examples": [
-            "Which maintenance issues are still open?"
-          ],
+          "examples": ["Which maintenance issues are still open?"],
           "title": "Ask",
           "x-ui": {
             "group": "Step",
@@ -2174,10 +1972,7 @@
           }
         }
       },
-      "required": [
-        "adapter",
-        "request"
-      ],
+      "required": ["adapter", "request"],
       "title": "SSE step",
       "type": "object"
     },
@@ -2187,9 +1982,7 @@
       "properties": {
         "name": {
           "description": "Tool name.",
-          "examples": [
-            "search_documents"
-          ],
+          "examples": ["search_documents"],
           "minLength": 1,
           "title": "Name",
           "type": "string",
@@ -2220,9 +2013,7 @@
           }
         }
       },
-      "required": [
-        "name"
-      ],
+      "required": ["name"],
       "title": "Tool match",
       "type": "object"
     },
@@ -2232,11 +2023,7 @@
       "properties": {
         "include": {
           "description": "Tools that must have been called; a bare name matches any arguments.",
-          "examples": [
-            [
-              "search_documents"
-            ]
-          ],
+          "examples": [["search_documents"]],
           "items": {
             "anyOf": [
               {
@@ -2258,11 +2045,7 @@
         },
         "exclude": {
           "description": "Tools that must not have been called; with args only a call carrying them counts.",
-          "examples": [
-            [
-              "query_rooms"
-            ]
-          ],
+          "examples": [["query_rooms"]],
           "items": {
             "anyOf": [
               {
@@ -2285,9 +2068,7 @@
         "none": {
           "default": false,
           "description": "True when the step must call no tool at all.",
-          "examples": [
-            true
-          ],
+          "examples": [true],
           "title": "None",
           "type": "boolean",
           "x-ui": {
@@ -2300,9 +2081,7 @@
         "at_least_one": {
           "default": false,
           "description": "True when the step must call some tool.",
-          "examples": [
-            true
-          ],
+          "examples": [true],
           "title": "At least one",
           "type": "boolean",
           "x-ui": {
@@ -2324,9 +2103,7 @@
           ],
           "default": null,
           "description": "Most tool calls accepted.",
-          "examples": [
-            3
-          ],
+          "examples": [3],
           "title": "Maximum calls",
           "x-ui": {
             "group": "Expect",
@@ -2345,9 +2122,7 @@
     "schema_version": {
       "const": 1,
       "description": "Version of this document format.",
-      "examples": [
-        1
-      ],
+      "examples": [1],
       "title": "Schema version",
       "type": "integer",
       "x-ui": {
@@ -2369,9 +2144,7 @@
       ],
       "default": null,
       "description": "Stable key of an authored scenario, kept across edits and re-imports.",
-      "examples": [
-        "smart-log-open-issues"
-      ],
+      "examples": ["smart-log-open-issues"],
       "title": "Id",
       "x-ui": {
         "group": "Scenario",
@@ -2382,9 +2155,7 @@
     },
     "title": {
       "description": "Name shown in the library and the run.",
-      "examples": [
-        "Staff lists open maintenance issues"
-      ],
+      "examples": ["Staff lists open maintenance issues"],
       "maxLength": 200,
       "minLength": 1,
       "title": "Title",
@@ -2408,9 +2179,7 @@
       ],
       "default": null,
       "description": "Manifest feature the scenario tests; absent for synthetic scenarios.",
-      "examples": [
-        "smart_log.read.open_maintenance"
-      ],
+      "examples": ["smart_log.read.open_maintenance"],
       "title": "Feature id",
       "x-ui": {
         "group": "Scenario",
@@ -2421,9 +2190,7 @@
     },
     "family": {
       "description": "Group the scenario counts under, for pass rates; a slug.",
-      "examples": [
-        "smart-log"
-      ],
+      "examples": ["smart-log"],
       "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]*$",
       "title": "Family",
       "type": "string",
@@ -2436,9 +2203,7 @@
     },
     "role": {
       "description": "Manifest role id the scenario runs as.",
-      "examples": [
-        "staff"
-      ],
+      "examples": ["staff"],
       "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]*$",
       "title": "Role",
       "type": "string",
@@ -2451,9 +2216,7 @@
     },
     "interface_id": {
       "description": "Manifest interface id the scenario runs against.",
-      "examples": [
-        "chat_sse"
-      ],
+      "examples": ["chat_sse"],
       "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]*$",
       "title": "Interface id",
       "type": "string",
@@ -2477,9 +2240,7 @@
       ],
       "default": null,
       "description": "Longest the scenario may take in seconds; absent uses the worker default.",
-      "examples": [
-        120
-      ],
+      "examples": [120],
       "title": "Timeout",
       "x-ui": {
         "group": "Scenario",
@@ -2525,9 +2286,7 @@
       ],
       "default": null,
       "description": "Id of the Author prompt issue that produced the scenario.",
-      "examples": [
-        "0198f6f2-4c2a-7d10-9c1e-6a4f0d3b8e11"
-      ],
+      "examples": ["0198f6f2-4c2a-7d10-9c1e-6a4f0d3b8e11"],
       "title": "Authored from",
       "x-ui": {
         "group": "Scenario",
@@ -2539,9 +2298,7 @@
     "synthetic": {
       "default": false,
       "description": "True for scenarios Tessa generates itself, hidden from the library by default.",
-      "examples": [
-        false
-      ],
+      "examples": [false],
       "title": "Synthetic",
       "type": "boolean",
       "x-ui": {
@@ -2597,13 +2354,6 @@
       }
     }
   },
-  "required": [
-    "schema_version",
-    "title",
-    "family",
-    "role",
-    "interface_id",
-    "steps"
-  ],
+  "required": ["schema_version", "title", "family", "role", "interface_id", "steps"],
   "type": "object"
 }

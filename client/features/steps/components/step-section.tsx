@@ -112,7 +112,7 @@ export function FactList({ facts, keys = "text", className }: FactListProps) {
           >
             {fact.label}
           </dt>
-          <dd className={cn("wrap-anywhere min-w-0", fact.mono === true && "font-mono text-xs")}>
+          <dd className={cn("min-w-0 wrap-anywhere", fact.mono === true && "font-mono text-xs")}>
             {fact.value}
           </dd>
         </Fragment>

@@ -216,8 +216,8 @@ export function RetentionForm({ policy }: { policy: RetentionPolicy }) {
           Retention policy
         </CardTitle>
         <CardDescription>
-          How long Tessa keeps step payloads, recordings and run events before a scheduled
-          sweep deletes them. Deleting is permanent.
+          How long Tessa keeps step payloads, recordings and run events before a scheduled sweep
+          deletes them. Deleting is permanent.
         </CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">

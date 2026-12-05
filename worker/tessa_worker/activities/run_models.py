@@ -6,6 +6,7 @@ from tessa_api.schemas.common import BudgetState, RunCounters, Verdict
 from tessa_api.schemas.enums import ModelRole, RunScenarioStatus, SeedAction, SkipReason
 from tessa_api.schemas.runs import ClockSnapshot, ModelSnapshot
 from tessa_api.schemas.temporal import GenerateSmokeScenarioResult, SeedTargetResult
+from tessa_worker.activities.mutation_models import MARKER_REASON_MAX_CHARS
 
 SEED_UNVERIFIED_REASON = "seed_unverified"
 
@@ -105,6 +106,18 @@ class FreezeRunConfigResult(BaseModel):
     clock: ClockSnapshot
     models: dict[ModelRole, ModelSnapshot]
     probe_bank_version: str
+
+
+class VerifyRunMarkerInput(BaseModel):
+    run_id: UUID
+
+
+class VerifyRunMarkerResult(BaseModel):
+    checked: bool = Field(description="false when the run asked for no marker check")
+    ok: bool = Field(description="the marker text was found, or there was nothing to check")
+    reason: str | None = Field(
+        max_length=MARKER_REASON_MAX_CHARS, description="why the marker check failed"
+    )
 
 
 class GenerateSmokeScenarioOutcome(GenerateSmokeScenarioResult):

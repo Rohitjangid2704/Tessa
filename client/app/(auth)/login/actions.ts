@@ -1,16 +1,10 @@
 "use server";
 
-import { redirect } from "next/navigation";
 import { signIn, signOut } from "@/auth";
-import { DEFAULT_CALLBACK_URL, parseCallbackUrl } from "@/lib/auth/callback-url";
-import {
-  isAuthJsError,
-  resolveLoginError,
-  resolveRetryAfterSeconds,
-} from "@/lib/auth/login-errors";
+import { parseCallbackUrl } from "@/lib/auth/callback-url";
+import { resolveLoginError, resolveRetryAfterSeconds } from "@/lib/auth/login-errors";
 import { loginInputSchema } from "@/lib/auth/schemas";
-import { SSO_PROVIDER_ID } from "@/lib/auth/sso-config";
-import { routes, toRoute } from "@/lib/routes";
+import { routes } from "@/lib/routes";
 import type { LoginFieldErrors, LoginFormState } from "./login-state";
 
 function readText(formData: FormData, name: string): string {
@@ -59,22 +53,6 @@ export async function loginAction(
     };
   }
   return { error: null, fieldErrors: {}, email: parsed.data.email };
-}
-
-export async function ssoLoginAction(formData: FormData): Promise<void> {
-  const callbackUrl = parseCallbackUrl(readText(formData, "callbackUrl"));
-  try {
-    await signIn(SSO_PROVIDER_ID, { redirectTo: callbackUrl });
-  } catch (error) {
-    if (!isAuthJsError(error)) {
-      throw error;
-    }
-    const query = new URLSearchParams({ error: "Configuration" });
-    if (callbackUrl !== DEFAULT_CALLBACK_URL) {
-      query.set("callbackUrl", callbackUrl);
-    }
-    redirect(toRoute(`${routes.login}?${query.toString()}`));
-  }
 }
 
 export async function logoutAction(): Promise<void> {

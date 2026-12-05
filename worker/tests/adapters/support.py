@@ -15,20 +15,20 @@ from tessa_api.schemas.enums import EnvVarKind, UserRole
 from tessa_api.services.environment import infer_kind
 from tessa_api.services.vault import Vault, vault_from_settings
 from tessa_api.settings import Settings
+from tessa_demo.bundle import build_bundle_zip
+from tessa_demo.dataset import (
+    ADMIN_TOKEN,
+    MANAGER_TOKEN,
+    STAFF_EMAIL,
+    STAFF_PASSWORD,
+)
+from tessa_demo.server import RunningTarget
 from tessa_worker.adapters.auth import (
     EnvironmentValue,
     ResolvedEnvironment,
     load_environment,
 )
 from tessa_worker.adapters.context import AdapterContext, AdapterLimits, build_adapter_context
-from tests.fake_target.bundle import build_bundle_zip
-from tests.fake_target.dataset import (
-    ADMIN_TOKEN,
-    MANAGER_TOKEN,
-    STAFF_EMAIL,
-    STAFF_PASSWORD,
-)
-from tests.fake_target.server import RunningTarget
 
 STEP_TIMEOUT_SECONDS = 10.0
 MAX_PAYLOAD_BYTES = 262144

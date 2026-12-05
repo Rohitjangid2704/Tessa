@@ -11,7 +11,9 @@ import { pluralize } from "@/features/bundles/format";
 import type { ScenarioSummary } from "@/lib/api/types";
 import { scenarioRoutes } from "@/lib/routes";
 import { SCENARIO_ORIGIN_LABELS } from "../labels";
+import { BrokenRequirementChip } from "./broken-requirement-chip";
 import { ScenarioStatusBadge } from "./scenario-status-badge";
+import { ShadowChip } from "./shadow-chip";
 
 const helper = createDataTableColumnHelper<ScenarioSummary>();
 
@@ -51,6 +53,10 @@ const SCENARIO_COLUMNS = helper.columns([
           {info.getValue()}
         </Link>
         {info.row.original.synthetic ? <Badge variant="outline">Synthetic</Badge> : null}
+        {info.row.original.broken_requirement ? <BrokenRequirementChip /> : null}
+        {info.row.original.in_shadow ? (
+          <ShadowChip passes={info.row.original.shadow_passes} />
+        ) : null}
       </span>
     ),
   }),

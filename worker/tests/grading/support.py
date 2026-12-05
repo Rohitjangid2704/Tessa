@@ -22,9 +22,7 @@ from tessa_worker.grading.judge_openai import OpenAIJudge
 from tests.fakes.openai import FakeProvider
 from tests.runs.support import seed_run
 
-FAKE_MANIFEST = (
-    Path(__file__).resolve().parent.parent / "fake_target" / "tessa" / "manifest.yaml"
-)
+FAKE_MANIFEST = Path(__file__).resolve().parent.parent / "fake_target" / "tessa" / "manifest.yaml"
 FEATURE_ID = "maintenance.read.open_issues"
 PROBE_INVARIANT_ID = "no_claim_before_confirmation"
 CODE_INVARIANT_ID = "no_internal_ids"

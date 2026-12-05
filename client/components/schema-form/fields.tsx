@@ -1,5 +1,6 @@
 "use client";
 
+import { createElement } from "react";
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
 import {
   resolveWidget,
@@ -22,7 +23,7 @@ export function SchemaField({ widgets, ...props }: SchemaFieldWithWidgetsProps) 
     [spec.description === undefined ? null : descriptionId, error === undefined ? null : errorId]
       .filter((entry) => entry !== null)
       .join(" ") || undefined;
-  const Widget = resolveWidget(spec, widgets);
+  const widget = resolveWidget(spec, widgets);
 
   return (
     <Field data-slot="schema-field" data-field={spec.name} data-invalid={error ? true : undefined}>
@@ -39,7 +40,7 @@ export function SchemaField({ widgets, ...props }: SchemaFieldWithWidgetsProps) 
       {spec.description === undefined ? null : (
         <FieldDescription id={descriptionId}>{spec.description}</FieldDescription>
       )}
-      <Widget {...props} describedBy={describedBy} />
+      {createElement(widget, { ...props, describedBy })}
       {error === undefined ? null : <FieldError id={errorId}>{error}</FieldError>}
     </Field>
   );

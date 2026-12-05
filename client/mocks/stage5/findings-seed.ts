@@ -32,6 +32,8 @@ export const FEW_FINDING_COUNT = 18;
 export const SEEDED_TARGET_ID = STAGE_ONE_IDS.gracie;
 
 const SECOND_MS = 1000;
+const DAY_MS = 86_400_000;
+const WAIVER_SEED_DAYS = 60;
 const STATUS_STRIDE = 7;
 const LIVE_RUN_AT = "2026-10-04T08:00:00.000Z";
 
@@ -389,6 +391,11 @@ export function buildSeededFinding(index: number): SeededFinding {
         status === "known_gap"
           ? (KNOWN_GAP_REASONS[index % KNOWN_GAP_REASONS.length] ?? null)
           : null,
+      waiver_expires_at:
+        status === "known_gap"
+          ? new Date(lastSeenMs + WAIVER_SEED_DAYS * DAY_MS).toISOString()
+          : null,
+      waiver_by_name: status === "known_gap" ? "Dana Reviewer" : null,
       expected: template.expected,
       actual: template.actual,
     }),

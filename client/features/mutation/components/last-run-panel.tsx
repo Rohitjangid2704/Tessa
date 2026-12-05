@@ -38,7 +38,9 @@ export type LastRunPanelProps = {
 
 function LiveElapsed({ startedAt }: { startedAt: string }) {
   const now = useNow(1000);
-  return <span className="tabular-nums">{formatElapsed(elapsedSeconds(startedAt, null, now))}</span>;
+  return (
+    <span className="tabular-nums">{formatElapsed(elapsedSeconds(startedAt, null, now))}</span>
+  );
 }
 
 interface LatestRunProps {
@@ -70,7 +72,8 @@ function LatestRun({ item, mutants, targetId }: LatestRunProps) {
   const rows = outcomeRows(mutant?.expected_catchers ?? [], data.outcomes);
   const counts = countOutcomes(data.outcomes);
   const scored = data.outcomes.length;
-  const allKilled = !active && data.status === "completed" && scored > 0 && counts.killed === scored;
+  const allKilled =
+    !active && data.status === "completed" && scored > 0 && counts.killed === scored;
   const hasSurvivor = !active && counts.survived > 0;
 
   return (

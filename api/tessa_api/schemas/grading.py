@@ -16,9 +16,7 @@ class ModelUsage(BaseModel):
 
 class ModelCallSpec(BaseModel):
     role: ModelRole
-    model: str = Field(
-        min_length=1, description="model id, or stub when TESSA_STUB_MODELS is on"
-    )
+    model: str = Field(min_length=1, description="model id, or stub when TESSA_STUB_MODELS is on")
     effort: Effort
     max_usd: float = Field(ge=0, description="budget of one call; checked against the run ledger")
     max_input_tokens: int = Field(ge=1)

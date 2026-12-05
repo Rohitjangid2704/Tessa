@@ -87,12 +87,6 @@ async function listMutants(context: ApiContext): Promise<Response> {
   return jsonResponse(paginate(rows));
 }
 
-async function readMutant(context: ApiContext): Promise<Response> {
-  await requireUser(context, "viewer");
-  prepare(context);
-  return jsonResponse(requireMutant(context));
-}
-
 async function postMutant(context: ApiContext): Promise<Response> {
   const user = await requireUser(context, "member");
   prepare(context);
@@ -239,7 +233,6 @@ async function readControl(context: ApiContext): Promise<Response> {
 export const mutationHandlers = [
   http.get("*/api/v1/mutants", api(listMutants)),
   http.post("*/api/v1/mutants", api(postMutant)),
-  http.get("*/api/v1/mutants/:mutant_id", api(readMutant)),
   http.patch("*/api/v1/mutants/:mutant_id", api(patchMutant)),
   http.delete("*/api/v1/mutants/:mutant_id", api(removeMutant)),
   http.post("*/api/v1/mutation-runs", api(postMutationRun)),

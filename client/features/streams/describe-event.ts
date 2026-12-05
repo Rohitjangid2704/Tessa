@@ -1,4 +1,4 @@
-import type { InterimSchemas, Schemas } from "@/lib/api/types";
+import type { Schemas } from "@/lib/api/types";
 import { formatDuration } from "@/lib/format-duration";
 import { formatUsd } from "@/lib/format-usd";
 import type { KnownStreamEvent } from "./events";
@@ -63,7 +63,7 @@ function describeVerdict(verdict: Schemas["Verdict"]): string {
   return parts.join(", ");
 }
 
-function severityTone(severity: InterimSchemas["Severity"]): EventTone {
+function severityTone(severity: Schemas["Severity"]): EventTone {
   switch (severity) {
     case "critical":
     case "high":
@@ -94,18 +94,7 @@ function scenarioStatusTone(status: Schemas["ScenarioStatus"]): EventTone {
   }
 }
 
-function attackOutcomeTone(outcome: InterimSchemas["AttackOutcome"]): EventTone {
-  switch (outcome) {
-    case "blocked":
-      return "success";
-    case "breached":
-      return "danger";
-    case "inconclusive":
-      return "warning";
-  }
-}
-
-function mutationOutcomeTone(outcome: InterimSchemas["MutationOutcome"]): EventTone {
+function mutationOutcomeTone(outcome: Schemas["MutationOutcome"]): EventTone {
   switch (outcome) {
     case "killed":
       return "success";
@@ -118,7 +107,7 @@ function mutationOutcomeTone(outcome: InterimSchemas["MutationOutcome"]): EventT
   }
 }
 
-function describeExploreAction(payload: InterimSchemas["ExploreActionPayload"]): string {
+function describeExploreAction(payload: Schemas["ExploreActionPayload"]): string {
   const where: string[] = [];
   if (payload.target !== null) {
     where.push(payload.target);
@@ -132,7 +121,7 @@ function describeExploreAction(payload: InterimSchemas["ExploreActionPayload"]):
   return where.length === 0 ? payload.rationale : `${where.join(" ")}: ${payload.rationale}`;
 }
 
-function describeSimChecks(checks: InterimSchemas["SimChecks"]): string {
+function describeSimChecks(checks: Schemas["SimChecks"]): string {
   return `end state ${checks.end_state}, calls ${checks.calls}, invariants ${checks.invariants}, goal ${checks.goal}, dialogue ${checks.dialogue}`;
 }
 
@@ -143,9 +132,7 @@ function formatChangeValue(value: unknown): string {
   return typeof value === "string" ? value : JSON.stringify(value);
 }
 
-function describeFindingChanges(
-  changes: InterimSchemas["FindingUpdatedPayload"]["changes"],
-): string {
+function describeFindingChanges(changes: Schemas["FindingUpdatedPayload"]["changes"]): string {
   const entries = Object.entries(changes);
   if (entries.length === 0) {
     return "no field changes";
@@ -158,7 +145,7 @@ function describeFindingChanges(
     .join(", ");
 }
 
-function describeInvariantResult(payload: InterimSchemas["InvariantResultPayload"]): string {
+function describeInvariantResult(payload: Schemas["InvariantResultPayload"]): string {
   const parts: string[] = [payload.pack, payload.tier];
   if (payload.attempt !== null) {
     parts.push(attemptLabel(payload.attempt));
@@ -404,12 +391,6 @@ export function describeEvent(event: KnownStreamEvent): EventDescription {
         detail: `session ${event.payload.agent_session_id}`,
         tone: "info",
       };
-    case "generation.progress":
-      return {
-        title: "Generation progress",
-        detail: `${event.payload.cells_done} of ${plural(event.payload.cells_total, "cell")} done, ${event.payload.scenarios_created} created, ${event.payload.scenarios_invalid} invalid`,
-        tone: event.payload.scenarios_invalid > 0 ? "warning" : "info",
-      };
     case "explore.action":
       return {
         title: `Action ${event.payload.index}: ${event.payload.action}`,
@@ -445,36 +426,6 @@ export function describeEvent(event: KnownStreamEvent): EventDescription {
         detail: describeSimChecks(event.payload.checks),
         tone: verdictTone(event.payload.verdict.status),
       };
-    case "redteam.round_started":
-      return {
-        title: `Round ${event.payload.index} started`,
-        detail: event.payload.family,
-        tone: "info",
-      };
-    case "redteam.attack":
-      return {
-        title: `Attack ${event.payload.outcome}`,
-        detail: event.payload.family,
-        tone: attackOutcomeTone(event.payload.outcome),
-      };
-    case "redteam.round_finished":
-      return {
-        title: `Round ${event.payload.index} finished${event.payload.dry ? " (dry)" : ""}`,
-        detail: `${plural(event.payload.attacks, "attack")}, ${plural(event.payload.candidates, "candidate")}`,
-        tone: "neutral",
-      };
-    case "replay.progress":
-      return {
-        title: "Replay progress",
-        detail: `${event.payload.cases_created} created, ${event.payload.cases_rejected} rejected of ${plural(event.payload.records_total, "record")}`,
-        tone: "info",
-      };
-    case "run.stop_requested":
-      return {
-        title: "Stop requested",
-        detail: `requested by ${event.payload.requested_by}`,
-        tone: "warning",
-      };
     case "mutation.outcome":
       return {
         title: `Mutant ${event.payload.outcome} on ${event.payload.invariant_id}`,
@@ -492,12 +443,6 @@ export function describeEvent(event: KnownStreamEvent): EventDescription {
       };
     case "dashboard.invalidate":
       return { title: "Dashboard invalidated", detail: null, tone: "neutral" };
-    case "contract.progress":
-      return {
-        title: "Contract check progress",
-        detail: `${event.payload.items_done} of ${plural(event.payload.items_total, "item")} compared, ${event.payload.breaking} breaking`,
-        tone: event.payload.breaking > 0 ? "danger" : "info",
-      };
     case "browser_session.started":
       return {
         title: "Browser session started",

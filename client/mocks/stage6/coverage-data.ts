@@ -276,11 +276,7 @@ function roleIdsOf(record: BundleRecord, featureRoles: readonly string[]): reado
   return featureRoles.includes("all") ? everyRole : featureRoles;
 }
 
-function emptyDataset(
-  targetId: string,
-  bundleId: string,
-  bundleVersion: number,
-): CoverageDataset {
+function emptyDataset(targetId: string, bundleId: string, bundleVersion: number): CoverageDataset {
   return { targetId, bundleId, bundleVersion, rows: [], columns: [], cells: [] };
 }
 
@@ -332,7 +328,10 @@ function paddedDataset(record: BundleRecord, targetId: string): CoverageDataset 
     const title = firstSentence(feature.description);
     const featureRoles = roleIdsOf(record, feature.roles);
     for (const column of columns) {
-      if (featureRoles.includes(column.role) && feature.interface_ids.includes(column.interface_id)) {
+      if (
+        featureRoles.includes(column.role) &&
+        feature.interface_ids.includes(column.interface_id)
+      ) {
         dataset.cells.push(
           buildCell({
             targetId,
@@ -351,8 +350,7 @@ function paddedDataset(record: BundleRecord, targetId: string): CoverageDataset 
     const [area = "", featureId = "", title = ""] = line.split("|");
     rows.push({ feature_id: featureId, area, title });
     const picked = columns.filter(
-      (column, index) =>
-        stableUnit("coverage_column", featureId, index) < COLUMN_PICK_THRESHOLD,
+      (column, index) => stableUnit("coverage_column", featureId, index) < COLUMN_PICK_THRESHOLD,
     );
     const chosen = picked.length >= MIN_PADDED_CELLS ? picked : columns.slice(0, MIN_PADDED_CELLS);
     for (const column of chosen) {
@@ -371,7 +369,9 @@ function groupedByArea(rows: readonly CoverageRowRecord[]): CoverageRowRecord[] 
       order.set(row.area, order.size);
     }
   }
-  return [...rows].sort((left, right) => (order.get(left.area) ?? 0) - (order.get(right.area) ?? 0));
+  return [...rows].sort(
+    (left, right) => (order.get(left.area) ?? 0) - (order.get(right.area) ?? 0),
+  );
 }
 
 export function buildCoverageDataset(

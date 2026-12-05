@@ -1,0 +1,16 @@
+name: room_rate
+feature_ids: [rooms.read.rate]
+language: sql
+truth_source: primary_db
+params_schema:
+  type: object
+  properties:
+    room:
+      type: string
+      default: "20004"
+sentence_template: >-
+  Room {{ rows[0].room }} on floor {{ rows[0].floor }} costs {{ rows[0].rate }} a night.
+gold_points:
+  - key: rate
+    expression: rows[0].rate
+    template: "{{ value }} a night"

@@ -1,18 +1,12 @@
 import type { StepContent } from "../simulation/step-content";
 import type {
   AdapterKind,
-  AnyStepRequest,
-  AnyStepResponse,
-  CliStepRequest,
-  CliStepResponse,
+  StepRequest,
+  StepResponse,
   GraphqlStepRequest,
   GraphqlStepResponse,
-  PipelineStepRequest,
-  PipelineStepResponse,
   Tier0Failure,
   Tier0Result,
-  WebhookStepRequest,
-  WebhookStepResponse,
   WebsocketStepRequest,
   WebsocketStepResponse,
 } from "@/lib/api/types";
@@ -33,8 +27,8 @@ export function adapterTier0Failed(failures: Tier0Failure[]): Tier0Result {
 
 export function adapterStep(
   adapter: AdapterKind,
-  request: AnyStepRequest | null,
-  response: AnyStepResponse | null,
+  request: StepRequest | null,
+  response: StepResponse | null,
   options: AdapterStepOptions,
 ): StepContent {
   return {
@@ -57,14 +51,6 @@ export function adapterStep(
   };
 }
 
-export function webhookStep(
-  request: WebhookStepRequest | null,
-  response: WebhookStepResponse | null,
-  options: AdapterStepOptions,
-): StepContent {
-  return adapterStep("webhook", request, response, options);
-}
-
 export function websocketStep(
   request: WebsocketStepRequest | null,
   response: WebsocketStepResponse | null,
@@ -81,23 +67,7 @@ export function graphqlStep(
   return adapterStep("graphql", request, response, options);
 }
 
-export function cliStep(
-  request: CliStepRequest | null,
-  response: CliStepResponse | null,
-  options: AdapterStepOptions,
-): StepContent {
-  return adapterStep("cli", request, response, options);
-}
-
-export function pipelineStep(
-  request: PipelineStepRequest | null,
-  response: PipelineStepResponse | null,
-  options: AdapterStepOptions,
-): StepContent {
-  return adapterStep("http", request, response, options);
-}
-
-export function wirePayload<Payload extends AnyStepRequest | AnyStepResponse>(
+export function wirePayload<Payload extends StepRequest | StepResponse>(
   fields: Record<string, unknown>,
 ): Payload {
   return JSON.parse(JSON.stringify(fields));

@@ -2,6 +2,7 @@ import uuid
 from collections import defaultdict
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
+from datetime import UTC, datetime
 
 from sqlalchemy import exists, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -21,6 +22,13 @@ from tessa_api.schemas.enums import (
 )
 from tessa_api.services.findings.candidates import parsed_verdict
 from tessa_api.services.findings.lifecycle import OPEN_STATUSES, Changes, move_to
+from tessa_api.services.findings.verification import (
+    PassOutcome,
+    RunOrigin,
+    outcome_of_passing_run,
+    record_verification,
+    run_origin,
+)
 
 SKIP_FAMILY_KEY = "skip_family"
 SKIP_INTERFACE_KEY = "skip_interface"
@@ -33,6 +41,7 @@ FamilyKey = tuple[str, str]
 class Resolution:
     finding_id: uuid.UUID
     changes: Changes
+    outcome: PassOutcome = "resolve"
 
 
 @dataclass(frozen=True, slots=True)
@@ -171,17 +180,31 @@ def mark_resolved(row: FindingRow) -> Resolution:
     return Resolution(finding_id=row.id, changes=changes)
 
 
+def mark_verified(row: FindingRow, run_id: uuid.UUID, origin: RunOrigin) -> Resolution:
+    changes = record_verification(row, run_id, origin, datetime.now(UTC))
+    return Resolution(finding_id=row.id, changes=changes, outcome="verify")
+
+
 async def resolve_findings_after_run(session: AsyncSession, run_id: uuid.UUID) -> list[Resolution]:
     run = await session.get(RunRow, run_id)
     if run is None or run.target_id is None:
         return []
     work = await load_executed_work(session, run_id)
+    origin = run_origin(run.config_snapshot)
+    outcome = outcome_of_passing_run(origin.override)
     resolutions: list[Resolution] = []
     resolved: set[uuid.UUID] = set()
     for row in await verifying_findings(session, run, run.target_id):
-        if await verified_by_rerun(session, row, work):
+        if not await verified_by_rerun(session, row, work):
+            continue
+        if outcome == "verify":
+            resolutions.append(mark_verified(row, run.id, origin))
+        else:
             resolutions.append(mark_resolved(row))
             resolved.add(row.id)
+    if outcome == "verify":
+        await session.flush()
+        return resolutions
     for row in await skipped_harness_findings(session, run, run.target_id):
         if row.id in resolved:
             continue

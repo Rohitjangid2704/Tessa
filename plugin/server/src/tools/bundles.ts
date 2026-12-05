@@ -5,6 +5,7 @@ import { localError } from "../errors";
 import type { Schemas } from "../types";
 import { zipBundleFolder, type ZippedBundle } from "../zip";
 import { defineTool, type ToolContext } from "./define";
+import { linkRepair, repairedFromInput } from "./repairs";
 
 const PROBLEM_LIST_LIMIT = 100;
 const DIFF_LIST_LIMIT = 50;
@@ -104,13 +105,14 @@ export const uploadBundle = defineTool({
   name: "upload_bundle",
   title: "Upload bundle",
   description:
-    "Write. Zips the tessa/ folder in memory and stores it as a new bundle version of the target. Intake validates it again; authored scenarios are dry-run in a generate run whose id is returned as dry_run_run_id. Only upload after validate_bundle came back valid.",
+    "Write. Zips the tessa/ folder in memory and stores it as a new bundle version of the target. Intake validates it again; authored scenarios are dry-run in a generate run whose id is returned as dry_run_run_id. Only upload after validate_bundle came back valid. Pass repaired_from, taken from list_repair_candidates, only when the upload carries the repaired version of a scenario whose step failed on a missing element: Tessa then marks that new version as a repair of that failure, and the version still goes through validation, two dry runs and a person's review. A repair is refused when the failure was not a missing element.",
   access: "write",
   idempotent: false,
   input: {
     path: pathInput,
     note: z.string().max(500).optional().describe("Short note stored with the version"),
     target_id: z.string().uuid().optional().describe("Defaults to the target selected with get_target"),
+    repaired_from: repairedFromInput.optional(),
   },
   async handler(context, args) {
     const zipped = await zipBundleFolder(args.path);
@@ -123,7 +125,14 @@ export const uploadBundle = defineTool({
       }),
     );
     const bundle = result.bundle;
+    const repair =
+      args.repaired_from === undefined
+        ? undefined
+        : result.created
+          ? await linkRepair(context, args.repaired_from)
+          : { linked: false, reason: "The bundle is identical to a stored version, so no new scenario version exists" };
     return {
+      ...(repair === undefined ? {} : { repair }),
       bundle: {
         id: bundle.id,
         target_id: bundle.target_id,

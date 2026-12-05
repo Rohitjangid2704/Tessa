@@ -2,6 +2,7 @@ import { queryOptions, useQuery } from "@tanstack/react-query";
 import { api } from "@/lib/api/client";
 import { isApiError } from "@/lib/api/errors";
 import { cursorInfiniteOptions } from "@/lib/api/pagination";
+import { INLINE_ERROR_META } from "@/lib/api/query-client";
 import { qk } from "@/lib/api/query-keys";
 import { unwrap } from "@/lib/api/unwrap";
 import type { AppKind, TargetTier } from "./types";
@@ -55,6 +56,20 @@ export function targetQuery(targetId: string) {
           signal,
         }),
       ),
+  });
+}
+
+export function targetSetupQuery(targetId: string) {
+  return queryOptions({
+    queryKey: qk.targets.setup(targetId),
+    queryFn: ({ signal }) =>
+      unwrap(
+        api.GET("/api/v1/targets/{target_id}/setup", {
+          params: { path: { target_id: targetId } },
+          signal,
+        }),
+      ),
+    meta: INLINE_ERROR_META,
   });
 }
 

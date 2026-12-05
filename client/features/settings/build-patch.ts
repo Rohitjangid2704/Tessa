@@ -33,15 +33,6 @@ function changeOf(settings: SettingsRead, spec: LeafSpec, input: SectionInput): 
   }
   const typed = (input.values[spec.id] ?? "").trim();
   const stored = storedLeaf(settings, spec);
-  if (spec.kind === "optional-url") {
-    if (typed === "") {
-      return stored === null ? null : { kind: "reset", spec };
-    }
-    if (validateLeaf(spec.kind, typed) !== null) {
-      return { kind: "invalid", spec };
-    }
-    return typed === stored ? null : { kind: "set", spec, value: typed };
-  }
   if (typed === storedText(settings, spec)) {
     return null;
   }

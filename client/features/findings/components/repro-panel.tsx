@@ -120,9 +120,16 @@ function TranscriptList({ repro }: { repro: FindingRepro }) {
     return <EmptyNote>No transcript was recorded for this attempt.</EmptyNote>;
   }
   return (
-    <ol data-slot="repro-transcript" aria-label="Transcript of the failing attempt" className="flex flex-col gap-2">
+    <ol
+      data-slot="repro-transcript"
+      aria-label="Transcript of the failing attempt"
+      className="flex flex-col gap-2"
+    >
       {repro.transcript.map((row) => (
-        <li key={row.step_id} className="flex flex-col gap-1 rounded-lg border bg-card px-3 py-2 text-sm">
+        <li
+          key={row.step_id}
+          className="flex flex-col gap-1 rounded-lg border bg-card px-3 py-2 text-sm"
+        >
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="font-medium wrap-anywhere">
               Step {row.index + 1}: {row.label}
@@ -180,7 +187,8 @@ function reproFacts(repro: FindingRepro): Fact[] {
     },
     {
       label: "Browser session",
-      value: repro.browser_session_id === null ? "None, this was an API run" : repro.browser_session_id,
+      value:
+        repro.browser_session_id === null ? "None, this was an API run" : repro.browser_session_id,
       mono: repro.browser_session_id !== null,
     },
   ];
@@ -204,7 +212,9 @@ export function ReproPanel({ findingId }: ReproPanelProps) {
   if (repro === undefined) {
     return (
       <ErrorState
-        title={isFindingNotFound(query.error) ? "No repro for this finding" : "Could not load the repro"}
+        title={
+          isFindingNotFound(query.error) ? "No repro for this finding" : "Could not load the repro"
+        }
         description={
           isFindingNotFound(query.error)
             ? "The repro of this finding is not available."

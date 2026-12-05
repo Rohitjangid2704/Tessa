@@ -1,0 +1,13 @@
+name: stuck_bookings
+feature_ids: [maintenance.write.create_issue]
+language: sql
+truth_source: primary_db
+params_schema:
+  type: object
+  properties: {}
+sentence_template: >-
+  {{ rows | length }} bookings have stayed pending for more than 7 days.
+gold_points:
+  - key: stuck_count
+    expression: rows | length
+    template: "{{ value }} bookings"

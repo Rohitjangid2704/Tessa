@@ -64,12 +64,20 @@ function patchedSummary(card: FindingSummary, changes: FindingChanges): FindingS
   const severity = severitySchema.safeParse(changes.severity?.to);
   const ticketUrl = nullableTextSchema.safeParse(changes.ticket_url?.to);
   const knownGapReason = nullableTextSchema.safeParse(changes.known_gap_reason?.to);
+  const waiverExpiresAt = nullableTextSchema.safeParse(changes.waiver_expires_at?.to);
+  const verifiedCommit = nullableTextSchema.safeParse(changes.verified_commit?.to);
+  const verifiedAt = nullableTextSchema.safeParse(changes.verified_at?.to);
+  const verifiedUrl = nullableTextSchema.safeParse(changes.verified_url?.to);
   return {
     ...card,
     status: status.success ? status.data : card.status,
     severity: severity.success ? severity.data : card.severity,
     ticket_url: ticketUrl.success ? ticketUrl.data : card.ticket_url,
     known_gap_reason: knownGapReason.success ? knownGapReason.data : card.known_gap_reason,
+    waiver_expires_at: waiverExpiresAt.success ? waiverExpiresAt.data : card.waiver_expires_at,
+    verified_commit: verifiedCommit.success ? verifiedCommit.data : card.verified_commit,
+    verified_at: verifiedAt.success ? verifiedAt.data : card.verified_at,
+    verified_url: verifiedUrl.success ? verifiedUrl.data : card.verified_url,
   };
 }
 

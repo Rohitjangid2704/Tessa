@@ -101,7 +101,7 @@ async def read_finding(finding_id: UUID, user: ViewerUser, session: SessionDep) 
 async def update_finding(
     finding_id: UUID, body: FindingUpdate, user: MemberUser, session: SessionDep, hub: HubDep
 ) -> Finding:
-    updated = await lifecycle.update_finding(session, finding_id, body)
+    updated = await lifecycle.update_finding(session, finding_id, body, user.id)
     publish_updated(hub, finding_id, updated.changes)
     if DASHBOARD_FINDING_FIELDS & updated.changes.keys():
         publish_dashboard_invalidate(hub)

@@ -9,6 +9,7 @@ from tessa_api.schemas.temporal import (
 from tessa_api.services.dashboard_events import dashboard_invalidate_event
 from tessa_api.services.flakiness_policy import RunMissingError, apply_flakiness_policy
 from tessa_api.services.settings_service import effective_settings
+from tessa_api.services.shadow import record_attempt_outcomes
 from tessa_worker.activities.tier0 import permanent
 from tessa_worker.event_client import EventClient
 from tessa_worker.settings import WorkerSettings
@@ -34,6 +35,7 @@ class FlakinessActivities:
                 )
             except RunMissingError as error:
                 raise permanent(str(error)) from None
+            await record_attempt_outcomes(session, request.run_id)
             await session.commit()
         await self.events.deliver_all([*outcome.events, dashboard_invalidate_event()])
         return ApplyFlakinessPolicyResult(

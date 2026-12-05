@@ -5,7 +5,7 @@ from pydantic import BaseModel, ConfigDict, Field, JsonValue, RootModel
 
 from tessa_api.schemas.artifacts import ArtifactRef
 from tessa_api.schemas.common import Timestamp, Verdict
-from tessa_api.schemas.enums import AdapterKind, Tier0Check
+from tessa_api.schemas.enums import AdapterKind, StepFailureCode, Tier0Check
 from tessa_api.schemas.grading import EvidenceBlock, JudgeResult
 from tessa_api.schemas.oracles import DbCheck, GoldPoint
 from tessa_api.schemas.probes import ProbeResult
@@ -13,6 +13,10 @@ from tessa_api.schemas.probes import ProbeResult
 BrowserRequestAction = Literal["navigate", "click", "type", "press", "wait", "read", "assert"]
 SseClosedBy = Literal["server", "limit", "timeout"]
 ElementState = Literal["visible", "hidden", "missing"]
+
+
+def is_none(value: object) -> bool:
+    return value is None
 
 
 class StepPayload(BaseModel):
@@ -121,6 +125,18 @@ class BrowserStepResponse(StepPayload):
     console: list[ConsoleMessage] = Field(description="console messages emitted during the step")
     dom_state: DomStateObservation | None = Field(
         description="observations of what the step expected from the page; null when none"
+    )
+    failure_code: StepFailureCode | None = Field(
+        default=None,
+        exclude_if=is_none,
+        description="why the step did not complete; absent when it completed or when the step "
+        "was recorded before this field existed",
+    )
+    failed_target: str | None = Field(
+        default=None,
+        exclude_if=is_none,
+        description="the element the failing step looked for, as BrowserTarget.key() with "
+        "secrets redacted; absent unless the step failed on an element",
     )
 
 

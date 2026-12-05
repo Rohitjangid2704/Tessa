@@ -2,6 +2,10 @@ import { unstable_doesMiddlewareMatch } from "next/experimental/testing/server";
 import { describe, expect, it, vi } from "vitest";
 import { decideGate } from "./gate";
 
+vi.hoisted(() => {
+  process.env.NEXT_PUBLIC_API_URL = "http://localhost:8000";
+});
+
 vi.mock("@/auth", () => ({ auth: vi.fn() }));
 
 const base = { search: "", callbackUrl: null };

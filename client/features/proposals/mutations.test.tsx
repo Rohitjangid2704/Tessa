@@ -53,6 +53,19 @@ function Harness({ firstId, secondId }: { firstId: string; secondId: string }) {
   );
 }
 
+function holdItemUpdates(): () => void {
+  let release: () => void = () => {};
+  const gate = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  server.use(
+    http.patch("*/api/v1/proposal-items/:item_id", async () => {
+      await gate;
+    }),
+  );
+  return release;
+}
+
 beforeEach(async () => {
   toast.error.mockClear();
   await signInAs(MEMBER_USER);
@@ -62,6 +75,7 @@ describe("useUpdateProposalItem", () => {
   it("shows the tick at once and keeps it once the server agrees", async () => {
     const user = userEvent.setup();
     const ids = proposedIds();
+    const release = holdItemUpdates();
     renderWithProviders(<Harness firstId={ids[0] ?? ""} secondId={ids[1] ?? ""} />);
     await screen.findByTestId("first-status");
     expect(screen.getByTestId("first-status")).toHaveTextContent("proposed");
@@ -69,10 +83,12 @@ describe("useUpdateProposalItem", () => {
 
     await user.click(screen.getByRole("button", { name: "tick first" }));
     await waitFor(() => expect(screen.getByTestId("first-pending")).toHaveTextContent("yes"));
-    await waitFor(() =>
-      expect(screen.getByTestId("selected-count")).toHaveTextContent(String(before + 1)),
-    );
+    expect(screen.getByTestId("first-status")).toHaveTextContent("selected");
+    expect(screen.getByTestId("selected-count")).toHaveTextContent(String(before + 1));
+
+    release();
     await waitFor(() => expect(screen.getByTestId("first-pending")).toHaveTextContent("no"));
+    expect(screen.getByTestId("first-status")).toHaveTextContent("selected");
     expect(screen.getByTestId("selected-count")).toHaveTextContent(String(before + 1));
     expect(toast.error).not.toHaveBeenCalled();
   });

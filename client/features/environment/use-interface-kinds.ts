@@ -10,5 +10,7 @@ export function useInterfaceKinds(targetId: string): ReadonlyMap<string, Adapter
     ...catalogQuery({ targetId, bundleId: null, filters: {} }),
     meta: INLINE_ERROR_META,
   });
-  return catalog.data === undefined ? NO_INTERFACE_KINDS : interfaceKindMap(catalog.data.interfaces);
+  return catalog.data === undefined
+    ? NO_INTERFACE_KINDS
+    : interfaceKindMap(catalog.data.interfaces);
 }

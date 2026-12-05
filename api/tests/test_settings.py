@@ -60,7 +60,7 @@ def test_every_example_key_is_a_settings_field() -> None:
     keys = [line.partition("=")[0] for line in example_text().splitlines() if line]
     fields = {f"TESSA_{name}".upper() for name in Settings.model_fields}
     assert set(keys) == fields
-    assert len(keys) == 82
+    assert len(keys) == 84
 
 
 def test_unknown_dotenv_key_is_rejected(tmp_path: Path) -> None:
@@ -229,9 +229,7 @@ def test_stage_two_values_load_from_the_example() -> None:
 def test_production_url_patterns_are_a_comma_separated_list_of_regexes(tmp_path: Path) -> None:
     path = write_env(
         tmp_path,
-        replace={
-            "TESSA_PRODUCTION_URL_PATTERNS": r"^https://app\.example\.com, ^https://api\."
-        },
+        replace={"TESSA_PRODUCTION_URL_PATTERNS": r"^https://app\.example\.com, ^https://api\."},
     )
     assert Settings(_env_file=path).production_url_patterns == [
         r"^https://app\.example\.com",

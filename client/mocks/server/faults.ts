@@ -20,15 +20,7 @@ const MAX_LATENCY_MS = 30_000;
 
 export const HEALTH_SLOW_DEFAULT_MS = 3000;
 
-export const SERVICE_TEST_NAMES = [
-  "laya",
-  "openai",
-  "anthropic",
-  "jev",
-  "temporal",
-  "slack",
-  "smtp",
-] as const;
+export const SERVICE_TEST_NAMES = ["laya", "openai", "anthropic", "temporal", "slack"] as const;
 
 export type ServiceTestName = (typeof SERVICE_TEST_NAMES)[number];
 
@@ -60,9 +52,7 @@ export const faultPatchSchema = z.strictObject({
   oracle_error: z.boolean().nullable().optional(),
   seed_mismatch: z.boolean().nullable().optional(),
   production_target: z.boolean().nullable().optional(),
-  skeptic_not_independent: z.boolean().nullable().optional(),
   production_blocked: z.boolean().nullable().optional(),
-  run_not_stoppable: z.boolean().nullable().optional(),
   latency_ms: z.number().int().min(0).max(MAX_LATENCY_MS).nullable().optional(),
 });
 
@@ -87,9 +77,7 @@ export interface FaultSnapshot {
   oracle_error: boolean;
   seed_mismatch: boolean;
   production_target: boolean;
-  skeptic_not_independent: boolean;
   production_blocked: boolean;
-  run_not_stoppable: boolean;
   latency_ms: number;
 }
 
@@ -150,9 +138,7 @@ function emptyFaults(): FaultSnapshot {
     oracle_error: false,
     seed_mismatch: false,
     production_target: false,
-    skeptic_not_independent: false,
     production_blocked: false,
-    run_not_stoppable: false,
     latency_ms: 0,
   };
 }
@@ -214,14 +200,8 @@ export class FaultRegistry {
     if (patch.production_target !== undefined) {
       this.state.production_target = patch.production_target === true;
     }
-    if (patch.skeptic_not_independent !== undefined) {
-      this.state.skeptic_not_independent = patch.skeptic_not_independent === true;
-    }
     if (patch.production_blocked !== undefined) {
       this.state.production_blocked = patch.production_blocked === true;
-    }
-    if (patch.run_not_stoppable !== undefined) {
-      this.state.run_not_stoppable = patch.run_not_stoppable === true;
     }
     if (patch.latency_ms !== undefined) {
       this.state.latency_ms = patch.latency_ms ?? 0;
@@ -284,16 +264,8 @@ export class FaultRegistry {
     return this.state.production_target;
   }
 
-  get skepticNotIndependent(): boolean {
-    return this.state.skeptic_not_independent;
-  }
-
   get productionBlocked(): boolean {
     return this.state.production_blocked;
-  }
-
-  get runNotStoppable(): boolean {
-    return this.state.run_not_stoppable;
   }
 
   get latencyMs(): number {

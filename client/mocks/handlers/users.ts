@@ -91,7 +91,7 @@ async function createUser(context: ApiContext): Promise<Response> {
         password: typeof password === "string" ? password : "",
         isActive: true,
       };
-      const profile = { createdAt: new Date().toISOString(), lastLoginAt: null, teamIds: [] };
+      const profile = { createdAt: new Date().toISOString(), lastLoginAt: null };
       usersStore.add(context.state, created, profile);
       return { status: 201, body: toUser({ user: created, profile }) };
     },

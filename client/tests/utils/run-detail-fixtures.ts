@@ -31,7 +31,6 @@ export function makeRun(overrides: Partial<Run> = {}): Run {
     kind: "suite",
     target_id: null,
     plan_id: null,
-    run_group_id: null,
     status: "running",
     counters: { ...EMPTY_COUNTERS, scenarios_total: 4 },
     budget: { max_usd: 5, spent_usd: 0, max_minutes: 30, elapsed_ms: 0 },

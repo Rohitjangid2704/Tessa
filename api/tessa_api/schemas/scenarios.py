@@ -41,6 +41,16 @@ class ScenarioSummary(BaseModel):
     status: ScenarioStatus
     version: int = Field(ge=1, description="current version of the scenario, from 1")
     synthetic: bool = Field(description="true for scenarios Tessa generates itself")
+    broken_requirement: bool = Field(
+        description="true when a reviewer accepted the scenario although it fails because the "
+        "app breaks a criterion the scenario proves"
+    )
+    in_shadow: bool = Field(
+        description="true while the scenario runs and reports but does not count for the gate"
+    )
+    shadow_passes: int = Field(
+        ge=0, description="passes in a row in shadow; a scenario leaves shadow at the policy count"
+    )
     validation: ScenarioValidation
     provenance: dict[str, Any] | None
     created_at: Timestamp
@@ -82,6 +92,13 @@ class ScenarioValidateRequest(BaseModel):
 class ScenarioReviewCreate(BaseModel):
     decision: ReviewDecision
     note: str | None = Field(default=None, max_length=SCENARIO_NOTE_MAX_LENGTH)
+    broken_requirement: bool = Field(
+        default=False,
+        description="accept a scenario that fails its dry runs because the app breaks a criterion "
+        "it proves; needs decision accept, a note that says why, a scenario that cites a "
+        "criterion and a failed dry run. The scenario then counts as a failing test and opens "
+        "a finding",
+    )
 
 
 class ScenarioGenerator(BaseModel):

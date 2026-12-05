@@ -53,7 +53,6 @@ async function previewPlan(context: ApiContext): Promise<Response> {
   const parsed = parsePlanCreate(parseJsonObject(await context.request.text()));
   return jsonResponse(
     toPreview(evaluatePlan(context.state, parsed), {
-      depth: parsed.selection.depth,
       includeApiFuzz: parsed.includeApiFuzz === true,
     }),
   );

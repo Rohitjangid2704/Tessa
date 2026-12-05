@@ -78,20 +78,20 @@ describe("HealthStrip", () => {
           checked_at: CHECKED_AT,
           interfaces: [
             buildHealthReportInterface({
-              interface_id: "ops_webhook",
-              kind: "webhook",
+              interface_id: "ops_stream",
+              kind: "sse",
               status: "skipped",
               latency_ms: null,
-              message: "No value set for APP_OPS_HOOK_URL",
+              message: "No value set for APP_OPS_STREAM_URL",
             }),
           ],
         })}
       />,
     );
 
-    const item = row("ops_webhook");
+    const item = row("ops_stream");
     expect(within(item).getByText("Skipped")).toBeInTheDocument();
-    expect(within(item).getByText("No value set for APP_OPS_HOOK_URL")).not.toHaveClass(
+    expect(within(item).getByText("No value set for APP_OPS_STREAM_URL")).not.toHaveClass(
       "text-destructive",
     );
   });

@@ -55,7 +55,9 @@ function historyColumns(names: ReadonlyMap<string, string>) {
       cell: (info) => (
         <span className="flex flex-col text-sm">
           <span>{describeOutcomeCounts(info.row.original.outcomes)}</span>
-          <span className="text-xs text-muted-foreground">{formatPower(info.row.original.power)}</span>
+          <span className="text-xs text-muted-foreground">
+            {formatPower(info.row.original.power)}
+          </span>
         </span>
       ),
     }),

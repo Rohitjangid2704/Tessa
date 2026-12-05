@@ -79,6 +79,11 @@ from tessa_worker.activities.findings_models import (
     ResolveFindingsResult,
 )
 from tessa_worker.activities.grading import GradingActivities
+from tessa_worker.activities.invariant_oracle_models import (
+    EVALUATE_RUN_ORACLE_INVARIANTS_ACTIVITY,
+    EvaluateRunOracleInvariantsInput,
+    EvaluateRunOracleInvariantsResult,
+)
 from tessa_worker.activities.model_call import DatabaseModelCallRecorder
 from tessa_worker.activities.names import (
     ASSERT_SEED,
@@ -345,6 +350,7 @@ class ScriptedLoop:
     frozen: list[UUID] = field(default_factory=list)
     invariant_scenarios_for: list[UUID] = field(default_factory=list)
     evaluated: list[EvaluateInvariantsInput] = field(default_factory=list)
+    oracle_checked: list[UUID] = field(default_factory=list)
     triaged: list[UUID] = field(default_factory=list)
     resolved: list[UUID] = field(default_factory=list)
     flakiness: list[UUID] = field(default_factory=list)
@@ -370,6 +376,13 @@ class ScriptedLoop:
     async def evaluate_invariants(self, request: EvaluateInvariantsInput) -> InvariantResultBatch:
         self.evaluated.append(request)
         return self.invariant_batch
+
+    @activity.defn(name=EVALUATE_RUN_ORACLE_INVARIANTS_ACTIVITY)
+    async def evaluate_run_oracle_invariants(
+        self, request: EvaluateRunOracleInvariantsInput
+    ) -> EvaluateRunOracleInvariantsResult:
+        self.oracle_checked.append(request.run_id)
+        return EvaluateRunOracleInvariantsResult(evaluated=0, violated=0, unavailable=0)
 
     @activity.defn(name=FINGERPRINT_FINDINGS_ACTIVITY)
     async def fingerprint_findings(
@@ -414,6 +427,7 @@ class ScriptedLoop:
             self.freeze_run_config,
             self.ensure_invariant_scenarios,
             self.evaluate_invariants,
+            self.evaluate_run_oracle_invariants,
             self.fingerprint_findings,
             self.resolve_findings,
             self.apply_flakiness_policy,

@@ -48,6 +48,12 @@ The `source` of the proposal is its own section. It is not the `source` of `mani
 | `bug_history` | commit messages with fix, bug, hotfix or revert on the same paths | "5 fix commits on app/search in 90 days" |
 | `external_dependency` | calls to another service, queue, webhook or third party | "app/sync.py posts to the PMS API" |
 | `user_visible` | flows a customer sees directly | "checkout page" |
+| `recent_failure` | the section `What Tessa already knows` of the prompt | "scenarios of the feature failed in 3 of the last 10 runs" |
+| `flaky` | the same section | "list rooms is flaky in 2 consecutive runs and quarantined" |
+| `surviving_mutant` | the same section | "mutant refund-twice survived; no check caught it" |
+| `no_scenario` | the same section | "3 cells of the feature have no scenario" |
+
+The last four codes come from Tessa's own records, not from the repository. Copy the feature ids exactly as the section lists them and put what the section says in the `note`; do not look for them in the code and do not invent them.
 
 ## How to rank
 
@@ -64,6 +70,10 @@ The `source` of the proposal is its own section. It is not the `source` of `mani
 - an item with status `selected` or `declined` keeps its key so the team's choice and note carry over; Tessa carries ticks, notes and authored scenarios over to items that keep their key;
 - an item whose area was fixed in code, or that no longer exists, may be dropped; say which in the report;
 - a genuinely new item gets a new key that does not collide with an old one.
+
+## Surviving mutants
+
+A mutant is a deliberate fault in the app. When a scored mutation run ends and no check caught the mutant, Tessa adds an item with the key `mutant.<name>` and the reason `surviving_mutant` to the current proposal, or starts one when the target has none. It names the catalog features whose checks should have caught it. Tessa never changes an item that people ticked, declined or authored, and it marks an item `covered` when the mutant is caught later. The tool `refresh_mutant_items` does the same on request; it is a write tool and needs the user's approval, so call it only to catch up. The prompt lists each surviving mutant with its key: use that key so the team keeps one item for it.
 
 ## Example
 

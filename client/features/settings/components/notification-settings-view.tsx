@@ -14,7 +14,6 @@ import { useHydrated } from "@/lib/use-hydrated";
 import {
   NOTIFICATION_SECRET_DEFINITIONS,
   NOTIFICATION_SERVICE_DEFINITIONS,
-  SMTP_WORKER_ENV_KEYS,
 } from "../notification-definitions";
 import { settingsQuery } from "../queries";
 import { DirtySectionsProvider, UnsavedChangesGuard } from "../unsaved-changes";
@@ -50,16 +49,7 @@ function ChannelSecretsCard({ settings, readOnly }: CardProps) {
           Channel secrets
         </CardTitle>
         <CardDescription>
-          The Slack webhook and the SMTP password are write-only: Tessa stores them encrypted
-          and never shows them again. The SMTP host, port, user and sender are not settings here;
-          they come from the worker environment (
-          {SMTP_WORKER_ENV_KEYS.map((key, index) => (
-            <span key={key}>
-              {index > 0 ? ", " : ""}
-              <code className="font-mono text-xs">{key}</code>
-            </span>
-          ))}
-          ).
+          The Slack webhook is write-only: Tessa stores it encrypted and never shows it again.
         </CardDescription>
       </CardHeader>
       <CardContent>
@@ -139,7 +129,7 @@ export function NotificationSettingsView() {
             className="rounded-xl border border-dashed p-4 text-sm text-muted-foreground"
           >
             You have read-only access. Admins can change notification settings, replace the Slack
-            webhook and the SMTP password, and run the channel tests.
+            webhook and run the channel test.
           </p>
         ) : null}
         <NotificationsForm settings={settings.data} readOnly={readOnly} />

@@ -6,6 +6,8 @@ from pydantic import JsonValue
 from tessa_api.schemas.enums import VerdictStatus
 from tessa_api.schemas.oracles import DbCheck
 from tessa_api.schemas.scenario import DbExpect
+from tessa_api.schemas.within import column_tolerance
+from tessa_worker.checks.within import within_holds
 
 CONTEXT_ROWS = 5
 Row = Mapping[str, JsonValue]
@@ -89,21 +91,35 @@ def row_count_checks(
     return checks
 
 
+def first_row_check(
+    column: str, wanted: JsonValue, first: Row | None, oracle_result_id: UUID | None
+) -> DbCheck:
+    present = first is not None and column in first
+    actual = first[column] if first is not None and column in first else None
+    tolerance = column_tolerance(wanted)
+    if tolerance is None:
+        expected = wanted
+        holds = present and values_equal(wanted, actual)
+    else:
+        result = within_holds(actual, tolerance.of, tolerance)
+        expected = result.expectation
+        holds = present and result.holds
+    return DbCheck(
+        name=f"first_row.{column}",
+        expected=expected,
+        actual=actual,
+        status=verdict_of(holds),
+        oracle_result_id=oracle_result_id,
+    )
+
+
 def first_row_checks(
     expect: DbExpect, rows: Sequence[Row], oracle_result_id: UUID | None
 ) -> list[DbCheck]:
     first = rows[0] if rows else None
     return [
-        DbCheck(
-            name=f"first_row.{column}",
-            expected=value,
-            actual=first.get(column) if first is not None else None,
-            status=verdict_of(
-                first is not None and column in first and values_equal(value, first[column])
-            ),
-            oracle_result_id=oracle_result_id,
-        )
-        for column, value in expect.first_row.items()
+        first_row_check(column, wanted, first, oracle_result_id)
+        for column, wanted in expect.first_row.items()
     ]
 
 

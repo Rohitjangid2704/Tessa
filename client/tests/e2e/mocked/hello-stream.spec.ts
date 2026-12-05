@@ -105,7 +105,7 @@ test.describe("/dev/hello", () => {
     await setMockFaults(request, { ws_close_4413: true });
 
     await expect(phase(page)).toHaveAttribute("data-phase", "reconnecting", { timeout: 10_000 });
-    await expect(page.getByRole("status").first()).toHaveAttribute("data-state", "reconnecting");
+    await expect(phase(page).getByRole("status")).toHaveAttribute("data-state", "reconnecting");
     await expect(phase(page)).toHaveAttribute("data-phase", "finished", {
       timeout: FINISH_TIMEOUT_MS,
     });

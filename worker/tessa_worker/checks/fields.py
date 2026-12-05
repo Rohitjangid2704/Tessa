@@ -7,6 +7,7 @@ from tessa_api.schemas.enums import Tier0Check
 from tessa_api.schemas.scenario import FieldCheck, FieldType
 from tessa_api.schemas.steps import Tier0Failure
 from tessa_worker.checks.common import failure, json_equal
+from tessa_worker.checks.within import within_holds
 
 PATH_TOKEN = re.compile(r"\[(\d+)\]|([A-Za-z0-9_-]+)")
 
@@ -99,6 +100,7 @@ def field_failures(body: JsonValue, spec: FieldCheck) -> list[Tier0Failure]:
         failures.extend(matches_failures(path, value, spec.matches))
     failures.extend(length_failures(path, value, spec))
     failures.extend(range_failures(path, value, spec))
+    failures.extend(within_failures(path, value, spec))
     return failures
 
 
@@ -170,6 +172,22 @@ def length_failures(path: str, value: JsonValue, spec: FieldCheck) -> list[Tier0
             )
         )
     return failures
+
+
+def within_failures(path: str, value: JsonValue, spec: FieldCheck) -> list[Tier0Failure]:
+    if spec.within is None:
+        return []
+    result = within_holds(value, spec.within.of, spec.within)
+    if result.holds:
+        return []
+    return [
+        failure(
+            Tier0Check.fields,
+            f"{path} is outside the tolerance: {result.message}",
+            result.expectation,
+            value,
+        )
+    ]
 
 
 def range_failures(path: str, value: JsonValue, spec: FieldCheck) -> list[Tier0Failure]:

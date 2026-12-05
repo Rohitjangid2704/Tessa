@@ -181,8 +181,8 @@ export function ValidationPanel(props: ValidationPanelProps) {
           <Info aria-hidden="true" />
           <AlertTitle>Server validation is not available</AlertTitle>
           <AlertDescription>
-            {describeApiError(server.error)} The schema checks in the editor still work, and
-            saving still validates on the server.
+            {describeApiError(server.error)} The schema checks in the editor still work, and saving
+            still validates on the server.
           </AlertDescription>
         </Alert>
       ) : null}

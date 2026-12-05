@@ -49,7 +49,9 @@ function findRange(contents: unknown, segments: readonly string[]): [number, num
   for (const [index, segment] of segments.entries()) {
     const isLast = index === segments.length - 1;
     if (isMap(node)) {
-      const pair = node.items.find((item) => isScalar(item.key) && String(item.key.value) === segment);
+      const pair = node.items.find(
+        (item) => isScalar(item.key) && String(item.key.value) === segment,
+      );
       if (pair === undefined) {
         break;
       }

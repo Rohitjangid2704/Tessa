@@ -1,10 +1,10 @@
 import type createClient from "openapi-fetch";
 import type { components } from "@/lib/api/schema";
-import type { MergedApiPaths } from "@/lib/api/types";
+import type { ApiPaths } from "@/lib/api/types";
 import { unwrap } from "@/lib/api/unwrap";
 
 export type BundleUploadResult = components["schemas"]["BundleUploadResult"];
-export type IntakeClient = ReturnType<typeof createClient<MergedApiPaths>>;
+export type IntakeClient = ReturnType<typeof createClient<ApiPaths>>;
 
 export const ZIP_MEDIA_TYPE = "application/zip";
 export const NOTE_MAX_LENGTH = 500;

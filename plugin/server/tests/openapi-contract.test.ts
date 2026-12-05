@@ -12,7 +12,7 @@ import { Redactor } from "../src/redact";
 import { TOOLS } from "../src/tools";
 import { EXPLANATION_TEXT_MAX_CHARS } from "../src/tools/findings";
 import { BASE_URL, IDS, TARGET_TOKEN, TOKEN, proposalDoc, uuidFor } from "./fixtures";
-import { createFakeClock, createHarness, mswServer } from "./harness";
+import { LIVE_OPEN_ARGS, createFakeClock, createHarness, mswServer } from "./harness";
 
 type Json = Record<string, any>;
 
@@ -374,6 +374,7 @@ const SCENARIOS: Array<[string, string, Json]> = [
   ["upload_bundle with a note and a target", "upload_bundle", { path: "BUNDLE", note: "n".repeat(500), target_id: IDS.target }],
   ["get_bundle", "get_bundle", { bundle_id: IDS.bundle }],
   ["get_bundle against another", "get_bundle", { bundle_id: IDS.bundle, against: uuidFor("3000000a", 1) }],
+  ["bundle_watch", "bundle_watch", { target_id: IDS.target }],
   ["get_environment", "get_environment", { target_id: IDS.target }],
   [
     "set_environment",
@@ -390,6 +391,34 @@ const SCENARIOS: Array<[string, string, Json]> = [
   ["start_run of a saved plan", "start_run", { plan_id: IDS.plan, reset_seed: true, max_concurrency: 64 }],
   ["start_run of a subset", "start_run", { target_id: IDS.target, scenario_ids: ids("6000000a", 50) }],
   ["start_run of one scenario with a seed reset", "start_run", { target_id: IDS.target, scenario_ids: [IDS.scenario], reset_seed: true }],
+  [
+    "start_run of a preview",
+    "start_run",
+    {
+      target_id: IDS.target,
+      scenario_ids: [IDS.scenario],
+      reset_seed: true,
+      base_url_override: "https://pr-42.preview.example.test",
+      marker: { path: "/__qa/build", expected_text: "0123456" },
+      commit_sha: "0123456789abcdef0123456789abcdef01234567",
+      environment_overlay: { DATABASE_URL: "postgres://preview-db.example.test/app" },
+    },
+  ],
+  [
+    "start_run of a preview at every bound",
+    "start_run",
+    {
+      target_id: IDS.target,
+      scenario_ids: [IDS.scenario],
+      base_url_override: `http://${Array.from({ length: 7 }, () => "h".repeat(60)).join(".")}.test:8080`,
+      marker: { path: `/${"p".repeat(199)}`, expected_text: "t".repeat(200) },
+      commit_sha: "0123456",
+      environment_overlay: Object.fromEntries(
+        Array.from({ length: 50 }, (_, index) => [index === 0 ? "N".repeat(200) : `VAR_${index}`, "v".repeat(index === 0 ? 65_536 : 8)]),
+      ),
+    },
+  ],
+  ["start_run of a preview with only a commit", "start_run", { target_id: IDS.target, scenario_ids: [IDS.scenario], commit_sha: "abcdef1" }],
   [
     "start_run of an inline plan",
     "start_run",
@@ -439,6 +468,7 @@ const SCENARIOS: Array<[string, string, Json]> = [
   ["update_proposal_item decline with a note", "update_proposal_item", { item_id: uuidFor("1000000a", 1), status: "declined", note: "d".repeat(300) }],
   ["plan_from_proposal of the selection", "plan_from_proposal", { target_id: IDS.target }],
   ["plan_from_proposal of named items", "plan_from_proposal", { target_id: IDS.target, name: "p".repeat(120), item_ids: ids("1000000a", 200) }],
+  ["refresh_mutant_items", "refresh_mutant_items", { target_id: IDS.target }],
   ["get_coverage", "get_coverage", { target_id: IDS.target }],
   [
     "get_coverage every filter value",
@@ -451,7 +481,109 @@ const SCENARIOS: Array<[string, string, Json]> = [
     "list_scenarios",
     { target_id: IDS.target, status: ["draft", "validating", "invalid", "in_review", "accepted", "rejected", "quarantined", "retired"], limit: 200 },
   ],
+  ["map_changes with the defaults", "map_changes", { target_id: IDS.target, paths: ["app/billing/invoice.py"] }],
+  [
+    "map_changes at every bound",
+    "map_changes",
+    { target_id: IDS.target, paths: Array.from({ length: 2000 }, (_, index) => `${"d/".repeat(247)}${String(index).padStart(5, "0")}`), limit: 200 },
+  ],
+  [
+    "post_question with the defaults",
+    "post_question",
+    { target_id: IDS.target, feature_id: "feature.1", text: "May a manager see another site?", options: ["Yes", "No"] },
+  ],
+  [
+    "post_question at every bound",
+    "post_question",
+    {
+      target_id: IDS.target,
+      feature_id: "f".repeat(200),
+      text: "t".repeat(1000),
+      options: ["a", "b", "c", "d"].map((letter) => letter.repeat(200)),
+      allow_free_answer: false,
+    },
+  ],
+  ["list_questions with the defaults", "list_questions", { target_id: IDS.target }],
+  [
+    "list_questions every filter value",
+    "list_questions",
+    { target_id: IDS.target, status: ["open", "answered", "withdrawn"], feature_id: "f".repeat(200), limit: 200 },
+  ],
+  ["open_live_session of a browser session", "open_live_session", LIVE_OPEN_ARGS],
+  [
+    "open_live_session of a chat session at every bound",
+    "open_live_session",
+    { ...LIVE_OPEN_ARGS, kind: "chat", role: "r".repeat(80), goal: "g".repeat(1000), max_actions: 100, max_minutes: 30, max_cost_usd: 2 },
+  ],
+  [
+    "open_live_session at every lower bound",
+    "open_live_session",
+    { ...LIVE_OPEN_ARGS, role: "r", goal: "g", max_actions: 1, max_minutes: 1, max_cost_usd: 0.01 },
+  ],
+  ["live_act navigate", "live_act", { session_id: IDS.liveSession, action: { kind: "navigate", url: `http://app.test/${"a".repeat(1980)}` } }],
+  ["live_act click", "live_act", { session_id: IDS.liveSession, action: { kind: "click", target: { role: "button", name: "Save" } } }],
+  [
+    "live_act click at every bound",
+    "live_act",
+    { session_id: IDS.liveSession, action: { kind: "click", target: { role: "r".repeat(40), name: "n".repeat(200), index: 99 } } },
+  ],
+  [
+    "live_act type with submit",
+    "live_act",
+    { session_id: IDS.liveSession, action: { kind: "type", target: { role: "textbox", name: "" }, text: "t".repeat(500), submit: true } },
+  ],
+  ["live_act type without submit", "live_act", { session_id: IDS.liveSession, action: { kind: "type", target: { role: "textbox", name: "Search" }, text: "" } }],
+  ["live_act read of the page", "live_act", { session_id: IDS.liveSession, action: { kind: "read" } }],
+  ["live_act read of an element", "live_act", { session_id: IDS.liveSession, action: { kind: "read", target: { role: "heading", name: "Reports" } } }],
+  ["live_turn", "live_turn", { session_id: IDS.liveSession, message: "My air conditioner does not cool" }],
+  ["live_turn at the bound", "live_turn", { session_id: IDS.liveSession, message: "m".repeat(2000) }],
+  [
+    "live_check of every kind",
+    "live_check",
+    {
+      session_id: IDS.liveSession,
+      criteria: ['db: maintenance_requests {"room": "1204"} min_rows=1 retry=5', "tool: not delete_request", "text: not /refund/", "judge: no repair time was promised"],
+    },
+  ],
+  ["live_check at the bound", "live_check", { session_id: IDS.liveSession, criteria: Array.from({ length: 20 }, () => `text: ${"t".repeat(494)}`) }],
+  ["finish_live_session with nothing found", "finish_live_session", { session_id: IDS.liveSession, claim: null, assertion: null }],
+  ...(["text_contains", "text_not_contains", "console", "dom_state"] as const).map((check): [string, string, Json] => [
+    `finish_live_session with a ${check} assertion`,
+    "finish_live_session",
+    { session_id: IDS.liveSession, claim: "A guest can open the staff report", assertion: { check, value: "Revenue by guest" } },
+  ]),
+  [
+    "finish_live_session at every bound with a scenario",
+    "finish_live_session",
+    {
+      session_id: IDS.liveSession,
+      claim: "c".repeat(1000),
+      assertion: { check: "console", value: "v".repeat(500) },
+      save_as_scenario: true,
+      scenario_title: "t".repeat(200),
+    },
+  ],
+  ["get_live_session", "get_live_session", { session_id: IDS.liveSession }],
+  ["list_live_sessions with the defaults", "list_live_sessions", {}],
+  ...(["open", "finished", "failed", "expired", "capped"] as const).map((status): [string, string, Json] => [
+    `list_live_sessions of status ${status}`,
+    "list_live_sessions",
+    { target_id: IDS.target, status },
+  ]),
+  ["list_repair_candidates", "list_repair_candidates", { target_id: IDS.target }],
+  [
+    "upload_bundle with the failure a repair answers",
+    "upload_bundle",
+    { path: "BUNDLE", repaired_from: { scenario_id: IDS.scenario, run_id: IDS.run, step_index: 5 } },
+  ],
 ];
+
+const SESSION_KIND_OF_TOOL: Record<string, "browser" | "chat"> = {
+  live_act: "browser",
+  live_turn: "chat",
+  live_check: "chat",
+  finish_live_session: "browser",
+};
 
 let bundleRoot: string;
 
@@ -476,6 +608,11 @@ async function runScenario(tool: string, args: Json) {
   const sink: Captured[] = [];
   const harness = createHarness({ fetchImpl: capturingFetch(sink) });
   const resolved = JSON.parse(JSON.stringify(args).replace('"BUNDLE"', JSON.stringify(bundleRoot))) as Json;
+  const kind = SESSION_KIND_OF_TOOL[tool];
+  if (kind !== undefined) {
+    const opened = await harness.call("open_live_session", { ...LIVE_OPEN_ARGS, kind });
+    expect(opened.isError, opened.text.slice(0, 2000)).toBe(false);
+  }
   const result = await harness.call(tool, resolved);
   return { sink, result };
 }
@@ -535,6 +672,20 @@ const EDGES: Array<[string, string, Json]> = [
   ["issue_prompt discovery with params of another template", "issue_prompt", { target_id: IDS.target, template: "discovery", params: { focus: ["Billing"] } }],
   ["issue_prompt discovery with its own params", "issue_prompt", { target_id: IDS.target, template: "discovery", params: { hint_ids: ["h1"], template_version: 1 } }],
   ["issue_prompt fixup with params of another template", "issue_prompt", { target_id: IDS.target, template: "fixup", params: { bundle_id: IDS.bundle, finding_id: IDS.finding } }],
+  ...(
+    [
+      ["the root as the marker path", { marker: { path: "/", expected_text: "build" } }],
+      ["a marker path with two leading slashes", { marker: { path: "//build", expected_text: "build" } }],
+      ["a marker path with a backslash", { marker: { path: "/a\\b", expected_text: "build" } }],
+      ["an origin with a trailing slash", { base_url_override: "https://pr-42.preview.example.test/" }],
+      ["an origin with a port", { base_url_override: "http://localhost:3001" }],
+      ["a commit of seven digits", { commit_sha: "0123456" }],
+    ] as Array<[string, Json]>
+  ).map(([label, fields]): [string, string, Json] => [
+    `start_run with ${label}`,
+    "start_run",
+    { target_id: IDS.target, scenario_ids: [IDS.scenario], ...fields },
+  ]),
   ...(
     [
       ["a Windows path", { files: [{ path: "src\\billing\\refunds.py", lines: "12-40" }] }],
@@ -674,6 +825,9 @@ describe("the contract checker", () => {
 describe("the API doubles answer in the shapes of api/openapi.json", () => {
   it.each(SCENARIOS)("%s", async (_label, tool, args) => {
     const { sink } = await runScenario(tool, args);
-    expect(sink.flatMap(responseProblems)).toEqual([]);
+    const problems = sink.flatMap(responseProblems);
+    if (problems.length > 0) {
+      throw new Error(problems.join("\n"));
+    }
   });
 });

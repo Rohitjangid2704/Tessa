@@ -262,6 +262,42 @@ describe("plan_from_proposal", () => {
   });
 });
 
+describe("refresh_mutant_items", () => {
+  const mutantItem = proposalItem(3, {
+    key: "mutant.refund-twice",
+    title: "Refunds the same payment twice",
+    reasons: [{ code: "surviving_mutant", note: "Mutant 'refund-twice' survived" }],
+  });
+
+  it("posts without a body and returns the mutant items next to the proposal summary", async () => {
+    mswServer.use(
+      http.post(`${API}/targets/:targetId/proposal/mutants`, () =>
+        HttpResponse.json({ ...proposalWithItems(3), source: "history", items: [proposalItem(0), mutantItem] }),
+      ),
+    );
+    const result = await harness.call("refresh_mutant_items", { target_id: IDS.target });
+    expect(result.isError).toBe(false);
+    expect(result.body.proposal).toMatchObject({ source: "history", item_count: 2 });
+    expect(result.body.mutant_items.items).toHaveLength(1);
+    expect(result.body.mutant_items.items[0]).toMatchObject({
+      key: "mutant.refund-twice",
+      reasons: [{ code: "surviving_mutant" }],
+    });
+    expect(result.body.mutant_items.truncated).toBe(false);
+    expect(requestsTo("POST", `/targets/${IDS.target}/proposal/mutants`)).toHaveLength(1);
+  });
+
+  it("surfaces a target that has nothing to refresh", async () => {
+    mswServer.use(
+      http.post(`${API}/targets/:targetId/proposal/mutants`, () =>
+        HttpResponse.json(errorBody("not_found", "The target has no test proposal yet"), { status: 404 }),
+      ),
+    );
+    const result = await harness.call("refresh_mutant_items", { target_id: IDS.target });
+    expect(result.body.error).toMatchObject({ code: "not_found", status: 404 });
+  });
+});
+
 describe("put_proposal", () => {
   it("validates locally, sends the file text unchanged and returns the proposal", async () => {
     const text = await writeProposal(proposalDoc(2));

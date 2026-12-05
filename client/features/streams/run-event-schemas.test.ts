@@ -98,20 +98,40 @@ const INVALID_PAYLOADS: ReadonlyArray<
   ["tile.frame", "an empty frame", { data_b64: "" }],
 ];
 
-describe("stage 2 to 4 event schemas", () => {
-  it("registers every contract event of stages 2, 3 and 4", () => {
+const KEYED_LATER_STAGE_EVENT_TYPES = LATER_STAGE_EVENT_TYPES.filter(
+  (type) => Object.keys(payloadFixtures[type]).length > 0,
+);
+
+describe("later stage event schemas", () => {
+  it("registers every contract event after phase 0", () => {
     expect([...LATER_STAGE_EVENT_TYPES].toSorted()).toEqual(
       [
+        "agent_session.changed",
         "browser_session.ended",
         "browser_session.started",
         "budget.exhausted",
         "budget.updated",
+        "coverage.updated",
+        "dashboard.invalidate",
+        "explore.action",
+        "explore.candidate",
+        "explore.verified",
+        "finding.created",
+        "finding.occurrence_added",
+        "finding.updated",
+        "invariant.result",
+        "mutation.outcome",
+        "notification.created",
+        "proposal.updated",
         "run.progress",
+        "scenario.changed",
         "scenario.finished",
         "scenario.queued",
         "scenario.started",
         "scenario.verdict",
         "seed.progress",
+        "sim.checked",
+        "sim.turn",
         "step.graded",
         "step.recorded",
         "tile.frame",
@@ -134,6 +154,25 @@ describe("stage 2 to 4 event schemas", () => {
     expect(EVENT_REGISTRY["tile.frame"]).toMatchObject({ stage: 2, persistence: "ephemeral" });
     expect(EVENT_REGISTRY["seed.progress"]).toMatchObject({ stage: 3, persistence: "persisted" });
     expect(EVENT_REGISTRY["step.graded"]).toMatchObject({ stage: 4, persistence: "persisted" });
+    expect(EVENT_REGISTRY["finding.created"]).toMatchObject({ stage: 5, persistence: "persisted" });
+    expect(EVENT_REGISTRY["finding.updated"]).toMatchObject({ stage: 5, persistence: "ephemeral" });
+    expect(EVENT_REGISTRY["coverage.updated"]).toMatchObject({
+      stage: 6,
+      persistence: "ephemeral",
+    });
+    expect(EVENT_REGISTRY["explore.action"]).toMatchObject({ stage: 7, persistence: "persisted" });
+    expect(EVENT_REGISTRY["mutation.outcome"]).toMatchObject({
+      stage: 8,
+      persistence: "persisted",
+    });
+    expect(EVENT_REGISTRY["dashboard.invalidate"]).toMatchObject({
+      stage: 8,
+      persistence: "ephemeral",
+    });
+    expect(EVENT_REGISTRY["proposal.updated"]).toMatchObject({
+      stage: 11,
+      persistence: "ephemeral",
+    });
   });
 
   it.each(LATER_STAGE_EVENT_TYPES)("accepts a well formed %s event", (type) => {
@@ -146,7 +185,7 @@ describe("stage 2 to 4 event schemas", () => {
     }
   });
 
-  it.each(LATER_STAGE_EVENT_TYPES)("ignores unknown keys of a %s payload", (type) => {
+  it.each(KEYED_LATER_STAGE_EVENT_TYPES)("ignores unknown keys of a %s payload", (type) => {
     const parsed = parseWith(type, { surprise: { nested: true } });
 
     expect(parsed.kind).toBe("known");
@@ -175,10 +214,15 @@ describe("stage 2 to 4 event schemas", () => {
   });
 
   it("rejects an empty payload for every event that has required fields", () => {
-    for (const type of LATER_STAGE_EVENT_TYPES) {
+    for (const type of KEYED_LATER_STAGE_EVENT_TYPES) {
       const parsed = parseStreamMessage(envelope(type, sequenceFor(type), {}));
       expect(parsed.kind).toBe("invalid");
     }
+  });
+
+  it("takes an empty payload for dashboard.invalidate and nothing else, like the contract", () => {
+    expect(parseWith("dashboard.invalidate").kind).toBe("known");
+    expect(parseWith("dashboard.invalidate", { surprise: true }).kind).toBe("invalid");
   });
 
   it("keeps null where the contract allows it", () => {
@@ -195,10 +239,10 @@ describe("stage 2 to 4 event schemas", () => {
     );
   });
 
-  it("counts a type that is still unregistered as unknown and keeps its seq", () => {
-    expect(parseStreamMessage(envelope("finding.created", 21, { finding_id: "f1" }))).toEqual({
+  it("counts a type that is not registered as unknown and keeps its seq", () => {
+    expect(parseStreamMessage(envelope("generation.progress", 21, { cells_total: 4 }))).toEqual({
       kind: "unknown",
-      type: "finding.created",
+      type: "generation.progress",
       seq: 21,
     });
     expect(parseStreamMessage(envelope("scenario.retried", 22))).toEqual({
@@ -260,7 +304,7 @@ describe("run event payload types", () => {
   });
 });
 
-describe("describeEvent for stages 2 to 4", () => {
+describe("describeEvent for the later stages", () => {
   it.each(LATER_STAGE_EVENT_TYPES)("describes %s without placeholders", (type) => {
     const description = describeEvent(knownEvent(type));
 

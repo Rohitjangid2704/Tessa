@@ -45,6 +45,7 @@ with workflow.unsafe.imports_passed_through():
         OpenSeedRunResult,
         RecordSeedOutcomeInput,
         RecordSeedOutcomeResult,
+        RunScopedHashCommandInput,
     )
     from tessa_worker.events import emit_event
     from tessa_worker.truth.errors import SeedFailureCode
@@ -199,7 +200,7 @@ class SeedTargetWorkflow:
         async def hash_state() -> str:
             result = await self.run_script(
                 RUN_HASH_COMMAND_ACTIVITY,
-                RunHashCommandInput(seed_id=request.seed_id),
+                RunScopedHashCommandInput(seed_id=request.seed_id, run_id=request.run_id),
                 RunHashCommandResult,
                 material,
             )

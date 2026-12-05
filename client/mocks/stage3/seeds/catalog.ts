@@ -128,11 +128,7 @@ function latestVersion(targetId: string, state: SeedState): SeedRecord {
 
 export function gracieSeeds(state: SeedState): SeedRecord[] {
   const targetId = STAGE_ONE_IDS.gracie;
-  return [
-    oldestVersion(targetId),
-    recordedAtFirstReset(targetId),
-    latestVersion(targetId, state),
-  ];
+  return [oldestVersion(targetId), recordedAtFirstReset(targetId), latestVersion(targetId, state)];
 }
 
 export function carriesSeedMaterial(record: BundleRecord): boolean {

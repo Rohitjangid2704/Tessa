@@ -62,7 +62,9 @@ export function MutantStatusDialog({ mutant, onClose }: MutantStatusDialogProps)
     update.error !== null && update.error !== undefined && serverUrlError === null
       ? update.error
       : null;
-  const unchanged = status === mutant.status && (status !== "deployed" || baseUrl.trim() === (mutant.base_url ?? ""));
+  const unchanged =
+    status === mutant.status &&
+    (status !== "deployed" || baseUrl.trim() === (mutant.base_url ?? ""));
 
   function handleSubmit(event: FormEvent<HTMLFormElement>): void {
     event.preventDefault();

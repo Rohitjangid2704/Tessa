@@ -179,7 +179,7 @@ async def patch_scenario(
 @router.post(
     "/scenarios/{scenario_id}/review",
     response_model=Scenario,
-    summary="Accept or reject a scenario in the review queue",
+    summary="Accept or reject a scenario, or accept it as a broken requirement",
     responses=error_responses(401, 403, 404, 409, 422),
 )
 async def review_scenario(
@@ -191,7 +191,7 @@ async def review_scenario(
     hub: HubDep,
 ) -> Scenario:
     write = await scenario_lifecycle.review_scenario(
-        session, user.id, scenario_id, body.decision, body.note
+        session, user.id, scenario_id, body.decision, body.note, body.broken_requirement
     )
     return await commit_and_announce(session, session_factory, hub, write)
 

@@ -1128,6 +1128,29 @@
             ],
             "description": "observations of what the step expected from the page; null when none"
           },
+          "failed_target": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "the element the failing step looked for, as BrowserTarget.key() with secrets redacted; absent unless the step failed on an element",
+            "title": "Failed Target"
+          },
+          "failure_code": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StepFailureCode"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "why the step did not complete; absent when it completed or when the step was recorded before this field existed"
+          },
           "kind": {
             "const": "browser",
             "title": "Kind",
@@ -2335,6 +2358,104 @@
         "title": "BundleValidationStatus",
         "type": "string"
       },
+      "BundleWatch": {
+        "properties": {
+          "bundle_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "latest valid bundle of the target; null when the target has none",
+            "title": "Bundle Id"
+          },
+          "bundle_version": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "version of that bundle",
+            "title": "Bundle Version"
+          },
+          "manifest_globs": {
+            "description": "the part of watch_globs that came from the manifest (the code globs of its features and the source hints of its interfaces)",
+            "items": {
+              "type": "string"
+            },
+            "title": "Manifest Globs",
+            "type": "array"
+          },
+          "source_branch": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "branch recorded with that commit",
+            "title": "Source Branch"
+          },
+          "source_commit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "commit the bundle describes, from its manifest source section or, failing that, the commit stored with the bundle; null when it records none",
+            "title": "Source Commit"
+          },
+          "source_dirty": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "true when the working tree had uncommitted changes when the bundle was written, so the commit only approximates the code; null when the manifest has no source section",
+            "title": "Source Dirty"
+          },
+          "target_id": {
+            "format": "uuid",
+            "title": "Target Id",
+            "type": "string"
+          },
+          "watch_globs": {
+            "description": "repository path patterns, in git glob syntax (use them as :(glob) pathspecs), whose change should trigger a refresh of the manifest: the defaults first, then the patterns the manifest names",
+            "items": {
+              "type": "string"
+            },
+            "title": "Watch Globs",
+            "type": "array"
+          }
+        },
+        "required": [
+          "target_id",
+          "bundle_id",
+          "bundle_version",
+          "source_commit",
+          "source_branch",
+          "source_dirty",
+          "watch_globs",
+          "manifest_globs"
+        ],
+        "title": "BundleWatch",
+        "type": "object"
+      },
       "CalibrationItem": {
         "properties": {
           "agreement": {
@@ -2425,6 +2546,98 @@
           "items"
         ],
         "title": "CalibrationReport",
+        "type": "object"
+      },
+      "CaseFailure": {
+        "properties": {
+          "case": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "the columns of the case, as text, cut when long",
+            "title": "Case",
+            "type": "object"
+          },
+          "index": {
+            "description": "position of the case in its table, from 0",
+            "minimum": 0.0,
+            "title": "Index",
+            "type": "integer"
+          },
+          "reason": {
+            "description": "why the case did not pass, in one sentence",
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "index",
+          "case",
+          "reason"
+        ],
+        "title": "CaseFailure",
+        "type": "object"
+      },
+      "CaseMeasure": {
+        "description": "What a scenario over a table of cases measured.",
+        "properties": {
+          "failing": {
+            "description": "the first 20 failing cases",
+            "items": {
+              "$ref": "#/components/schemas/CaseFailure"
+            },
+            "title": "Failing",
+            "type": "array"
+          },
+          "failing_total": {
+            "description": "all failing cases, including those not listed",
+            "minimum": 0.0,
+            "title": "Failing Total",
+            "type": "integer"
+          },
+          "min_rate": {
+            "anyOf": [
+              {
+                "maximum": 1.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "the pass threshold of the scenario, when it has one",
+            "title": "Min Rate"
+          },
+          "passed": {
+            "description": "cases that passed",
+            "minimum": 0.0,
+            "title": "Passed",
+            "type": "integer"
+          },
+          "rate": {
+            "description": "passed divided by total; 0 when none ran",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Rate",
+            "type": "number"
+          },
+          "total": {
+            "description": "cases that ran",
+            "minimum": 0.0,
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "total",
+          "passed",
+          "rate",
+          "min_rate",
+          "failing",
+          "failing_total"
+        ],
+        "title": "CaseMeasure",
         "type": "object"
       },
       "Catalog": {
@@ -2589,6 +2802,14 @@
             "title": "Cleanup",
             "type": "string"
           },
+          "code": {
+            "description": "repository-relative glob patterns of the source files that implement the feature, from the manifest; empty when the bundle does not say",
+            "items": {
+              "type": "string"
+            },
+            "title": "Code",
+            "type": "array"
+          },
           "confidence": {
             "$ref": "#/components/schemas/Confidence"
           },
@@ -2745,6 +2966,24 @@
         ],
         "title": "CellStatus",
         "type": "string"
+      },
+      "ClickAction": {
+        "properties": {
+          "kind": {
+            "const": "click",
+            "title": "Kind",
+            "type": "string"
+          },
+          "target": {
+            "$ref": "#/components/schemas/ElementRef"
+          }
+        },
+        "required": [
+          "kind",
+          "target"
+        ],
+        "title": "ClickAction",
+        "type": "object"
       },
       "ClockSnapshot": {
         "properties": {
@@ -3037,6 +3276,35 @@
         "title": "CoverageMap",
         "type": "object"
       },
+      "CoverageNumbers": {
+        "properties": {
+          "cells_covered": {
+            "description": "cells covered by any accepted scenario, as the coverage map counts",
+            "minimum": 0.0,
+            "title": "Cells Covered",
+            "type": "integer"
+          },
+          "cells_proving_criteria": {
+            "description": "covered cells with an accepted scenario that proves a criterion",
+            "minimum": 0.0,
+            "title": "Cells Proving Criteria",
+            "type": "integer"
+          },
+          "cells_total": {
+            "description": "cells of the baseline plan of the bundle",
+            "minimum": 0.0,
+            "title": "Cells Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "cells_total",
+          "cells_covered",
+          "cells_proving_criteria"
+        ],
+        "title": "CoverageNumbers",
+        "type": "object"
+      },
       "CoverageRow": {
         "properties": {
           "area": {
@@ -3225,6 +3493,88 @@
         "title": "CredentialsVerifyRequest",
         "type": "object"
       },
+      "CriterionOrigin": {
+        "additionalProperties": true,
+        "description": "Where an acceptance criterion comes from: a requirement document, a user story, a ticket, or the answer of a person to a question Tessa asked.",
+        "properties": {
+          "by": {
+            "anyOf": [
+              {
+                "maxLength": 300,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The person who gave the answer; required when kind is answer.",
+            "examples": [
+              "A. Reviewer"
+            ],
+            "title": "By",
+            "x-ui": {
+              "group": "Criteria",
+              "label": "By",
+              "order": 3,
+              "widget": "text"
+            }
+          },
+          "kind": {
+            "$ref": "#/components/schemas/CriterionOriginKind",
+            "description": "What sort of source states the criterion.",
+            "examples": [
+              "requirement"
+            ],
+            "title": "Kind",
+            "x-ui": {
+              "group": "Criteria",
+              "label": "Kind",
+              "order": 1,
+              "widget": "select"
+            }
+          },
+          "ref": {
+            "anyOf": [
+              {
+                "maxLength": 300,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Path or id of the requirement document, id of the story or ticket, or id of the question for an answer.",
+            "examples": [
+              "docs/requirements/rooms.md#r-12",
+              "PROJ-481"
+            ],
+            "title": "Reference",
+            "x-ui": {
+              "group": "Criteria",
+              "label": "Reference",
+              "order": 2,
+              "widget": "text"
+            }
+          }
+        },
+        "required": [
+          "kind"
+        ],
+        "title": "Criterion origin",
+        "type": "object"
+      },
+      "CriterionOriginKind": {
+        "enum": [
+          "requirement",
+          "user_story",
+          "ticket",
+          "answer"
+        ],
+        "title": "CriterionOriginKind",
+        "type": "string"
+      },
       "DashboardInvalidateEvent": {
         "properties": {
           "payload": {
@@ -3394,6 +3744,136 @@
         ],
         "title": "DbCheck",
         "type": "object"
+      },
+      "DemoRead": {
+        "properties": {
+          "available": {
+            "description": "false when this Tessa has no demo app configured (TESSA_DEMO_URL is empty)",
+            "title": "Available",
+            "type": "boolean"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "why the demo stopped, when state is failed",
+            "title": "Error"
+          },
+          "finding_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "the finding the run filed, when it is done",
+            "title": "Finding Id"
+          },
+          "run_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "the run of the demo, once it has started",
+            "title": "Run Id"
+          },
+          "state": {
+            "$ref": "#/components/schemas/DemoState"
+          },
+          "steps": {
+            "items": {
+              "$ref": "#/components/schemas/DemoStep"
+            },
+            "title": "Steps",
+            "type": "array"
+          },
+          "target_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "the demo target, once it exists",
+            "title": "Target Id"
+          }
+        },
+        "required": [
+          "available",
+          "state",
+          "steps",
+          "target_id",
+          "run_id",
+          "finding_id",
+          "error"
+        ],
+        "title": "DemoRead",
+        "type": "object"
+      },
+      "DemoState": {
+        "enum": [
+          "idle",
+          "running",
+          "finished",
+          "failed"
+        ],
+        "title": "DemoState",
+        "type": "string"
+      },
+      "DemoStep": {
+        "properties": {
+          "detail": {
+            "description": "what the step found, once it is done or has failed",
+            "title": "Detail",
+            "type": "string"
+          },
+          "key": {
+            "description": "stable id of the step",
+            "title": "Key",
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/DemoStepStatus"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "title",
+          "status",
+          "detail"
+        ],
+        "title": "DemoStep",
+        "type": "object"
+      },
+      "DemoStepStatus": {
+        "enum": [
+          "pending",
+          "running",
+          "done",
+          "failed"
+        ],
+        "title": "DemoStepStatus",
+        "type": "string"
       },
       "DependencyCheck": {
         "properties": {
@@ -3593,6 +4073,36 @@
         ],
         "title": "Effort",
         "type": "string"
+      },
+      "ElementRef": {
+        "properties": {
+          "index": {
+            "default": 0,
+            "description": "position among the elements of one snapshot with the same role and name",
+            "minimum": 0.0,
+            "title": "Index",
+            "type": "integer"
+          },
+          "name": {
+            "description": "accessible name; empty when it has none",
+            "maxLength": 200,
+            "title": "Name",
+            "type": "string"
+          },
+          "role": {
+            "description": "ARIA role of the element",
+            "maxLength": 40,
+            "minLength": 1,
+            "title": "Role",
+            "type": "string"
+          }
+        },
+        "required": [
+          "role",
+          "name"
+        ],
+        "title": "ElementRef",
+        "type": "object"
       },
       "EndpointSettings": {
         "properties": {
@@ -3933,6 +4443,121 @@
         "title": "EvidenceBlock",
         "type": "object"
       },
+      "EvidenceExplanation": {
+        "properties": {
+          "commit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "commit that introduced the defect; null when unknown",
+            "title": "Commit"
+          },
+          "confidence": {
+            "$ref": "#/components/schemas/Confidence"
+          },
+          "files": {
+            "description": "files the cause lives in, as path or path:lines, from the repository root",
+            "items": {
+              "type": "string"
+            },
+            "title": "Files",
+            "type": "array"
+          },
+          "opinion": {
+            "$ref": "#/components/schemas/ExplanationOpinion",
+            "description": "what the evidence says is wrong: the app, the scenario, the harness, or unknown"
+          },
+          "root_cause": {
+            "title": "Root Cause",
+            "type": "string"
+          },
+          "text": {
+            "description": "the explanation as it was written",
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "opinion",
+          "root_cause",
+          "confidence",
+          "files",
+          "commit",
+          "text"
+        ],
+        "title": "EvidenceExplanation",
+        "type": "object"
+      },
+      "EvidenceFailure": {
+        "properties": {
+          "criteria": {
+            "description": "ids of the criteria that scenario proves",
+            "items": {
+              "type": "string"
+            },
+            "title": "Criteria",
+            "type": "array"
+          },
+          "explanation": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EvidenceExplanation"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "latest structured explanation; null when none has been recorded"
+          },
+          "finding_class": {
+            "$ref": "#/components/schemas/FindingClass"
+          },
+          "finding_id": {
+            "format": "uuid",
+            "title": "Finding Id",
+            "type": "string"
+          },
+          "scenario_title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "title of the scenario that found it; null for a finding without a scenario",
+            "title": "Scenario Title"
+          },
+          "severity": {
+            "$ref": "#/components/schemas/Severity"
+          },
+          "status": {
+            "$ref": "#/components/schemas/FindingStatus"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "finding_id",
+          "title",
+          "finding_class",
+          "severity",
+          "status",
+          "scenario_title",
+          "criteria",
+          "explanation"
+        ],
+        "title": "EvidenceFailure",
+        "type": "object"
+      },
       "EvidenceGoldPoint": {
         "additionalProperties": false,
         "properties": {
@@ -3973,6 +4598,148 @@
           "rule"
         ],
         "title": "EvidenceInvariant",
+        "type": "object"
+      },
+      "EvidenceKnownGap": {
+        "properties": {
+          "expired": {
+            "description": "true when the waiver has ended, so it no longer waives",
+            "title": "Expired",
+            "type": "boolean"
+          },
+          "finding_id": {
+            "format": "uuid",
+            "title": "Finding Id",
+            "type": "string"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "why the failure is accepted; null only for a gap recorded before a reason was required",
+            "title": "Reason"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "waived_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "name of the person who granted the waiver",
+            "title": "Waived By"
+          },
+          "waived_until": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "the day the waiver ends; null when the gap has no expiry",
+            "title": "Waived Until"
+          }
+        },
+        "required": [
+          "finding_id",
+          "title",
+          "reason",
+          "waived_until",
+          "waived_by",
+          "expired"
+        ],
+        "title": "EvidenceKnownGap",
+        "type": "object"
+      },
+      "EvidencePack": {
+        "description": "Everything that supports a release decision, for one finished run.",
+        "properties": {
+          "bundle_version": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "version of the bundle the run ran against; null for a run without one",
+            "title": "Bundle Version"
+          },
+          "failures": {
+            "description": "findings with an occurrence in this run that are neither resolved nor dismissed",
+            "items": {
+              "$ref": "#/components/schemas/EvidenceFailure"
+            },
+            "title": "Failures",
+            "type": "array"
+          },
+          "gate": {
+            "$ref": "#/components/schemas/GateDecision",
+            "description": "what the gate decides for this run, with its reasons"
+          },
+          "generated_at": {
+            "format": "date-time",
+            "title": "Generated At",
+            "type": "string"
+          },
+          "known_gaps": {
+            "description": "all known gaps of the target, not only those seen in this run",
+            "items": {
+              "$ref": "#/components/schemas/EvidenceKnownGap"
+            },
+            "title": "Known Gaps",
+            "type": "array"
+          },
+          "run": {
+            "$ref": "#/components/schemas/Run"
+          },
+          "schema_version": {
+            "default": 1,
+            "description": "version of this document",
+            "minimum": 1.0,
+            "title": "Schema Version",
+            "type": "integer"
+          },
+          "target_name": {
+            "title": "Target Name",
+            "type": "string"
+          },
+          "traceability": {
+            "$ref": "#/components/schemas/TraceabilityView",
+            "description": "criteria, the scenarios that prove them and their latest verdicts"
+          },
+          "trust": {
+            "$ref": "#/components/schemas/TrustBlock",
+            "description": "how far the verdicts of this run can be believed"
+          }
+        },
+        "required": [
+          "generated_at",
+          "run",
+          "target_name",
+          "bundle_version",
+          "gate",
+          "trust",
+          "traceability",
+          "failures",
+          "known_gaps"
+        ],
+        "title": "EvidencePack",
         "type": "object"
       },
       "ExplainPromptParams": {
@@ -4741,6 +5508,68 @@
           "title": {
             "title": "Title",
             "type": "string"
+          },
+          "verified_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "when that preview run passed; null when not verified",
+            "title": "Verified At"
+          },
+          "verified_commit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "commit a passing run on a preview verified; null when none did, or when the run named no commit. A verified finding is not resolved until a run on the target passes",
+            "title": "Verified Commit"
+          },
+          "verified_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "address of the preview that run tested; null when not verified",
+            "title": "Verified Url"
+          },
+          "waiver_by_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "who set the waiver; null when not known",
+            "title": "Waiver By Name"
+          },
+          "waiver_expires_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "end of the waiver of a known gap; null when the finding is not a known gap, and for an old known gap without one, which counts as expired",
+            "title": "Waiver Expires At"
           }
         },
         "required": [
@@ -5396,6 +6225,68 @@
           "title": {
             "title": "Title",
             "type": "string"
+          },
+          "verified_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "when that preview run passed; null when not verified",
+            "title": "Verified At"
+          },
+          "verified_commit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "commit a passing run on a preview verified; null when none did, or when the run named no commit. A verified finding is not resolved until a run on the target passes",
+            "title": "Verified Commit"
+          },
+          "verified_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "address of the preview that run tested; null when not verified",
+            "title": "Verified Url"
+          },
+          "waiver_by_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "who set the waiver; null when not known",
+            "title": "Waiver By Name"
+          },
+          "waiver_expires_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "end of the waiver of a known gap; null when the finding is not a known gap, and for an old known gap without one, which counts as expired",
+            "title": "Waiver Expires At"
           }
         },
         "required": [
@@ -5466,6 +6357,19 @@
             ],
             "description": "an explicit null clears it",
             "title": "Ticket Url"
+          },
+          "waiver_expires_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "when a known gap stops waiving the finding: in the future and at most 365 days ahead; absent or null sets 90 days from now when the finding moves to known_gap and keeps the stored date otherwise",
+            "title": "Waiver Expires At"
           }
         },
         "title": "FindingUpdate",
@@ -5547,6 +6451,44 @@
         "title": "FindingUpdatedPayload",
         "type": "object"
       },
+      "FinishAction": {
+        "properties": {
+          "assertion": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SnapshotAssertion"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "typed check that code runs on the original and on every replay snapshot"
+          },
+          "claim": {
+            "anyOf": [
+              {
+                "maxLength": 1000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "what the explorer believes it found; null when it found nothing",
+            "title": "Claim"
+          },
+          "kind": {
+            "const": "finish",
+            "title": "Kind",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind"
+        ],
+        "title": "FinishAction",
+        "type": "object"
+      },
       "FixupItem": {
         "properties": {
           "fix_hint": {
@@ -5607,6 +6549,256 @@
         ],
         "title": "FixupPromptParams",
         "type": "object"
+      },
+      "GateDecision": {
+        "properties": {
+          "advisory": {
+            "description": "failures the policy only advises on",
+            "items": {
+              "$ref": "#/components/schemas/GateItem"
+            },
+            "title": "Advisory",
+            "type": "array"
+          },
+          "blocked": {
+            "description": "items that make the gate fail",
+            "items": {
+              "$ref": "#/components/schemas/GateItem"
+            },
+            "title": "Blocked",
+            "type": "array"
+          },
+          "exit_code": {
+            "description": "0 pass, 1 fail, 2 uncertain: the exit code of the commit gate script",
+            "maximum": 2.0,
+            "minimum": 0.0,
+            "title": "Exit Code",
+            "type": "integer"
+          },
+          "policy": {
+            "$ref": "#/components/schemas/GatePolicy",
+            "description": "the policy the decision was made under"
+          },
+          "run_id": {
+            "format": "uuid",
+            "title": "Run Id",
+            "type": "string"
+          },
+          "shadowed": {
+            "description": "items of scenarios or targets still in shadow; they never block",
+            "items": {
+              "$ref": "#/components/schemas/GateItem"
+            },
+            "title": "Shadowed",
+            "type": "array"
+          },
+          "status": {
+            "$ref": "#/components/schemas/GateStatus"
+          },
+          "summary": {
+            "description": "one plain sentence",
+            "title": "Summary",
+            "type": "string"
+          },
+          "uncertain": {
+            "description": "verdicts that could not be decided",
+            "items": {
+              "$ref": "#/components/schemas/GateItem"
+            },
+            "title": "Uncertain",
+            "type": "array"
+          },
+          "waived": {
+            "description": "failures of known gaps with a valid waiver",
+            "items": {
+              "$ref": "#/components/schemas/GateItem"
+            },
+            "title": "Waived",
+            "type": "array"
+          }
+        },
+        "required": [
+          "run_id",
+          "status",
+          "exit_code",
+          "blocked",
+          "advisory",
+          "waived",
+          "shadowed",
+          "uncertain",
+          "policy",
+          "summary"
+        ],
+        "title": "GateDecision",
+        "type": "object"
+      },
+      "GateItem": {
+        "properties": {
+          "finding_class": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FindingClass"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "null for run-level items"
+          },
+          "finding_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "finding behind the item; null when the scenario has no finding yet",
+            "title": "Finding Id"
+          },
+          "reason": {
+            "description": "plain text: why the item sits in its list",
+            "title": "Reason",
+            "type": "string"
+          },
+          "run_scenario_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "scenario execution behind the item; null when the item has none",
+            "title": "Run Scenario Id"
+          },
+          "scenario_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "scenario behind the item; null for run-level items",
+            "title": "Scenario Id"
+          },
+          "severity": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Severity"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "null for run-level items"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "waived_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "name of the person who waived; waived items only",
+            "title": "Waived By"
+          },
+          "waived_until": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "set on waived items only",
+            "title": "Waived Until"
+          }
+        },
+        "required": [
+          "scenario_id",
+          "run_scenario_id",
+          "finding_id",
+          "title",
+          "finding_class",
+          "severity",
+          "reason",
+          "waived_until",
+          "waived_by"
+        ],
+        "title": "GateItem",
+        "type": "object"
+      },
+      "GatePolicy": {
+        "additionalProperties": false,
+        "description": "Which failing findings stop a release and which only advise.\n\nA failing finding blocks when its class is in `block_classes` and its severity is at least\n`block_min_severity`. Every other failing finding advises, including one whose class is in\nneither list.\n\nThe default policy maps the decided wording to these classes: \"wrong results\" is\n`wrong_result`, \"security boundaries\" is `security_boundary`, \"server errors\" is\n`server_error` and \"safety claims\" is `safety_claim`. Every other class advises:\n`invariant_violation`, `contract`, `flaky`, `performance`, `accessibility` and `harness`.\nSo a response that fails its schema check (`contract`), a leaked internal id or a write that\nis not idempotent (`invariant_violation`) and a flaky scenario only advise.\n\nAn uncertain verdict is outside this policy: `block_uncertain` decides whether it stops the\nrelease. A schedule may be stricter than the default.",
+        "properties": {
+          "advise_classes": {
+            "description": "finding classes that are reported and never block; a class in neither list advises",
+            "items": {
+              "$ref": "#/components/schemas/FindingClass"
+            },
+            "title": "Advise Classes",
+            "type": "array"
+          },
+          "block_classes": {
+            "description": "finding classes that block when a failing finding is at least block_min_severity",
+            "items": {
+              "$ref": "#/components/schemas/FindingClass"
+            },
+            "title": "Block Classes",
+            "type": "array"
+          },
+          "block_min_severity": {
+            "$ref": "#/components/schemas/Severity",
+            "default": "low",
+            "description": "a failing finding below this severity advises even when its class blocks"
+          },
+          "block_uncertain": {
+            "default": true,
+            "description": "when true an uncertain verdict stops the release",
+            "title": "Block Uncertain",
+            "type": "boolean"
+          },
+          "shadow_passes_required": {
+            "default": 3,
+            "description": "passes in a row before a scenario, invariant or target in shadow counts",
+            "maximum": 20.0,
+            "minimum": 1.0,
+            "title": "Shadow Passes Required",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "block_classes",
+          "advise_classes"
+        ],
+        "title": "GatePolicy",
+        "type": "object"
+      },
+      "GateStatus": {
+        "enum": [
+          "pass",
+          "fail",
+          "uncertain"
+        ],
+        "title": "GateStatus",
+        "type": "string"
       },
       "GoldPoint": {
         "properties": {
@@ -6290,6 +7482,210 @@
           "body_text"
         ],
         "title": "HttpStepResponse",
+        "type": "object"
+      },
+      "ImpactFeature": {
+        "properties": {
+          "feature_id": {
+            "title": "Feature Id",
+            "type": "string"
+          },
+          "matched_paths": {
+            "description": "changed paths that a code pattern of the feature matches",
+            "items": {
+              "type": "string"
+            },
+            "title": "Matched Paths",
+            "type": "array"
+          }
+        },
+        "required": [
+          "feature_id",
+          "matched_paths"
+        ],
+        "title": "ImpactFeature",
+        "type": "object"
+      },
+      "ImpactRequest": {
+        "properties": {
+          "limit": {
+            "default": 40,
+            "description": "most scenario ids to return, smoke scenarios first",
+            "maximum": 200.0,
+            "minimum": 1.0,
+            "title": "Limit",
+            "type": "integer"
+          },
+          "paths": {
+            "description": "repository paths a change touched, as git prints them with forward slashes; for a rename list the old and the new path",
+            "items": {
+              "maxLength": 500,
+              "minLength": 1,
+              "type": "string"
+            },
+            "maxItems": 2000,
+            "minItems": 1,
+            "title": "Paths",
+            "type": "array"
+          }
+        },
+        "required": [
+          "paths"
+        ],
+        "title": "ImpactRequest",
+        "type": "object"
+      },
+      "ImpactResult": {
+        "properties": {
+          "bundle_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "latest valid bundle; null when there is none",
+            "title": "Bundle Id"
+          },
+          "fallback": {
+            "description": "smoke_tier when the bundle maps no code to features, so the caller should run the smoke tier instead of a subset",
+            "enum": [
+              "none",
+              "smoke_tier"
+            ],
+            "title": "Fallback",
+            "type": "string"
+          },
+          "feature_ids": {
+            "description": "features whose code patterns match a changed path, in manifest order",
+            "items": {
+              "type": "string"
+            },
+            "title": "Feature Ids",
+            "type": "array"
+          },
+          "features": {
+            "items": {
+              "$ref": "#/components/schemas/ImpactFeature"
+            },
+            "title": "Features",
+            "type": "array"
+          },
+          "note": {
+            "description": "one sentence that sums the result up for a person",
+            "title": "Note",
+            "type": "string"
+          },
+          "scenario_count_by_feature": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "description": "accepted runnable scenarios per selected feature, before the limit",
+            "title": "Scenario Count By Feature",
+            "type": "object"
+          },
+          "scenario_ids": {
+            "description": "accepted scenarios to run, smoke scenarios first, at most limit; with fallback smoke_tier these are the smoke scenarios of every feature",
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "title": "Scenario Ids",
+            "type": "array"
+          },
+          "target_id": {
+            "format": "uuid",
+            "title": "Target Id",
+            "type": "string"
+          },
+          "total_scenarios": {
+            "description": "scenarios found before the limit",
+            "minimum": 0.0,
+            "title": "Total Scenarios",
+            "type": "integer"
+          },
+          "truncated": {
+            "description": "true when the limit cut scenarios off",
+            "title": "Truncated",
+            "type": "boolean"
+          },
+          "unmapped_paths": {
+            "description": "changed paths that no feature claims; empty when the bundle has no code patterns, see unscoped_reason",
+            "items": {
+              "type": "string"
+            },
+            "title": "Unmapped Paths",
+            "type": "array"
+          },
+          "unscoped_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "why the paths could not be mapped to features; null when they could",
+            "title": "Unscoped Reason"
+          }
+        },
+        "required": [
+          "target_id",
+          "bundle_id",
+          "feature_ids",
+          "features",
+          "unmapped_paths",
+          "scenario_ids",
+          "scenario_count_by_feature",
+          "total_scenarios",
+          "truncated",
+          "fallback",
+          "unscoped_reason",
+          "note"
+        ],
+        "title": "ImpactResult",
+        "type": "object"
+      },
+      "InFlightItem": {
+        "properties": {
+          "count": {
+            "minimum": 0.0,
+            "title": "Count",
+            "type": "integer"
+          },
+          "id": {
+            "description": "stable id: findings_in_fix, scenarios_to_review or proposal_items",
+            "title": "Id",
+            "type": "string"
+          },
+          "next_step": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "what to do about it when the count is above zero",
+            "title": "Next Step"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "count",
+          "next_step"
+        ],
+        "title": "InFlightItem",
         "type": "object"
       },
       "InterfaceMode": {
@@ -7262,6 +8658,663 @@
         "title": "LimitsRead",
         "type": "object"
       },
+      "LiveActionRequest": {
+        "properties": {
+          "action": {
+            "discriminator": {
+              "mapping": {
+                "click": "#/components/schemas/ClickAction",
+                "finish": "#/components/schemas/FinishAction",
+                "navigate": "#/components/schemas/NavigateAction",
+                "read": "#/components/schemas/ReadAction",
+                "type": "#/components/schemas/TypeAction"
+              },
+              "propertyName": "kind"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/NavigateAction"
+              },
+              {
+                "$ref": "#/components/schemas/ClickAction"
+              },
+              {
+                "$ref": "#/components/schemas/TypeAction"
+              },
+              {
+                "$ref": "#/components/schemas/ReadAction"
+              },
+              {
+                "$ref": "#/components/schemas/FinishAction"
+              }
+            ],
+            "title": "Action"
+          }
+        },
+        "required": [
+          "action"
+        ],
+        "title": "LiveActionRequest",
+        "type": "object"
+      },
+      "LiveActionResult": {
+        "properties": {
+          "actions_left": {
+            "minimum": 0.0,
+            "title": "Actions Left",
+            "type": "integer"
+          },
+          "console_errors": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Console Errors",
+            "type": "array"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "index": {
+            "minimum": 0.0,
+            "title": "Index",
+            "type": "integer"
+          },
+          "observation": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "redacted snapshot of the page after the action",
+            "title": "Observation"
+          },
+          "ok": {
+            "title": "Ok",
+            "type": "boolean"
+          },
+          "url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Url"
+          }
+        },
+        "required": [
+          "index",
+          "ok",
+          "observation",
+          "url",
+          "error",
+          "actions_left",
+          "console_errors"
+        ],
+        "title": "LiveActionResult",
+        "type": "object"
+      },
+      "LiveCheckRequest": {
+        "properties": {
+          "criteria": {
+            "description": "criteria of kind db, tool, text or judge, as in a goal",
+            "items": {
+              "additionalProperties": {
+                "$ref": "#/components/schemas/JsonValue"
+              },
+              "type": "object"
+            },
+            "maxItems": 20,
+            "minItems": 1,
+            "title": "Criteria",
+            "type": "array"
+          }
+        },
+        "required": [
+          "criteria"
+        ],
+        "title": "LiveCheckRequest",
+        "type": "object"
+      },
+      "LiveCheckResult": {
+        "properties": {
+          "passed": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "null when a criterion could not be decided",
+            "title": "Passed"
+          },
+          "results": {
+            "items": {
+              "additionalProperties": {
+                "$ref": "#/components/schemas/JsonValue"
+              },
+              "type": "object"
+            },
+            "title": "Results",
+            "type": "array"
+          }
+        },
+        "required": [
+          "results",
+          "passed"
+        ],
+        "title": "LiveCheckResult",
+        "type": "object"
+      },
+      "LiveClaimStatus": {
+        "enum": [
+          "confirmed",
+          "not_confirmed",
+          "none"
+        ],
+        "title": "LiveClaimStatus",
+        "type": "string"
+      },
+      "LiveFinishRequest": {
+        "properties": {
+          "assertion": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SnapshotAssertion"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "claim": {
+            "anyOf": [
+              {
+                "maxLength": 1000,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Claim"
+          },
+          "save_as_scenario": {
+            "default": false,
+            "title": "Save As Scenario",
+            "type": "boolean"
+          },
+          "scenario_title": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scenario Title"
+          }
+        },
+        "title": "LiveFinishRequest",
+        "type": "object"
+      },
+      "LiveSession": {
+        "properties": {
+          "actions_used": {
+            "minimum": 0.0,
+            "title": "Actions Used",
+            "type": "integer"
+          },
+          "claim": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "what the session claimed when it finished",
+            "title": "Claim"
+          },
+          "claim_status": {
+            "$ref": "#/components/schemas/LiveClaimStatus",
+            "description": "confirmed when replay reproduced the claim, not_confirmed when it did not, none when the session made no claim"
+          },
+          "cost_usd": {
+            "title": "Cost Usd",
+            "type": "number"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "created_by": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "null when the user was removed",
+            "title": "Created By"
+          },
+          "deadline_at": {
+            "description": "when the session ends by itself",
+            "format": "date-time",
+            "title": "Deadline At",
+            "type": "string"
+          },
+          "finding_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finding Id"
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
+          },
+          "goal": {
+            "title": "Goal",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/LiveSessionKind"
+          },
+          "last_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Url"
+          },
+          "max_actions": {
+            "title": "Max Actions",
+            "type": "integer"
+          },
+          "max_cost_usd": {
+            "title": "Max Cost Usd",
+            "type": "number"
+          },
+          "max_minutes": {
+            "title": "Max Minutes",
+            "type": "integer"
+          },
+          "role": {
+            "title": "Role",
+            "type": "string"
+          },
+          "scenario_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scenario Id"
+          },
+          "status": {
+            "$ref": "#/components/schemas/LiveSessionStatus"
+          },
+          "steps": {
+            "description": "steps in order; empty in lists, filled on the single read and after a call",
+            "items": {
+              "$ref": "#/components/schemas/LiveSessionStep"
+            },
+            "title": "Steps",
+            "type": "array"
+          },
+          "target_id": {
+            "format": "uuid",
+            "title": "Target Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "target_id",
+          "kind",
+          "role",
+          "goal",
+          "status",
+          "actions_used",
+          "max_actions",
+          "max_minutes",
+          "max_cost_usd",
+          "cost_usd",
+          "deadline_at",
+          "last_url",
+          "created_by",
+          "created_at",
+          "finished_at",
+          "claim",
+          "claim_status",
+          "finding_id",
+          "scenario_id",
+          "steps"
+        ],
+        "title": "LiveSession",
+        "type": "object"
+      },
+      "LiveSessionCreate": {
+        "properties": {
+          "goal": {
+            "description": "what the session sets out to do or find",
+            "maxLength": 1000,
+            "minLength": 1,
+            "title": "Goal",
+            "type": "string"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/LiveSessionKind",
+            "default": "browser"
+          },
+          "max_actions": {
+            "default": 40,
+            "maximum": 100.0,
+            "minimum": 1.0,
+            "title": "Max Actions",
+            "type": "integer"
+          },
+          "max_cost_usd": {
+            "default": 0.5,
+            "maximum": 5.0,
+            "minimum": 0.0,
+            "title": "Max Cost Usd",
+            "type": "number"
+          },
+          "max_minutes": {
+            "default": 15,
+            "maximum": 30.0,
+            "minimum": 1.0,
+            "title": "Max Minutes",
+            "type": "integer"
+          },
+          "role": {
+            "description": "role of the manifest the session signs in as",
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Role",
+            "type": "string"
+          },
+          "target_id": {
+            "format": "uuid",
+            "title": "Target Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "target_id",
+          "role",
+          "goal"
+        ],
+        "title": "LiveSessionCreate",
+        "type": "object"
+      },
+      "LiveSessionKind": {
+        "enum": [
+          "browser",
+          "chat"
+        ],
+        "title": "LiveSessionKind",
+        "type": "string"
+      },
+      "LiveSessionPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/LiveSession"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          },
+          "total": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total"
+          }
+        },
+        "required": [
+          "items",
+          "next_cursor",
+          "total"
+        ],
+        "title": "LiveSessionPage",
+        "type": "object"
+      },
+      "LiveSessionStatus": {
+        "enum": [
+          "open",
+          "finished",
+          "failed",
+          "expired",
+          "capped"
+        ],
+        "title": "LiveSessionStatus",
+        "type": "string"
+      },
+      "LiveSessionStep": {
+        "properties": {
+          "at": {
+            "format": "date-time",
+            "title": "At",
+            "type": "string"
+          },
+          "index": {
+            "description": "position of the step in the session",
+            "minimum": 0.0,
+            "title": "Index",
+            "type": "integer"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/LiveStepKind"
+          },
+          "ok": {
+            "title": "Ok",
+            "type": "boolean"
+          },
+          "summary": {
+            "description": "what the step did; never holds page text or typed text",
+            "title": "Summary",
+            "type": "string"
+          },
+          "url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "address of the page after the step, redacted",
+            "title": "Url"
+          }
+        },
+        "required": [
+          "index",
+          "kind",
+          "summary",
+          "ok",
+          "url",
+          "at"
+        ],
+        "title": "LiveSessionStep",
+        "type": "object"
+      },
+      "LiveStepKind": {
+        "enum": [
+          "action",
+          "turn"
+        ],
+        "title": "LiveStepKind",
+        "type": "string"
+      },
+      "LiveTurnRequest": {
+        "properties": {
+          "message": {
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Message",
+            "type": "string"
+          }
+        },
+        "required": [
+          "message"
+        ],
+        "title": "LiveTurnRequest",
+        "type": "object"
+      },
+      "LiveTurnResult": {
+        "properties": {
+          "answer": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Answer"
+          },
+          "cards": {
+            "items": {
+              "$ref": "#/components/schemas/JsonValue"
+            },
+            "title": "Cards",
+            "type": "array"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "index": {
+            "minimum": 0.0,
+            "title": "Index",
+            "type": "integer"
+          },
+          "tools": {
+            "items": {
+              "$ref": "#/components/schemas/JsonValue"
+            },
+            "title": "Tools",
+            "type": "array"
+          }
+        },
+        "required": [
+          "index",
+          "answer",
+          "tools",
+          "cards",
+          "error"
+        ],
+        "title": "LiveTurnResult",
+        "type": "object"
+      },
+      "MeasuredScenario": {
+        "description": "A finished scenario over a table of cases, with what it measured.",
+        "properties": {
+          "measure": {
+            "$ref": "#/components/schemas/CaseMeasure"
+          },
+          "scenario_id": {
+            "format": "uuid",
+            "title": "Scenario Id",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "verdict_status": {
+            "$ref": "#/components/schemas/VerdictStatus",
+            "description": "the verdict of the scenario in this run"
+          }
+        },
+        "required": [
+          "scenario_id",
+          "title",
+          "verdict_status",
+          "measure"
+        ],
+        "title": "MeasuredScenario",
+        "type": "object"
+      },
       "ModelRole": {
         "enum": [
           "judge",
@@ -8182,6 +10235,27 @@
           "invariant_ids"
         ],
         "title": "MutationSurvivor",
+        "type": "object"
+      },
+      "NavigateAction": {
+        "properties": {
+          "kind": {
+            "const": "navigate",
+            "title": "Kind",
+            "type": "string"
+          },
+          "url": {
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "url"
+        ],
+        "title": "NavigateAction",
         "type": "object"
       },
       "Notification": {
@@ -10173,7 +12247,8 @@
       "ProposalOrigin": {
         "enum": [
           "bundle",
-          "put"
+          "put",
+          "history"
         ],
         "title": "ProposalOrigin",
         "type": "string"
@@ -10241,7 +12316,11 @@
           "complexity",
           "bug_history",
           "external_dependency",
-          "user_visible"
+          "user_visible",
+          "recent_failure",
+          "flaky",
+          "surviving_mutant",
+          "no_scenario"
         ],
         "title": "ProposalReason",
         "type": "string"
@@ -10389,6 +12468,624 @@
           "template_name"
         ],
         "title": "ProposePromptParams",
+        "type": "object"
+      },
+      "Question": {
+        "properties": {
+          "allow_free_answer": {
+            "description": "whether the reviewer may also write an answer",
+            "title": "Allow Free Answer",
+            "type": "boolean"
+          },
+          "answer": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/QuestionAnswer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "set exactly when status is answered"
+          },
+          "asked_by": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Asked By"
+          },
+          "asked_by_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Asked By Name"
+          },
+          "bundle_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "bundle that was the latest when it was asked",
+            "title": "Bundle Id"
+          },
+          "bundle_version": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "version of that bundle; rounds are counted per bundle version",
+            "title": "Bundle Version"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "feature_id": {
+            "description": "feature of the bundle the question is about",
+            "title": "Feature Id",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "options": {
+            "description": "two to four answers to choose from",
+            "items": {
+              "type": "string"
+            },
+            "title": "Options",
+            "type": "array"
+          },
+          "round": {
+            "description": "round of the bundle version, from 1 to 3",
+            "minimum": 1.0,
+            "title": "Round",
+            "type": "integer"
+          },
+          "status": {
+            "$ref": "#/components/schemas/QuestionStatus"
+          },
+          "target_id": {
+            "format": "uuid",
+            "title": "Target Id",
+            "type": "string"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "target_id",
+          "bundle_id",
+          "bundle_version",
+          "feature_id",
+          "text",
+          "options",
+          "allow_free_answer",
+          "status",
+          "round",
+          "asked_by",
+          "asked_by_name",
+          "created_at",
+          "answer"
+        ],
+        "title": "Question",
+        "type": "object"
+      },
+      "QuestionAnswer": {
+        "properties": {
+          "answered_at": {
+            "description": "when the question was answered",
+            "format": "date-time",
+            "title": "Answered At",
+            "type": "string"
+          },
+          "answered_by": {
+            "description": "reviewer who answered",
+            "format": "uuid",
+            "title": "Answered By",
+            "type": "string"
+          },
+          "answered_by_name": {
+            "description": "name of that reviewer",
+            "title": "Answered By Name",
+            "type": "string"
+          },
+          "choice": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "the option the reviewer picked, if any",
+            "title": "Choice"
+          },
+          "text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "the free answer of the reviewer, if any",
+            "title": "Text"
+          }
+        },
+        "required": [
+          "choice",
+          "text",
+          "answered_by",
+          "answered_by_name",
+          "answered_at"
+        ],
+        "title": "QuestionAnswer",
+        "type": "object"
+      },
+      "QuestionAnswerCreate": {
+        "properties": {
+          "choice": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "one of the options of the question",
+            "title": "Choice"
+          },
+          "text": {
+            "anyOf": [
+              {
+                "maxLength": 2000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "a free answer; only when the question allows it",
+            "title": "Text"
+          }
+        },
+        "title": "QuestionAnswerCreate",
+        "type": "object"
+      },
+      "QuestionCreate": {
+        "properties": {
+          "allow_free_answer": {
+            "default": true,
+            "title": "Allow Free Answer",
+            "type": "boolean"
+          },
+          "feature_id": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Feature Id",
+            "type": "string"
+          },
+          "options": {
+            "items": {
+              "maxLength": 200,
+              "minLength": 1,
+              "type": "string"
+            },
+            "maxItems": 4,
+            "minItems": 2,
+            "title": "Options",
+            "type": "array"
+          },
+          "text": {
+            "maxLength": 1000,
+            "minLength": 1,
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "feature_id",
+          "text",
+          "options"
+        ],
+        "title": "QuestionCreate",
+        "type": "object"
+      },
+      "QuestionPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/Question"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          },
+          "total": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total"
+          }
+        },
+        "required": [
+          "items",
+          "next_cursor",
+          "total"
+        ],
+        "title": "QuestionPage",
+        "type": "object"
+      },
+      "QuestionStatus": {
+        "enum": [
+          "open",
+          "answered",
+          "withdrawn"
+        ],
+        "title": "QuestionStatus",
+        "type": "string"
+      },
+      "ReadAction": {
+        "properties": {
+          "kind": {
+            "const": "read",
+            "title": "Kind",
+            "type": "string"
+          },
+          "target": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ElementRef"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "element whose text to read; absent reads the whole page"
+          }
+        },
+        "required": [
+          "kind"
+        ],
+        "title": "ReadAction",
+        "type": "object"
+      },
+      "RepairCandidate": {
+        "properties": {
+          "age_seconds": {
+            "description": "seconds since the failing run finished",
+            "minimum": 0.0,
+            "title": "Age Seconds",
+            "type": "integer"
+          },
+          "attempt": {
+            "description": "the last attempt of the scenario in that run",
+            "minimum": 0.0,
+            "title": "Attempt",
+            "type": "integer"
+          },
+          "authored_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "the id of the scenario file in the bundle; null for a scenario written in the web app",
+            "title": "Authored Id"
+          },
+          "failed_at": {
+            "format": "date-time",
+            "title": "Failed At",
+            "type": "string"
+          },
+          "failure_code": {
+            "$ref": "#/components/schemas/StepFailureCode"
+          },
+          "feature_ids": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Feature Ids",
+            "type": "array"
+          },
+          "last_passing_run_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "most recent earlier run in which the scenario passed; null when none",
+            "title": "Last Passing Run Id"
+          },
+          "page_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "address of the page when the step failed",
+            "title": "Page Url"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "short reason the run gave; null when it gave none",
+            "title": "Reason"
+          },
+          "run_id": {
+            "format": "uuid",
+            "title": "Run Id",
+            "type": "string"
+          },
+          "run_scenario_id": {
+            "format": "uuid",
+            "title": "Run Scenario Id",
+            "type": "string"
+          },
+          "scenario_id": {
+            "format": "uuid",
+            "title": "Scenario Id",
+            "type": "string"
+          },
+          "selector": {
+            "description": "the element the failing step looked for",
+            "title": "Selector",
+            "type": "string"
+          },
+          "source_path": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "path of the scenario file in the bundle it was last imported from, such as scenarios/auth.login.staff/login.yaml; null when unknown",
+            "title": "Source Path"
+          },
+          "step_id": {
+            "format": "uuid",
+            "title": "Step Id",
+            "type": "string"
+          },
+          "step_index": {
+            "description": "position of the failing step from 0",
+            "minimum": 0.0,
+            "title": "Step Index",
+            "type": "integer"
+          },
+          "step_label": {
+            "title": "Step Label",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "version": {
+            "description": "version of the scenario the failing run executed",
+            "minimum": 1.0,
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "scenario_id",
+          "title",
+          "version",
+          "feature_ids",
+          "authored_id",
+          "source_path",
+          "run_id",
+          "run_scenario_id",
+          "attempt",
+          "step_id",
+          "step_index",
+          "step_label",
+          "failure_code",
+          "selector",
+          "reason",
+          "page_url",
+          "last_passing_run_id",
+          "failed_at",
+          "age_seconds"
+        ],
+        "title": "RepairCandidate",
+        "type": "object"
+      },
+      "RepairCandidateList": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/RepairCandidate"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "runs_considered": {
+            "description": "finished suite runs that were read",
+            "minimum": 0.0,
+            "title": "Runs Considered",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "runs_considered"
+        ],
+        "title": "RepairCandidateList",
+        "type": "object"
+      },
+      "RepairLink": {
+        "properties": {
+          "repaired_from": {
+            "$ref": "#/components/schemas/RepairedFrom"
+          },
+          "scenario_id": {
+            "format": "uuid",
+            "title": "Scenario Id",
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ScenarioStatus"
+          },
+          "version": {
+            "description": "the new version that waits for review",
+            "minimum": 1.0,
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "scenario_id",
+          "version",
+          "status",
+          "repaired_from"
+        ],
+        "title": "RepairLink",
+        "type": "object"
+      },
+      "RepairLinkCreate": {
+        "properties": {
+          "run_id": {
+            "description": "the run in which the scenario failed on a missing element",
+            "format": "uuid",
+            "title": "Run Id",
+            "type": "string"
+          },
+          "step_index": {
+            "description": "position of the failing step from 0",
+            "minimum": 0.0,
+            "title": "Step Index",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "run_id",
+          "step_index"
+        ],
+        "title": "RepairLinkCreate",
+        "type": "object"
+      },
+      "RepairedFrom": {
+        "properties": {
+          "failure_code": {
+            "$ref": "#/components/schemas/StepFailureCode"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "short reason the run gave; null when it gave none",
+            "title": "Reason"
+          },
+          "run_id": {
+            "description": "run in which the scenario failed",
+            "format": "uuid",
+            "title": "Run Id",
+            "type": "string"
+          },
+          "scenario_id": {
+            "format": "uuid",
+            "title": "Scenario Id",
+            "type": "string"
+          },
+          "selector": {
+            "description": "the element the failing step looked for",
+            "title": "Selector",
+            "type": "string"
+          },
+          "step_index": {
+            "description": "position of the failing step from 0",
+            "minimum": 0.0,
+            "title": "Step Index",
+            "type": "integer"
+          },
+          "version": {
+            "description": "version of the scenario that failed",
+            "minimum": 1.0,
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "scenario_id",
+          "version",
+          "run_id",
+          "step_index",
+          "selector",
+          "failure_code",
+          "reason"
+        ],
+        "title": "RepairedFrom",
         "type": "object"
       },
       "ReproSeed": {
@@ -10763,7 +13460,7 @@
                 "type": "null"
               }
             ],
-            "description": "address of the mutant that replaced the origin of the target URL variables; null outside mutation runs",
+            "description": "address that replaced the origin of the target URL variables: the mutant of a mutation run or the deployment of a preview run; null for other runs",
             "title": "Base Url Override"
           },
           "bundle_commit": {
@@ -10826,6 +13523,44 @@
               }
             ],
             "description": "null until Stage 3"
+          },
+          "commit_sha": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "commit the tested deployment was built from, as the caller stated it; null when not stated",
+            "title": "Commit Sha"
+          },
+          "environment_overlay_names": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "names of the environment variables this run took from its own overlay instead of the target; the values are stored encrypted and never shown. Null when the run has no overlay",
+            "title": "Environment Overlay Names"
+          },
+          "marker": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DeployedMarker"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "route and text the run read on the deployment before it started; null when the run did not ask for the check"
           },
           "models": {
             "anyOf": [
@@ -11004,6 +13739,67 @@
       },
       "RunCreate": {
         "properties": {
+          "base_url_override": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "origin of a deployment, such as a pull request preview, that replaces the origin of the target URL variables for this run; http or https, no path, query or credentials, and never a production address",
+            "title": "Base Url Override"
+          },
+          "commit_sha": {
+            "anyOf": [
+              {
+                "pattern": "^[0-9a-fA-F]{7,64}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "commit the deployment was built from, 7 to 64 hex characters; recorded in the config snapshot",
+            "title": "Commit Sha"
+          },
+          "environment_overlay": {
+            "anyOf": [
+              {
+                "maxProperties": 50,
+                "patternProperties": {
+                  "^[A-Z][A-Z0-9_]*$": {
+                    "maxLength": 8192,
+                    "minLength": 1,
+                    "type": "string"
+                  }
+                },
+                "propertyNames": {
+                  "maxLength": 100,
+                  "minLength": 1
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "values for variables the bundle declares, used for this run in place of the target's, such as the DSN of the preview's own database; stored encrypted",
+            "title": "Environment Overlay"
+          },
+          "marker": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DeployedMarker"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "route that proves which build is deployed; the run reads it before it starts, on base_url_override or on the target's own address, and fails with marker_mismatch when the text is missing"
+          },
           "max_concurrency": {
             "anyOf": [
               {
@@ -11642,11 +14438,23 @@
             "title": "Generated At",
             "type": "string"
           },
+          "measured_scenarios": {
+            "description": "finished scenarios over a table of cases, with the measured rate and the failing cases; empty for a run without any",
+            "items": {
+              "$ref": "#/components/schemas/MeasuredScenario"
+            },
+            "title": "Measured Scenarios",
+            "type": "array"
+          },
           "run": {
             "$ref": "#/components/schemas/Run"
           },
           "stats": {
             "$ref": "#/components/schemas/RunStats"
+          },
+          "trust": {
+            "$ref": "#/components/schemas/TrustBlock",
+            "description": "how far the verdicts of this run can be believed"
           }
         },
         "required": [
@@ -11655,6 +14463,7 @@
           "findings",
           "diff",
           "config_snapshot",
+          "trust",
           "generated_at"
         ],
         "title": "RunReport",
@@ -12258,6 +15067,11 @@
       },
       "Scenario": {
         "properties": {
+          "broken_requirement": {
+            "description": "true when a reviewer accepted the scenario although it fails because the app breaks a criterion the scenario proves",
+            "title": "Broken Requirement",
+            "type": "boolean"
+          },
           "bundle_id": {
             "format": "uuid",
             "title": "Bundle Id",
@@ -12300,6 +15114,11 @@
             "title": "Id",
             "type": "string"
           },
+          "in_shadow": {
+            "description": "true while the scenario runs and reports but does not count for the gate",
+            "title": "In Shadow",
+            "type": "boolean"
+          },
           "origin": {
             "$ref": "#/components/schemas/ScenarioOrigin"
           },
@@ -12320,6 +15139,12 @@
               }
             ],
             "title": "Provenance"
+          },
+          "shadow_passes": {
+            "description": "passes in a row in shadow; a scenario leaves shadow at the policy count",
+            "minimum": 0.0,
+            "title": "Shadow Passes",
+            "type": "integer"
           },
           "status": {
             "$ref": "#/components/schemas/ScenarioStatus"
@@ -12370,6 +15195,9 @@
           "status",
           "version",
           "synthetic",
+          "broken_requirement",
+          "in_shadow",
+          "shadow_passes",
           "validation",
           "provenance",
           "created_at",
@@ -12922,6 +15750,12 @@
       },
       "ScenarioReviewCreate": {
         "properties": {
+          "broken_requirement": {
+            "default": false,
+            "description": "accept a scenario that fails its dry runs because the app breaks a criterion it proves; needs decision accept, a note that says why, a scenario that cites a criterion and a failed dry run. The scenario then counts as a failing test and opens a finding",
+            "title": "Broken Requirement",
+            "type": "boolean"
+          },
           "decision": {
             "$ref": "#/components/schemas/ReviewDecision"
           },
@@ -13033,6 +15867,11 @@
       },
       "ScenarioSummary": {
         "properties": {
+          "broken_requirement": {
+            "description": "true when a reviewer accepted the scenario although it fails because the app breaks a criterion the scenario proves",
+            "title": "Broken Requirement",
+            "type": "boolean"
+          },
           "bundle_id": {
             "format": "uuid",
             "title": "Bundle Id",
@@ -13075,6 +15914,11 @@
             "title": "Id",
             "type": "string"
           },
+          "in_shadow": {
+            "description": "true while the scenario runs and reports but does not count for the gate",
+            "title": "In Shadow",
+            "type": "boolean"
+          },
           "origin": {
             "$ref": "#/components/schemas/ScenarioOrigin"
           },
@@ -13089,6 +15933,12 @@
               }
             ],
             "title": "Provenance"
+          },
+          "shadow_passes": {
+            "description": "passes in a row in shadow; a scenario leaves shadow at the policy count",
+            "minimum": 0.0,
+            "title": "Shadow Passes",
+            "type": "integer"
           },
           "status": {
             "$ref": "#/components/schemas/ScenarioStatus"
@@ -13134,6 +15984,9 @@
           "status",
           "version",
           "synthetic",
+          "broken_requirement",
+          "in_shadow",
+          "shadow_passes",
           "validation",
           "provenance",
           "created_at",
@@ -13510,6 +16363,17 @@
             "title": "Plan Id",
             "type": "string"
           },
+          "policy": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/GatePolicy"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "the gate policy of this schedule; null means the default policy"
+          },
           "temporal_schedule_id": {
             "title": "Temporal Schedule Id",
             "type": "string"
@@ -13609,6 +16473,24 @@
               "label": "Plan",
               "order": 1,
               "widget": "text"
+            }
+          },
+          "policy": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/GatePolicy"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Which failing findings block the release and which only advise. Empty uses the default policy.",
+            "title": "Gate policy",
+            "x-ui": {
+              "group": "Gate",
+              "label": "Gate policy",
+              "order": 7,
+              "widget": "json"
             }
           },
           "tier": {
@@ -13829,6 +16711,17 @@
                 "type": "null"
               }
             ]
+          },
+          "policy": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/GatePolicy"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "an explicit null resets the schedule to the default policy"
           },
           "tier": {
             "anyOf": [
@@ -14567,6 +17460,86 @@
         "title": "SettingsRead",
         "type": "object"
       },
+      "SetupChecklist": {
+        "properties": {
+          "complete": {
+            "description": "true when every setup item is done",
+            "title": "Complete",
+            "type": "boolean"
+          },
+          "in_flight": {
+            "description": "work that a session can pick up where the last one stopped",
+            "items": {
+              "$ref": "#/components/schemas/InFlightItem"
+            },
+            "title": "In Flight",
+            "type": "array"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/SetupItem"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "target_id": {
+            "format": "uuid",
+            "title": "Target Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "target_id",
+          "complete",
+          "items",
+          "in_flight"
+        ],
+        "title": "SetupChecklist",
+        "type": "object"
+      },
+      "SetupItem": {
+        "properties": {
+          "detail": {
+            "description": "what was found, in one sentence",
+            "title": "Detail",
+            "type": "string"
+          },
+          "done": {
+            "title": "Done",
+            "type": "boolean"
+          },
+          "id": {
+            "description": "stable id: bundle, environment, health or run",
+            "title": "Id",
+            "type": "string"
+          },
+          "next_step": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "what to do next when the item is not done",
+            "title": "Next Step"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "done",
+          "detail",
+          "next_step"
+        ],
+        "title": "SetupItem",
+        "type": "object"
+      },
       "Severity": {
         "enum": [
           "critical",
@@ -14837,6 +17810,27 @@
         ],
         "title": "SkipReason",
         "type": "string"
+      },
+      "SnapshotAssertion": {
+        "properties": {
+          "check": {
+            "$ref": "#/components/schemas/Tier0Check",
+            "description": "Tier 0 check, one of text_contains, text_not_contains, console, dom_state"
+          },
+          "value": {
+            "description": "text, console message fragment or dom state the check looks for",
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Value",
+            "type": "string"
+          }
+        },
+        "required": [
+          "check",
+          "value"
+        ],
+        "title": "SnapshotAssertion",
+        "type": "object"
       },
       "SseEvent": {
         "properties": {
@@ -15199,6 +18193,15 @@
         ],
         "title": "Step",
         "type": "object"
+      },
+      "StepFailureCode": {
+        "enum": [
+          "element_missing",
+          "element_not_visible",
+          "other"
+        ],
+        "title": "StepFailureCode",
+        "type": "string"
       },
       "StepGradedEvent": {
         "properties": {
@@ -16294,6 +19297,11 @@
             "title": "Allow Production",
             "type": "boolean"
           },
+          "allow_push": {
+            "description": "true when the fix loop may push a fix branch and open a draft pull request; off by default",
+            "title": "Allow Push",
+            "type": "boolean"
+          },
           "app_kind": {
             "$ref": "#/components/schemas/AppKind"
           },
@@ -16323,6 +19331,11 @@
             "format": "uuid",
             "title": "Id",
             "type": "string"
+          },
+          "in_shadow": {
+            "description": "true while the whole target does not count for the gate",
+            "title": "In Shadow",
+            "type": "boolean"
           },
           "latest_bundle_id": {
             "anyOf": [
@@ -16359,6 +19372,8 @@
           "app_kind",
           "tier",
           "allow_production",
+          "allow_push",
+          "in_shadow",
           "target_token",
           "hints",
           "created_at"
@@ -16546,6 +19561,18 @@
             ],
             "title": "Allow Production"
           },
+          "allow_push": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "admin only; true lets the fix loop push a fix branch and open a draft pull request, never to the default branch",
+            "title": "Allow Push"
+          },
           "app_kind": {
             "anyOf": [
               {
@@ -16567,6 +19594,18 @@
               }
             ],
             "title": "Hints"
+          },
+          "in_shadow": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "admin only; true puts the whole target in shadow so it does not count for the gate until its recent suite runs are clean",
+            "title": "In Shadow"
           },
           "name": {
             "anyOf": [
@@ -17017,6 +20056,169 @@
         "title": "TileSubscription",
         "type": "object"
       },
+      "TraceabilityCriterion": {
+        "properties": {
+          "feature_id": {
+            "title": "Feature Id",
+            "type": "string"
+          },
+          "id": {
+            "description": "stable id of the criterion in the bundle",
+            "title": "Id",
+            "type": "string"
+          },
+          "origin": {
+            "$ref": "#/components/schemas/CriterionOrigin"
+          },
+          "scenarios": {
+            "description": "scenarios that cite the criterion in proves; retired and rejected ones are left out",
+            "items": {
+              "$ref": "#/components/schemas/TraceabilityScenario"
+            },
+            "title": "Scenarios",
+            "type": "array"
+          },
+          "statement": {
+            "title": "Statement",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "feature_id",
+          "statement",
+          "origin",
+          "scenarios"
+        ],
+        "title": "TraceabilityCriterion",
+        "type": "object"
+      },
+      "TraceabilityScenario": {
+        "properties": {
+          "broken_requirement": {
+            "description": "true when the scenario was accepted although the app breaks its criterion",
+            "title": "Broken Requirement",
+            "type": "boolean"
+          },
+          "key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "authored id of the scenario; null when it has none",
+            "title": "Key"
+          },
+          "last_run_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "run of the last verdict; null when it never ran",
+            "title": "Last Run Id"
+          },
+          "last_verdict": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Verdict"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "verdict of the latest finished suite or dry run of the scenario; null when it never ran"
+          },
+          "scenario_id": {
+            "format": "uuid",
+            "title": "Scenario Id",
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ScenarioStatus"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "scenario_id",
+          "key",
+          "title",
+          "status",
+          "broken_requirement",
+          "last_verdict",
+          "last_run_id"
+        ],
+        "title": "TraceabilityScenario",
+        "type": "object"
+      },
+      "TraceabilityView": {
+        "properties": {
+          "bundle_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "latest valid bundle; null when there is none",
+            "title": "Bundle Id"
+          },
+          "coverage": {
+            "$ref": "#/components/schemas/CoverageNumbers"
+          },
+          "criteria": {
+            "items": {
+              "$ref": "#/components/schemas/TraceabilityCriterion"
+            },
+            "title": "Criteria",
+            "type": "array"
+          },
+          "criteria_without_scenarios": {
+            "description": "ids of the criteria no live scenario cites",
+            "items": {
+              "type": "string"
+            },
+            "title": "Criteria Without Scenarios",
+            "type": "array"
+          },
+          "scenarios_without_criteria": {
+            "description": "accepted or in-review scenarios that are written from the code or cite no criterion",
+            "items": {
+              "$ref": "#/components/schemas/TraceabilityScenario"
+            },
+            "title": "Scenarios Without Criteria",
+            "type": "array"
+          },
+          "target_id": {
+            "format": "uuid",
+            "title": "Target Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "target_id",
+          "bundle_id",
+          "criteria",
+          "criteria_without_scenarios",
+          "scenarios_without_criteria",
+          "coverage"
+        ],
+        "title": "TraceabilityView",
+        "type": "object"
+      },
       "TrendMetric": {
         "enum": [
           "pass_hat_k",
@@ -17080,6 +20282,145 @@
           "points"
         ],
         "title": "TrendSeries",
+        "type": "object"
+      },
+      "TrustBlock": {
+        "description": "How far the verdicts of a run can be believed, in one place.",
+        "properties": {
+          "flaky_rate": {
+            "anyOf": [
+              {
+                "maximum": 1.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "fraction of finished scenarios with a flaky verdict",
+            "title": "Flaky Rate"
+          },
+          "judge_agreement": {
+            "anyOf": [
+              {
+                "maximum": 1.0,
+                "minimum": -1.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Cohen's kappa of the judge against human labels, weighted by label count; null below the minimum label count",
+            "title": "Judge Agreement"
+          },
+          "judge_labels": {
+            "description": "human labels behind the judge agreement",
+            "minimum": 0.0,
+            "title": "Judge Labels",
+            "type": "integer"
+          },
+          "mutants": {
+            "description": "mutants the suite power is counted over",
+            "minimum": 0.0,
+            "title": "Mutants",
+            "type": "integer"
+          },
+          "mutation_measured_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "when the latest mutation run finished; null when none has",
+            "title": "Mutation Measured At"
+          },
+          "pass_hat_k": {
+            "anyOf": [
+              {
+                "maximum": 1.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "fraction of finished scenarios whose k attempts all passed",
+            "title": "Pass Hat K"
+          },
+          "suite_power": {
+            "anyOf": [
+              {
+                "maximum": 1.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "share of known bugs the suite kills; null when no mutant has run",
+            "title": "Suite Power"
+          },
+          "uncertain": {
+            "description": "verdicts that are still uncertain",
+            "minimum": 0.0,
+            "title": "Uncertain",
+            "type": "integer"
+          },
+          "verdicts_by_tier": {
+            "$ref": "#/components/schemas/TierMix",
+            "description": "verdicts by the tier that decided them"
+          }
+        },
+        "required": [
+          "suite_power",
+          "mutants",
+          "mutation_measured_at",
+          "judge_agreement",
+          "judge_labels",
+          "verdicts_by_tier",
+          "uncertain",
+          "pass_hat_k",
+          "flaky_rate"
+        ],
+        "title": "TrustBlock",
+        "type": "object"
+      },
+      "TypeAction": {
+        "properties": {
+          "kind": {
+            "const": "type",
+            "title": "Kind",
+            "type": "string"
+          },
+          "submit": {
+            "default": false,
+            "description": "press Enter after typing",
+            "title": "Submit",
+            "type": "boolean"
+          },
+          "target": {
+            "$ref": "#/components/schemas/ElementRef"
+          },
+          "text": {
+            "maxLength": 500,
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "target",
+          "text"
+        ],
+        "title": "TypeAction",
         "type": "object"
       },
       "User": {
@@ -17282,6 +20623,17 @@
             ],
             "description": "confidence from 0 to 1; null when the tier gives none",
             "title": "Confidence"
+          },
+          "measure": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CaseMeasure"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "the measured rate and failing cases of a scenario over a table of cases"
           },
           "reason": {
             "anyOf": [
@@ -19725,6 +23077,106 @@
         ]
       }
     },
+    "/api/v1/demo": {
+      "get": {
+        "operationId": "demo_read_demo",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DemoRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Missing, invalid or expired credentials"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Authenticated but not allowed"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Read the state of the demo",
+        "tags": [
+          "demo"
+        ]
+      },
+      "post": {
+        "operationId": "demo_start_demo",
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DemoRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Missing, invalid or expired credentials"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Authenticated but not allowed"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict with the current state"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Create the demo target, upload its bundle, run the suite and file the finding",
+        "tags": [
+          "demo"
+        ]
+      }
+    },
     "/api/v1/feeds/coverage": {
       "get": {
         "operationId": "feeds_stream_coverage_feed",
@@ -21923,6 +25375,809 @@
         "summary": "Upload and text limits for client side pre-checks",
         "tags": [
           "limits"
+        ]
+      }
+    },
+    "/api/v1/live-sessions": {
+      "get": {
+        "operationId": "live_sessions_list_live_sessions",
+        "parameters": [
+          {
+            "description": "only sessions of this target",
+            "in": "query",
+            "name": "target_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "only sessions of this target",
+              "title": "Target Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "items": {
+                    "$ref": "#/components/schemas/LiveSessionStatus"
+                  },
+                  "type": "array"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          },
+          {
+            "description": "Page size, at most 200",
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "description": "Page size, at most 200",
+              "maximum": 200,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Opaque next_cursor of a previous page",
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 2048,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Opaque next_cursor of a previous page",
+              "title": "Cursor"
+            }
+          },
+          {
+            "description": "Count all matching rows into total",
+            "in": "query",
+            "name": "include_total",
+            "required": false,
+            "schema": {
+              "default": false,
+              "description": "Count all matching rows into total",
+              "title": "Include Total",
+              "type": "boolean"
+            }
+          },
+          {
+            "description": "Comma separated sort keys, a leading minus sorts descending. Allowed: created_at. Default: -created_at.",
+            "in": "query",
+            "name": "sort",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Comma separated sort keys, a leading minus sorts descending. Allowed: created_at. Default: -created_at.",
+              "title": "Sort"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LiveSessionPage"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Missing, invalid or expired credentials"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Authenticated but not allowed"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request validation failed"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Live sessions, newest first; steps are left out of the list",
+        "tags": [
+          "live-sessions"
+        ]
+      },
+      "post": {
+        "operationId": "live_sessions_create_live_session",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LiveSessionCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LiveSession"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Missing, invalid or expired credentials"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Authenticated but not allowed"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Resource not found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict with the current state"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request validation failed"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "A dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Open a live session on a QA target; never on production",
+        "tags": [
+          "live-sessions"
+        ]
+      }
+    },
+    "/api/v1/live-sessions/{session_id}": {
+      "get": {
+        "operationId": "live_sessions_read_live_session",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Session Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LiveSession"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Missing, invalid or expired credentials"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Authenticated but not allowed"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Resource not found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request validation failed"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "One live session with its steps",
+        "tags": [
+          "live-sessions"
+        ]
+      }
+    },
+    "/api/v1/live-sessions/{session_id}/actions": {
+      "post": {
+        "operationId": "live_sessions_send_live_action",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Session Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LiveActionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LiveActionResult"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Missing, invalid or expired credentials"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Authenticated but not allowed"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Resource not found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict with the current state"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request validation failed"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Upstream error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "A dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Do one browser action; the owner or an admin only",
+        "tags": [
+          "live-sessions"
+        ]
+      }
+    },
+    "/api/v1/live-sessions/{session_id}/check": {
+      "post": {
+        "operationId": "live_sessions_check_live_session",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Session Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LiveCheckRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LiveCheckResult"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Missing, invalid or expired credentials"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Authenticated but not allowed"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Resource not found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict with the current state"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request validation failed"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Upstream error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "A dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Check the end state of a conversation against criteria; the owner or an admin only",
+        "tags": [
+          "live-sessions"
+        ]
+      }
+    },
+    "/api/v1/live-sessions/{session_id}/finish": {
+      "post": {
+        "operationId": "live_sessions_finish_live_session",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Session Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LiveFinishRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LiveSession"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Missing, invalid or expired credentials"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Authenticated but not allowed"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Resource not found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict with the current state"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request validation failed"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Upstream error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "A dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "End the session; a claim is proven by replay before it becomes a finding",
+        "tags": [
+          "live-sessions"
+        ]
+      }
+    },
+    "/api/v1/live-sessions/{session_id}/turns": {
+      "post": {
+        "operationId": "live_sessions_send_live_turn",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Session Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LiveTurnRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LiveTurnResult"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Missing, invalid or expired credentials"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Authenticated but not allowed"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Resource not found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict with the current state"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request validation failed"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Upstream error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "A dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Send one chat message; the owner or an admin only",
+        "tags": [
+          "live-sessions"
         ]
       }
     },
@@ -25187,6 +29442,192 @@
         ]
       }
     },
+    "/api/v1/questions/{question_id}/answer": {
+      "put": {
+        "operationId": "questions_answer_question",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "question_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Question Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/QuestionAnswerCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Question"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Missing, invalid or expired credentials"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Authenticated but not allowed"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Resource not found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict with the current state"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request validation failed"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Answer an open question; only members and admins may answer",
+        "tags": [
+          "questions"
+        ]
+      }
+    },
+    "/api/v1/questions/{question_id}/withdraw": {
+      "post": {
+        "operationId": "questions_withdraw_question",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "question_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Question Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Question"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Missing, invalid or expired credentials"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Authenticated but not allowed"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Resource not found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict with the current state"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request validation failed"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Withdraw an open question",
+        "tags": [
+          "questions"
+        ]
+      }
+    },
     "/api/v1/run-scenarios/{run_scenario_id}": {
       "get": {
         "operationId": "run_scenarios_read_run_scenario",
@@ -26143,6 +30584,293 @@
         "summary": "Persisted event log of a run",
         "tags": [
           "runs"
+        ]
+      }
+    },
+    "/api/v1/runs/{run_id}/evidence-pack": {
+      "get": {
+        "operationId": "evidence_pack_read_evidence_pack",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Run Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EvidencePack"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Missing, invalid or expired credentials"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Authenticated but not allowed"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Resource not found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict with the current state"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request validation failed"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Evidence pack of a finished run: gate decision, trust, traceability, failures with their explanations and known gaps",
+        "tags": [
+          "evidence-pack"
+        ]
+      }
+    },
+    "/api/v1/runs/{run_id}/evidence-pack.html": {
+      "get": {
+        "operationId": "evidence_pack_read_evidence_pack_html",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Run Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "HTML document served with Content-Security-Policy sandbox",
+            "headers": {
+              "Content-Disposition": {
+                "description": "inline; filename=\"run-{run_id}-evidence-pack.html\"",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Content-Security-Policy": {
+                "description": "sandbox",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "X-Content-Type-Options": {
+                "description": "nosniff",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Missing, invalid or expired credentials"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Authenticated but not allowed"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Resource not found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict with the current state"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request validation failed"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Printable HTML evidence pack of a finished run; embeds text of the system under test, so it is served sandboxed",
+        "tags": [
+          "evidence-pack"
+        ]
+      }
+    },
+    "/api/v1/runs/{run_id}/gate": {
+      "get": {
+        "operationId": "gate_read_gate",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Run Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GateDecision"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Missing, invalid or expired credentials"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Authenticated but not allowed"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Resource not found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict with the current state"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request validation failed"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "serviceKey": []
+          }
+        ],
+        "summary": "The gate decision of a finished run, with the reason for every item",
+        "tags": [
+          "gate"
         ]
       }
     },
@@ -27669,6 +32397,104 @@
         ]
       }
     },
+    "/api/v1/scenarios/{scenario_id}/repair": {
+      "post": {
+        "operationId": "repairs_link_scenario_repair",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "scenario_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Scenario Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RepairLinkCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RepairLink"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Missing, invalid or expired credentials"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Authenticated but not allowed"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Resource not found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict with the current state"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request validation failed"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Record that the new version of a scenario repairs a missing element",
+        "tags": [
+          "repairs"
+        ]
+      }
+    },
     "/api/v1/scenarios/{scenario_id}/review": {
       "post": {
         "operationId": "scenarios_review_scenario",
@@ -27761,7 +32587,7 @@
             "bearerAuth": []
           }
         ],
-        "summary": "Accept or reject a scenario in the review queue",
+        "summary": "Accept or reject a scenario, or accept it as a broken requirement",
         "tags": [
           "scenarios"
         ]
@@ -29743,6 +34569,84 @@
         ]
       }
     },
+    "/api/v1/targets/{target_id}/bundle/watch": {
+      "get": {
+        "operationId": "bundle_watch_read_bundle_watch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "target_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Target Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BundleWatch"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Missing, invalid or expired credentials"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Authenticated but not allowed"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Resource not found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request validation failed"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "The commit of the latest valid bundle and the repository paths whose change should refresh its manifest",
+        "tags": [
+          "bundle_watch"
+        ]
+      }
+    },
     "/api/v1/targets/{target_id}/bundles": {
       "get": {
         "operationId": "bundles_list_bundles",
@@ -30244,6 +35148,97 @@
         ]
       }
     },
+    "/api/v1/targets/{target_id}/impact": {
+      "post": {
+        "operationId": "impact_read_impact",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "target_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Target Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ImpactRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImpactResult"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Missing, invalid or expired credentials"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Authenticated but not allowed"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Resource not found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request validation failed"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "serviceKey": []
+          }
+        ],
+        "summary": "Map the changed files of a pull request to features and pick the scenarios to run",
+        "tags": [
+          "impact"
+        ]
+      }
+    },
     "/api/v1/targets/{target_id}/prompt-issues": {
       "get": {
         "operationId": "prompt_issues_list_prompt_issues",
@@ -30713,6 +35708,94 @@
         ]
       }
     },
+    "/api/v1/targets/{target_id}/proposal/mutants": {
+      "post": {
+        "operationId": "proposals_refresh_mutant_items",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "target_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Target Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Proposal"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Missing, invalid or expired credentials"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Authenticated but not allowed"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Resource not found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict with the current state"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request validation failed"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Add or refresh one item per surviving mutant in the current proposal, creating the proposal when the target has none; items that people ticked, declined or authored are not changed",
+        "tags": [
+          "proposals"
+        ]
+      }
+    },
     "/api/v1/targets/{target_id}/proposal/plan": {
       "post": {
         "operationId": "proposals_plan_from_proposal",
@@ -30837,6 +35920,357 @@
         "summary": "Save a plan that covers the selected items of the current proposal, or the items named in item_ids",
         "tags": [
           "proposals"
+        ]
+      }
+    },
+    "/api/v1/targets/{target_id}/questions": {
+      "get": {
+        "operationId": "questions_list_questions",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "target_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Target Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "items": {
+                    "$ref": "#/components/schemas/QuestionStatus"
+                  },
+                  "type": "array"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          },
+          {
+            "in": "query",
+            "name": "feature_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 200,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Feature Id"
+            }
+          },
+          {
+            "description": "Page size, at most 200",
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "description": "Page size, at most 200",
+              "maximum": 200,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Opaque next_cursor of a previous page",
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 2048,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Opaque next_cursor of a previous page",
+              "title": "Cursor"
+            }
+          },
+          {
+            "description": "Count all matching rows into total",
+            "in": "query",
+            "name": "include_total",
+            "required": false,
+            "schema": {
+              "default": false,
+              "description": "Count all matching rows into total",
+              "title": "Include Total",
+              "type": "boolean"
+            }
+          },
+          {
+            "description": "Comma separated sort keys, a leading minus sorts descending. Allowed: created_at. Default: -created_at.",
+            "in": "query",
+            "name": "sort",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Comma separated sort keys, a leading minus sorts descending. Allowed: created_at. Default: -created_at.",
+              "title": "Sort"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QuestionPage"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Missing, invalid or expired credentials"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Authenticated but not allowed"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Resource not found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request validation failed"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Questions asked about a target, newest first",
+        "tags": [
+          "questions"
+        ]
+      },
+      "post": {
+        "operationId": "questions_create_question",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "target_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Target Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/QuestionCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Question"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Missing, invalid or expired credentials"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Authenticated but not allowed"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Resource not found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict with the current state"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request validation failed"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Ask a question about a feature; at most three rounds per bundle version",
+        "tags": [
+          "questions"
+        ]
+      }
+    },
+    "/api/v1/targets/{target_id}/repair-candidates": {
+      "get": {
+        "operationId": "repairs_list_repair_candidates",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "target_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Target Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RepairCandidateList"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Missing, invalid or expired credentials"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Authenticated but not allowed"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Resource not found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request validation failed"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Scenarios whose last run failed on a browser element that is missing",
+        "tags": [
+          "repairs"
         ]
       }
     },
@@ -31241,6 +36675,84 @@
         ]
       }
     },
+    "/api/v1/targets/{target_id}/setup": {
+      "get": {
+        "operationId": "targets_read_setup",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "target_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Target Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SetupChecklist"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Missing, invalid or expired credentials"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Authenticated but not allowed"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Resource not found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request validation failed"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Read the setup checklist of a target and the work still in flight",
+        "tags": [
+          "targets"
+        ]
+      }
+    },
     "/api/v1/targets/{target_id}/token/rotate": {
       "post": {
         "operationId": "targets_rotate_target_token",
@@ -31326,6 +36838,84 @@
         "summary": "Issue a new target token; the previous one keeps matching uploads",
         "tags": [
           "targets"
+        ]
+      }
+    },
+    "/api/v1/targets/{target_id}/traceability": {
+      "get": {
+        "operationId": "traceability_read_traceability",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "target_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Target Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TraceabilityView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Missing, invalid or expired credentials"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Authenticated but not allowed"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Resource not found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request validation failed"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Traceability from criteria to scenarios and verdicts, with two coverage numbers",
+        "tags": [
+          "traceability"
         ]
       }
     },
@@ -31473,6 +37063,112 @@
         "summary": "One metric over the finished full-suite runs of a target; subset runs are left out",
         "tags": [
           "trends"
+        ]
+      }
+    },
+    "/api/v1/trust": {
+      "get": {
+        "operationId": "trust_read_trust",
+        "parameters": [
+          {
+            "description": "the run to describe",
+            "in": "query",
+            "name": "run_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "the run to describe",
+              "title": "Run Id"
+            }
+          },
+          {
+            "description": "the target whose latest completed run is described",
+            "in": "query",
+            "name": "target_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "the target whose latest completed run is described",
+              "title": "Target Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TrustBlock"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Missing, invalid or expired credentials"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Authenticated but not allowed"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Resource not found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request validation failed"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "How far the verdicts of a run, or of the latest completed run, can be believed",
+        "tags": [
+          "trust"
         ]
       }
     },

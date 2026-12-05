@@ -242,7 +242,11 @@
         "complexity",
         "bug_history",
         "external_dependency",
-        "user_visible"
+        "user_visible",
+        "recent_failure",
+        "flaky",
+        "surviving_mutant",
+        "no_scenario"
       ],
       "title": "ProposalReason",
       "type": "string"

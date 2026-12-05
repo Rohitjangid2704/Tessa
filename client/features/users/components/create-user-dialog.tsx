@@ -96,8 +96,8 @@ function CreateUserForm({ create, formId, onCreated, onCancel }: CreateUserFormP
       <DialogHeader>
         <DialogTitle>New user</DialogTitle>
         <DialogDescription>
-          Create an account and choose what the person can do. You can change the role or
-          deactivate the account later.
+          Create an account and choose what the person can do. You can change the role or deactivate
+          the account later.
         </DialogDescription>
       </DialogHeader>
       <FieldGroup>

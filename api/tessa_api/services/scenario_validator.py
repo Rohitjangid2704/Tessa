@@ -11,7 +11,14 @@ from tessa_api.schemas.bundle_references import (
     walk_strings,
 )
 from tessa_api.schemas.enums import AdapterKind, FeatureKind
-from tessa_api.schemas.scenario import ANONYMOUS_IDENTITY, HttpStep, ScenarioDoc, SseStep
+from tessa_api.schemas.scenario import (
+    ANONYMOUS_IDENTITY,
+    BrowserStep,
+    BrowserTarget,
+    HttpStep,
+    ScenarioDoc,
+    SseStep,
+)
 from tessa_api.schemas.scenarios import ScenarioIssue, ScenarioValidation
 from tessa_api.services.manifest_loader import (
     LoadedDocument,
@@ -20,8 +27,22 @@ from tessa_api.services.manifest_loader import (
     to_pointer,
 )
 from tessa_api.services.plan_builder import cleanup_declared, writes_data
-from tessa_api.services.scenario_truth_checks import OracleView, check_truth_references
+from tessa_api.services.scenario_cases import (
+    CASES_KEY,
+    case_references,
+    malformed_case_references,
+)
+from tessa_api.services.scenario_truth_checks import (
+    OracleView,
+    check_truth_references,
+    oracle_issues,
+)
 from tessa_api.services.scenario_variables import BUILT_IN_VARIABLES, built_in_names
+from tessa_api.services.selector_lint import (
+    BRITTLE_SELECTOR_CODE,
+    brittle_selector_message,
+    brittle_selector_reason,
+)
 
 SCENARIO_FILE = "scenario.yaml"
 MAX_REPORTED_ISSUES = 100
@@ -31,6 +52,8 @@ MAX_LISTED_NAMES = 20
 WRITE_METHODS = frozenset({"POST", "PUT", "PATCH", "DELETE"})
 TOOLS_KEY = "tools"
 STEPS_KEY = "steps"
+CRITERIA_KEY = "criteria"
+PROVES_KEY = "proves"
 
 STEP_KINDS_BY_INTERFACE_KIND: Mapping[AdapterKind, frozenset[str]] = {
     AdapterKind.http: frozenset({"http"}),
@@ -69,6 +92,7 @@ class ScenarioBundleView:
     environment_names: frozenset[str]
     oracles: Mapping[str, OracleView] = field(default_factory=dict)
     tool_names: frozenset[str] = frozenset()
+    criterion_ids: frozenset[str] = frozenset()
 
     def vocabulary(self) -> BundleVocabulary:
         return BundleVocabulary(
@@ -158,6 +182,16 @@ def declared_tool_names(manifest: Mapping[str, Any]) -> frozenset[str]:
     return frozenset(names)
 
 
+def declared_criterion_ids(manifest: Mapping[str, Any]) -> frozenset[str]:
+    ids: set[str] = set()
+    for feature in mapping_items(manifest.get("features")):
+        for criterion in mapping_items(feature.get(CRITERIA_KEY)):
+            identifier = criterion.get("id")
+            if isinstance(identifier, str):
+                ids.add(identifier)
+    return frozenset(ids)
+
+
 def feature_reach(feature: Mapping[str, Any], role_ids: frozenset[str]) -> FeatureReach:
     roles = frozenset(string_list(feature.get("roles")))
     kind = known_feature_kind(feature.get("kind"))
@@ -201,6 +235,7 @@ def build_scenario_view(
         environment_names=frozenset(environment_names),
         oracles={oracle.name: oracle for oracle in oracles},
         tool_names=declared_tool_names(manifest),
+        criterion_ids=declared_criterion_ids(manifest),
     )
 
 
@@ -412,6 +447,19 @@ def check_tools(collector: IssueCollector, view: ScenarioBundleView, document: S
             collector.error("unknown_tool", known_tools_message(name, view.tool_names), loc)
 
 
+def check_criteria(
+    collector: IssueCollector, view: ScenarioBundleView, document: ScenarioDoc
+) -> None:
+    for position, criterion_id in enumerate(document.proves):
+        if criterion_id not in view.criterion_ids:
+            collector.error(
+                "unknown_criterion",
+                f"Criterion {criterion_id!r} is not an acceptance criterion of any feature in "
+                "the bundle manifest",
+                (PROVES_KEY, position),
+            )
+
+
 def check_references(
     collector: IssueCollector, view: ScenarioBundleView, document: ScenarioDoc
 ) -> None:
@@ -421,6 +469,58 @@ def check_references(
     check_feature_reach(collector, view, document)
     check_truth(collector, view, document)
     check_tools(collector, view, document)
+    check_criteria(collector, view, document)
+
+
+def check_cases(
+    collector: IssueCollector, view: ScenarioBundleView, document: ScenarioDoc, data: Any
+) -> None:
+    for loc, text in walk_strings(data, ()):
+        for reference in malformed_case_references(text):
+            collector.error(
+                "invalid_case_reference",
+                f"{reference} is not a valid case reference; write ${{case.<column>}} with a "
+                "column name of letters, digits and underscores",
+                loc,
+            )
+    references = list(case_references(data, ()))
+    for loc, column in references:
+        if not inside_steps(loc):
+            collector.error(
+                "case_reference_not_available",
+                f"${{case.{column}}} is only resolved inside steps",
+                loc,
+            )
+        elif document.cases is None:
+            collector.error(
+                "case_without_cases",
+                f"${{case.{column}}} needs a cases section that says where the cases come from",
+                loc,
+            )
+    cases = document.cases
+    if cases is None:
+        return
+    if cases.source.oracle is not None:
+        _, issues = oracle_issues(cases.source.oracle, {}, (CASES_KEY, "from"), view.oracles)
+        for issue in issues:
+            collector.add(issue.severity, issue.code, issue.message, issue.loc)
+    if not any(inside_steps(loc) for loc, _ in references):
+        collector.warning(
+            "cases_not_referenced",
+            "No step uses ${case.<column>}, so every case runs the same steps",
+            (CASES_KEY,),
+        )
+
+
+def check_source(collector: IssueCollector, document: ScenarioDoc) -> None:
+    if document.proves or document.from_code or document.synthetic:
+        return
+    collector.warning(
+        "scenario_without_source",
+        "The scenario names no source: list the criteria it proves in proves, or set "
+        "from_code: true when it is written from the code alone",
+        (PROVES_KEY,),
+    )
 
 
 def check_lints(collector: IssueCollector, view: ScenarioBundleView, document: ScenarioDoc) -> None:
@@ -451,6 +551,33 @@ def check_lints(collector: IssueCollector, view: ScenarioBundleView, document: S
                     f"{step.request.method} request",
                     ("steps", index, "request", "method"),
                 )
+
+
+def browser_targets(document: ScenarioDoc) -> Iterable[tuple[BrowserTarget, Location]]:
+    for index, step in enumerate(document.steps):
+        if not isinstance(step, BrowserStep):
+            continue
+        if step.target is not None:
+            yield step.target, (STEPS_KEY, index, "target")
+        dom_state = step.expect.dom_state
+        if dom_state is None:
+            continue
+        for group, targets in (("visible", dom_state.visible), ("hidden", dom_state.hidden)):
+            for position, target in enumerate(targets):
+                yield target, (STEPS_KEY, index, "expect", "dom_state", group, position)
+
+
+def check_selectors(collector: IssueCollector, document: ScenarioDoc) -> None:
+    for target, loc in browser_targets(document):
+        if target.selector is None:
+            continue
+        reason = brittle_selector_reason(target.selector)
+        if reason is not None:
+            collector.warning(
+                BRITTLE_SELECTOR_CODE,
+                brittle_selector_message(target.selector, reason),
+                (*loc, "selector"),
+            )
 
 
 def normalised_document(document: ScenarioDoc) -> dict[str, Any]:
@@ -508,7 +635,10 @@ def validate_scenario_text(
     check_references(collector, view, document)
     check_placeholders(collector, loaded.data, view.environment_names)
     check_built_ins(collector, loaded.data)
+    check_cases(collector, view, document, loaded.data)
     check_lints(collector, view, document)
+    check_selectors(collector, document)
+    check_source(collector, document)
     validation = collector.validation()
     return ScenarioCheck(
         validation=validation, document=document, parsed=normalised_document(document)

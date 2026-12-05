@@ -8,7 +8,7 @@ export interface KnownGapMove {
   error: unknown;
   open: (finding: FindingSummary) => void;
   close: () => void;
-  submit: (reason: string) => void;
+  submit: (reason: string, waiverExpiresAt: string) => void;
 }
 
 export function useKnownGapMove(move: MoveFinding["move"]): KnownGapMove {
@@ -26,22 +26,24 @@ export function useKnownGapMove(move: MoveFinding["move"]): KnownGapMove {
     setTarget(null);
   }
 
-  function submit(reason: string): void {
+  function submit(reason: string, waiverExpiresAt: string): void {
     if (target === null || pending) {
       return;
     }
     setPending(true);
     setError(null);
-    void move(target, "known_gap", { knownGapReason: reason, reportErrors: false }).then(
-      (outcome) => {
-        setPending(false);
-        if (outcome.ok) {
-          setTarget(null);
-        } else {
-          setError(outcome.error);
-        }
-      },
-    );
+    void move(target, "known_gap", {
+      knownGapReason: reason,
+      waiverExpiresAt,
+      reportErrors: false,
+    }).then((outcome) => {
+      setPending(false);
+      if (outcome.ok) {
+        setTarget(null);
+      } else {
+        setError(outcome.error);
+      }
+    });
   }
 
   return { target, pending, error, open, close, submit };

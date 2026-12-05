@@ -32,6 +32,7 @@ from tessa_api.schemas.oracles import DbCheck
 from tessa_api.schemas.runs import RunScenarioAttempt
 from tessa_api.schemas.steps import Tier0Failure, Tier0Result
 from tessa_api.schemas.temporal import FindingCandidate
+from tessa_api.services.findings.broken_requirement import broken_requirement_fingerprint
 from tessa_api.services.findings.classify import (
     CHECK_FLAKY,
     CHECK_SKIPPED_PREFIX,
@@ -48,6 +49,7 @@ from tessa_api.services.findings.severity import (
 from tessa_api.services.findings.signals import (
     PROBES_FAILED_CODE,
     SCENARIO_TIMEOUT_CODE,
+    VALUE_LIMIT,
     Signal,
     StepView,
     attempt_error_signal,
@@ -59,9 +61,12 @@ from tessa_api.services.findings.signals import (
     verdict_signals,
 )
 from tessa_api.services.grading_rules import clip_text
+from tessa_api.services.invariants.oracle_evidence import OracleEvidence
 from tessa_api.services.probe_specs import ProbeSpec
 from tessa_api.services.seed_resolution import parse_stored_manifest
 
+ORACLE_CHECK = "oracle"
+ORACLE_ROWS_CODE = "oracle_rows"
 MAX_CANDIDATES = 100
 TITLE_LIMIT = 200
 MAX_LISTED_SCENARIOS = 5
@@ -89,6 +94,7 @@ class ScenarioContext:
     skip_reason: SkipReason | None
     verdict: Verdict | None
     attempts: tuple[RunScenarioAttempt, ...]
+    broken_criteria: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -99,6 +105,7 @@ class InvariantFailure:
     invariant_id: str
     status: VerdictStatus
     message: str
+    evidence: OracleEvidence | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -110,6 +117,7 @@ class CandidateInputs:
     violated_probes: Mapping[uuid.UUID, tuple[ProbeSpec, ...]]
     feature_kinds: Mapping[str, FeatureKind]
     role_levels: Mapping[str, int]
+    oracle_rules: Mapping[str, str] = field(default_factory=dict)
 
 
 @dataclass(frozen=True, slots=True)
@@ -121,6 +129,7 @@ class Location:
     feature_id: str | None
     role: str | None
     interface_id: str | None
+    broken_criteria: tuple[str, ...] = ()
 
 
 NOWHERE = Location(None, None, None, None, None, None, None)
@@ -137,6 +146,7 @@ def location_of(scenario: ScenarioContext | None) -> Location:
         feature_id=scenario.feature_id,
         role=scenario.role,
         interface_id=scenario.interface_id,
+        broken_criteria=scenario.broken_criteria,
     )
 
 
@@ -182,6 +192,15 @@ def parsed_attempts(raw: Iterable[Mapping[str, Any]]) -> tuple[RunScenarioAttemp
     return tuple(sorted(attempts, key=lambda attempt: attempt.attempt))
 
 
+def parsed_evidence(raw: Mapping[str, Any] | None) -> OracleEvidence | None:
+    if raw is None:
+        return None
+    try:
+        return OracleEvidence.model_validate(raw)
+    except ValidationError:
+        return None
+
+
 def parsed_tier0_failures(raw: Mapping[str, Any]) -> tuple[Tier0Failure, ...]:
     try:
         return tuple(Tier0Result.model_validate(raw).failures)
@@ -208,9 +227,22 @@ def parsed_status_code(raw: str | None) -> int | None:
         return None
 
 
+def broken_criteria_of(broken_requirement: bool, proves: object) -> tuple[str, ...]:
+    if not broken_requirement or not isinstance(proves, list):
+        return ()
+    return tuple(sorted({item for item in proves if isinstance(item, str)}))
+
+
 async def load_scenarios(session: AsyncSession, run_id: uuid.UUID) -> tuple[ScenarioContext, ...]:
     rows = await session.execute(
-        select(RunScenarioRow, ScenarioRow.title, ScenarioRow.family, ScenarioRow.feature_id)
+        select(
+            RunScenarioRow,
+            ScenarioRow.title,
+            ScenarioRow.family,
+            ScenarioRow.feature_id,
+            ScenarioRow.broken_requirement,
+            ScenarioRow.parsed["proves"].label("proves"),
+        )
         .join(ScenarioRow, ScenarioRow.id == RunScenarioRow.scenario_id)
         .where(RunScenarioRow.run_id == run_id)
         .order_by(ScenarioRow.family, ScenarioRow.title, RunScenarioRow.role, RunScenarioRow.id)
@@ -228,8 +260,9 @@ async def load_scenarios(session: AsyncSession, run_id: uuid.UUID) -> tuple[Scen
             skip_reason=run_scenario.skip_reason,
             verdict=parsed_verdict(run_scenario.verdict),
             attempts=parsed_attempts(run_scenario.attempts),
+            broken_criteria=broken_criteria_of(broken, proves),
         )
-        for run_scenario, title, family, feature_id in rows
+        for run_scenario, title, family, feature_id, broken, proves in rows
     )
 
 
@@ -251,6 +284,7 @@ async def load_invariant_failures(
             invariant_id=row.invariant_id,
             status=row.status,
             message=row.message,
+            evidence=parsed_evidence(row.evidence),
         )
         for row in rows
     )
@@ -355,6 +389,9 @@ async def load_candidate_inputs(
         if manifest is None
         else {item.id: item.kind for item in manifest.features},
         role_levels={} if manifest is None else {item.id: item.level for item in manifest.roles},
+        oracle_rules={}
+        if manifest is None
+        else {item.id: item.rule for item in manifest.invariants if item.check == ORACLE_CHECK},
     )
 
 
@@ -443,15 +480,7 @@ class CandidateAssembler:
         classification = signal.classification
         title = title_of(signal, location)
         return FindingCandidate(
-            fingerprint=compute_fingerprint(
-                self.inputs.target_id,
-                classification.finding_class,
-                classification.check,
-                location.feature_id,
-                location.interface_id,
-                location.role,
-                signal.signal,
-            ),
+            fingerprint=self.fingerprint_of(signal, location),
             finding_class=classification.finding_class,
             severity=self.severity_of(classification, location),
             title=title,
@@ -472,6 +501,26 @@ class CandidateAssembler:
             evidence=evidence_of(signal, location, step, extra),
             expected=compact_value(signal.expected),
             actual=compact_value(signal.actual),
+        )
+
+    def fingerprint_of(self, signal: Signal, location: Location) -> str:
+        classification = signal.classification
+        if (
+            location.broken_criteria
+            and location.scenario_id is not None
+            and classification.finding_class is FindingClass.wrong_result
+        ):
+            return broken_requirement_fingerprint(
+                self.inputs.target_id, location.scenario_id, location.broken_criteria
+            )
+        return compute_fingerprint(
+            self.inputs.target_id,
+            classification.finding_class,
+            classification.check,
+            location.feature_id,
+            location.interface_id,
+            location.role,
+            signal.signal,
         )
 
     def severity_of(self, classification: Classification, location: Location) -> Severity:
@@ -499,6 +548,10 @@ class CandidateAssembler:
             )
             step = None if failure.step_id is None else self.steps.get(failure.step_id)
             self.covered.add((failure.run_scenario_id, failure.attempt, failure.invariant_id))
+            rule = self.inputs.oracle_rules.get(failure.invariant_id)
+            if rule is not None and failure.status is VerdictStatus.fail:
+                self.add_oracle_violation(failure, rule, scenario)
+                continue
             signal = invariant_signal(
                 failure.invariant_id,
                 failure.message,
@@ -506,6 +559,35 @@ class CandidateAssembler:
                 flaky=failure.status is VerdictStatus.flaky,
             )
             self.add(signal, location_of(scenario), step, failure.attempt)
+
+    def add_oracle_violation(
+        self, failure: InvariantFailure, rule: str, scenario: ScenarioContext | None
+    ) -> None:
+        invariant_id = failure.invariant_id
+        evidence = failure.evidence
+        rows: list[JsonValue] = []
+        if evidence is not None:
+            rows.extend(evidence.rows)
+        signal = Signal(
+            classification=Classification(
+                FindingClass.invariant_violation, invariant_id, invariant_id
+            ),
+            signal=normalize_signal(f"{invariant_id} violated"),
+            summary=safe_text(f"Invariant {invariant_id} is violated: {rule}", TITLE_LIMIT),
+            expected=f"invariant {invariant_id} holds: its oracle returns no rows",
+            actual=compact_value(rows) if rows else safe_text(failure.message),
+            reason_code=ORACLE_ROWS_CODE,
+        )
+        extra: dict[str, JsonValue] = {"rule": safe_text(rule, VALUE_LIMIT)}
+        if evidence is not None:
+            extra.update(
+                oracle=evidence.oracle,
+                row_count=evidence.row_count,
+                rows_truncated=evidence.rows_truncated,
+                offending_rows=rows,
+            )
+        after = None if scenario is None else scenario.title
+        self.add(signal, NOWHERE, None, failure.attempt, extra, after)
 
     def add_steps(self) -> None:
         for step in self.inputs.steps:

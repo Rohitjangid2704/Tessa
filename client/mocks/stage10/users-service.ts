@@ -27,7 +27,6 @@ export function toUser({ user, profile }: UserRow): User {
     name: user.name,
     role: user.role,
     is_active: user.isActive,
-    team_ids: [...profile.teamIds],
     created_at: profile.createdAt,
     last_login_at: profile.lastLoginAt,
   };

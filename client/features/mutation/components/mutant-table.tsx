@@ -8,7 +8,6 @@ import { DateTime } from "@/components/date-time";
 import { EmptyState } from "@/components/states/empty-state";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { DeleteConfirm } from "@/features/simulators/components/delete-confirm";
 import type { Target } from "@/features/targets/types";
 import { useCanDo } from "@/lib/auth/can";
 import { useHydrated } from "@/lib/use-hydrated";
@@ -17,15 +16,13 @@ import { useDeleteMutant } from "../mutations";
 import { mutantsQuery } from "../queries";
 import { MUTANTS_PROMPT_ANCHOR } from "../schemas";
 import type { Mutant } from "../types";
+import { DeleteConfirm } from "./delete-confirm";
 import { MutantFormDialog } from "./mutant-form-dialog";
 import { MutantStatusBadge, MutationOutcomeBadge } from "./mutant-badges";
 import { MutantStatusDialog } from "./mutant-status-dialog";
 import { RunMutationDialog } from "./run-mutation-dialog";
 
-type DialogState =
-  | { kind: "new" }
-  | { kind: "edit" | "status" | "run"; mutant: Mutant }
-  | null;
+type DialogState = { kind: "new" } | { kind: "edit" | "status" | "run"; mutant: Mutant } | null;
 
 export type MutantTableProps = {
   target: Target;
@@ -112,11 +109,7 @@ function RowActions({ mutant, target, onOpen }: RowActionsProps) {
   );
 }
 
-function mutantColumns(
-  showActions: boolean,
-  target: Target,
-  onOpen: RowActionsProps["onOpen"],
-) {
+function mutantColumns(showActions: boolean, target: Target, onOpen: RowActionsProps["onOpen"]) {
   const base = [
     helper.display({
       id: "name",
@@ -128,7 +121,7 @@ function mutantColumns(
           <div className="flex min-w-56 flex-col gap-0.5">
             <span className="font-mono text-sm font-medium wrap-anywhere">{mutant.name}</span>
             <span className="line-clamp-2 text-xs text-muted-foreground">{mutant.description}</span>
-            <span className="font-mono text-xs text-muted-foreground wrap-anywhere">
+            <span className="font-mono text-xs wrap-anywhere text-muted-foreground">
               {mutant.branch}
             </span>
           </div>
@@ -159,7 +152,7 @@ function mutantColumns(
           <div className="flex min-w-40 flex-col items-start gap-1">
             <MutantStatusBadge status={mutant.status} />
             {mutant.base_url === null ? null : (
-              <span className="font-mono text-xs text-muted-foreground wrap-anywhere">
+              <span className="font-mono text-xs wrap-anywhere text-muted-foreground">
                 {mutant.base_url}
               </span>
             )}
@@ -242,7 +235,9 @@ export function MutantTable({ target }: MutantTableProps) {
         />
       ) : (
         <>
-          {registerButton === null ? null : <div className="flex justify-end">{registerButton}</div>}
+          {registerButton === null ? null : (
+            <div className="flex justify-end">{registerButton}</div>
+          )}
           <DataTable<Mutant>
             label="Mutants"
             columns={mutantColumns(writeAccess.allowed || runAccess.allowed, target, setDialog)}

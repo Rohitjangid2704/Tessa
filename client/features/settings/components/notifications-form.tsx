@@ -5,16 +5,13 @@ import { useId, useState, type FormEvent } from "react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
+import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Switch } from "@/components/ui/switch";
-import { Textarea } from "@/components/ui/textarea";
 import type {
   NotificationSettings,
   NotificationSettingsPatch,
   SettingsRead,
 } from "@/lib/api/types";
-import { describeEmailListProblem, formatEmailList, parseEmailList } from "@/lib/email-list";
-import { NOTIFICATION_EMAIL_PLACEHOLDER } from "../notification-definitions";
 import { useGroupSave, type GroupSave } from "../use-group-save";
 import { useReportDirty } from "../unsaved-changes";
 
@@ -23,16 +20,12 @@ export interface NotificationsFormProps {
   readOnly: boolean;
 }
 
-const NOTIFICATION_LEAVES = ["slack_enabled", "email_to"] as const;
+const NOTIFICATION_LEAVES = ["slack_enabled"] as const;
 const SAVED_MESSAGE = "Notification settings saved.";
 const DIRTY_SECTION = "notifications";
 
-function sameAddresses(left: readonly string[], right: readonly string[]): boolean {
-  return left.length === right.length && left.every((address, index) => address === right[index]);
-}
-
 function revisionOf(notifications: NotificationSettings): string {
-  return JSON.stringify([notifications.slack_enabled, notifications.email_to]);
+  return JSON.stringify([notifications.slack_enabled]);
 }
 
 interface BodyProps {
@@ -43,45 +36,24 @@ interface BodyProps {
 }
 
 function NotificationsFormBody({ notifications, slackWebhookSet, readOnly, group }: BodyProps) {
-  const baseId = useId();
-  const slackId = `${baseId}-slack`;
-  const emailsId = `${baseId}-emails`;
-  const emailsHelpId = `${emailsId}-help`;
-  const emailsErrorId = `${emailsId}-error`;
+  const slackId = `${useId()}-slack`;
   const [slackEnabled, setSlackEnabled] = useState(notifications.slack_enabled);
-  const [emailsText, setEmailsText] = useState(() => formatEmailList(notifications.email_to));
-  const [attempted, setAttempted] = useState(false);
 
-  const parsed = parseEmailList(emailsText);
-  const clientProblem = describeEmailListProblem(parsed);
-  const slackChanged = slackEnabled !== notifications.slack_enabled;
-  const emailsChanged =
-    parsed.invalid.length > 0 || !sameAddresses(parsed.emails, notifications.email_to);
-  const changeCount = Number(slackChanged) + Number(emailsChanged);
+  const changeCount = Number(slackEnabled !== notifications.slack_enabled);
   useReportDirty(DIRTY_SECTION, changeCount > 0);
-  const emailError = (attempted ? clientProblem : null) ?? group.failure?.fieldMessages.email_to;
   const slackError = group.failure?.fieldMessages.slack_enabled;
 
   function submit(event: FormEvent<HTMLFormElement>): void {
     event.preventDefault();
-    setAttempted(true);
-    if (clientProblem !== null || changeCount === 0) {
+    if (changeCount === 0) {
       return;
     }
-    const patch: NotificationSettingsPatch = {};
-    if (slackChanged) {
-      patch.slack_enabled = slackEnabled;
-    }
-    if (emailsChanged) {
-      patch.email_to = parsed.emails;
-    }
+    const patch: NotificationSettingsPatch = { slack_enabled: slackEnabled };
     group.submit({ notifications: patch });
   }
 
   function discard(): void {
     setSlackEnabled(notifications.slack_enabled);
-    setEmailsText(formatEmailList(notifications.email_to));
-    setAttempted(false);
     group.clearFeedback();
   }
 
@@ -122,32 +94,6 @@ function NotificationsFormBody({ notifications, slackWebhookSet, readOnly, group
             posted.
           </p>
         ) : null}
-        <Field data-leaf="notifications.email_to" data-invalid={emailError ? true : undefined}>
-          <FieldLabel htmlFor={emailsId}>Email summaries to</FieldLabel>
-          <Textarea
-            id={emailsId}
-            rows={4}
-            value={emailsText}
-            readOnly={readOnly}
-            disabled={group.isSaving}
-            spellCheck={false}
-            autoComplete="off"
-            placeholder={NOTIFICATION_EMAIL_PLACEHOLDER}
-            aria-invalid={emailError ? true : undefined}
-            aria-describedby={[emailsHelpId, emailError ? emailsErrorId : null]
-              .filter((entry) => entry !== null)
-              .join(" ")}
-            onChange={(event) => {
-              setEmailsText(event.target.value);
-              group.clearFeedback();
-            }}
-          />
-          <FieldDescription id={emailsHelpId}>
-            One address per line, or separated by commas. Schedules choose whether to send these
-            mails; this list is the default audience.
-          </FieldDescription>
-          {emailError ? <FieldError id={emailsErrorId}>{emailError}</FieldError> : null}
-        </Field>
       </FieldGroup>
       {readOnly ? null : (
         <div className="flex flex-wrap items-center gap-3">
@@ -187,8 +133,8 @@ export function NotificationsForm({ settings, readOnly }: NotificationsFormProps
           Notifications
         </CardTitle>
         <CardDescription>
-          Where Tessa announces finished scheduled runs, regressions and spent budgets. The bell
-          in the header always shows them.
+          Where Tessa announces finished scheduled runs, regressions and spent budgets. The bell in
+          the header always shows them.
         </CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">

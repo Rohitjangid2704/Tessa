@@ -14,13 +14,17 @@ from tessa_api.schemas.enums import (
     VerdictStatus,
 )
 from tessa_api.schemas.findings import FindingSummary
-from tessa_api.schemas.reports import RunReport
+from tessa_api.schemas.measure import CaseFailure
+from tessa_api.schemas.reports import MeasuredScenario, RunReport
 from tessa_api.schemas.run_stats import FamilyStats, InvariantStats, RunDiff, RunDiffItem
 
 TEMPLATE_DIRECTORY = Path(__file__).resolve().parent / "report_templates"
 TEMPLATE_NAME = "run_report.html.j2"
 DIFF_ROWS_MAX = 200
 FINDING_ROWS_MAX = 200
+MEASURED_FAILING_ROWS_MAX = 20
+MEASURED_HEADING = "Scenarios over a table of cases"
+NO_THRESHOLD = "no threshold"
 REASON_MAX_CHARS = 240
 CLIP_SUFFIX = "..."
 NOT_AVAILABLE = "n/a"
@@ -97,6 +101,13 @@ class Section:
 
 
 @dataclass(frozen=True, slots=True)
+class MeasuredBlock:
+    summary: Section
+    failing: Section | None
+    not_shown: str | None
+
+
+@dataclass(frozen=True, slots=True)
 class Tile:
     label: str
     value: str
@@ -113,6 +124,8 @@ class ReportView:
     generated_at: str
     tiles: tuple[Tile, ...]
     sections: tuple[Section, ...]
+    measured_heading: str
+    measured: tuple[MeasuredBlock, ...]
 
 
 def clip(text: str, limit: int) -> str:
@@ -129,6 +142,13 @@ def format_time(value: datetime | None) -> str:
 
 def format_percent(value: float | None) -> str:
     return NOT_AVAILABLE if value is None else f"{value * 100:.0f}%"
+
+
+def format_rate(value: float) -> str:
+    percent = round(value * 100, 1)
+    if percent >= 100 and value < 1:
+        percent = 99.9
+    return f"{percent:g}%"
 
 
 def format_usd(value: float) -> str:
@@ -338,6 +358,91 @@ def tier_section(report: RunReport) -> Section:
     return Section("Verdicts by grading tier", table, "")
 
 
+def trust_section(report: RunReport) -> Section:
+    trust = report.trust
+    power = (
+        NOT_AVAILABLE
+        if trust.suite_power is None
+        else f"{format_percent(trust.suite_power)} of {trust.mutants} mutants killed"
+    )
+    agreement = (
+        f"too few labels ({trust.judge_labels})"
+        if trust.judge_agreement is None
+        else f"kappa {trust.judge_agreement:.2f} over {trust.judge_labels} labels"
+    )
+    tiers = trust.verdicts_by_tier
+    rows = (
+        ("Suite power", power, f"latest mutation run {format_time(trust.mutation_measured_at)}"),
+        ("Judge agreement", agreement, "the judge against human labels"),
+        (
+            "Verdicts by tier",
+            f"code {tiers.code}, Laya {tiers.laya}, judge {tiers.judge}, human {tiers.human}",
+            f"{trust.uncertain} still uncertain; uncertain never counts as a pass",
+        ),
+        ("Pass^k", format_percent(trust.pass_hat_k), "scenarios whose k attempts all passed"),
+        ("Flaky rate", format_percent(trust.flaky_rate), "scenarios with a flaky verdict"),
+    )
+    table = Table(
+        ("Measure", "Value", "Basis"),
+        tuple(tuple(Cell(text) for text in row) for row in rows),
+    )
+    return Section("How far to trust these verdicts", table, "")
+
+
+def case_columns_text(case: dict[str, str]) -> str:
+    return ", ".join(f"{key}={value}" for key, value in case.items()) or NOT_AVAILABLE
+
+
+def failing_case_row(failure: CaseFailure) -> tuple[Cell, ...]:
+    return (
+        number_cell(failure.index),
+        text_cell(case_columns_text(failure.case)),
+        text_cell(clip(failure.reason, REASON_MAX_CHARS)),
+    )
+
+
+def measure_summary_text(item: MeasuredScenario) -> str:
+    measure = item.measure
+    threshold = (
+        NO_THRESHOLD if measure.min_rate is None else f"threshold {format_rate(measure.min_rate)}"
+    )
+    result = f"{measure.passed} of {measure.total} cases ({format_rate(measure.rate)})"
+    return f"{result}, {threshold}"
+
+
+def measured_block(item: MeasuredScenario) -> MeasuredBlock:
+    summary = Table(
+        ("Scenario", "Result", "Status"),
+        (
+            (
+                text_cell(item.title),
+                text_cell(measure_summary_text(item)),
+                badge_cell(item.verdict_status.value, VERDICT_TONES[item.verdict_status]),
+            ),
+        ),
+    )
+    shown = item.measure.failing[:MEASURED_FAILING_ROWS_MAX]
+    not_shown = max(item.measure.failing_total - len(shown), 0)
+    failing = (
+        Section(
+            "",
+            Table(("Index", "Columns", "Reason"), tuple(failing_case_row(f) for f in shown)),
+            "",
+        )
+        if shown
+        else None
+    )
+    return MeasuredBlock(
+        summary=Section("", summary, ""),
+        failing=failing,
+        not_shown=f"{not_shown} more not shown" if not_shown else None,
+    )
+
+
+def measured_blocks(scenarios: Sequence[MeasuredScenario]) -> tuple[MeasuredBlock, ...]:
+    return tuple(measured_block(item) for item in scenarios)
+
+
 def bundle_description(bundle_version: int | None, bundle_hash: str | None) -> str:
     if bundle_version is None:
         return NOT_AVAILABLE
@@ -399,6 +504,7 @@ def build_view(report: RunReport, base_url: str) -> ReportView:
         generated_at=format_time(report.generated_at),
         tiles=tiles_of(report),
         sections=(
+            trust_section(report),
             diff_section(report.diff),
             finding_section(report.findings, root),
             family_section(report.stats.families),
@@ -407,6 +513,8 @@ def build_view(report: RunReport, base_url: str) -> ReportView:
             tier_section(report),
             configuration_section(report),
         ),
+        measured_heading=MEASURED_HEADING,
+        measured=measured_blocks(report.measured_scenarios),
     )
 
 

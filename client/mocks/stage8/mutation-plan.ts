@@ -34,21 +34,23 @@ function candidateScenarioIds(store: StageTwoStore, targetId: string): string[] 
     .sort();
 }
 
-function catchersOf(
-  store: StageTwoStore,
-  mutant: Mutant,
-  invariantId: string,
-): string[] {
+function catchersOf(store: StageTwoStore, mutant: Mutant, invariantId: string): string[] {
   const pool = candidateScenarioIds(store, mutant.target_id);
-  const wanted = 1 + stableInt(0, MAX_CATCHERS_PER_OUTCOME - 1, "mutation_catchers", mutant.name, invariantId);
+  const wanted =
+    1 + stableInt(0, MAX_CATCHERS_PER_OUTCOME - 1, "mutation_catchers", mutant.name, invariantId);
   if (pool.length === 0) {
     return Array.from({ length: wanted }, (_, index) =>
       stableId("scenario_mutation_catch", mutant.name, invariantId, index),
     );
   }
   const picked = new Set<string>();
-  for (let attempt = 0; picked.size < Math.min(wanted, pool.length) && attempt < pool.length * 4; attempt += 1) {
-    const chosen = pool[stableInt(0, pool.length - 1, "mutation_catch", mutant.name, invariantId, attempt)];
+  for (
+    let attempt = 0;
+    picked.size < Math.min(wanted, pool.length) && attempt < pool.length * 4;
+    attempt += 1
+  ) {
+    const chosen =
+      pool[stableInt(0, pool.length - 1, "mutation_catch", mutant.name, invariantId, attempt)];
     if (chosen !== undefined) {
       picked.add(chosen);
     }

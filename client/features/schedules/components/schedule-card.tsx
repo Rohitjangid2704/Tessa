@@ -46,9 +46,6 @@ export function describeNotify(notify: Schedule["notify"]): string {
   if (notify.slack) {
     parts.push("Slack");
   }
-  if (notify.email.length > 0) {
-    parts.push(notify.email.length === 1 ? "1 email" : `${notify.email.length} emails`);
-  }
   return parts.length === 0 ? "Nobody" : parts.join(" and ");
 }
 

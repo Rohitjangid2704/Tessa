@@ -18,7 +18,6 @@ import type { Run } from "@/lib/api/types";
 import { useCan } from "@/lib/auth/can";
 import { isRunNotCancelable, useCancelRun } from "../mutations";
 import { isCancelableRunStatus } from "../run-status";
-import { isStoppableKind } from "./stop-run-button";
 
 export function describeCancelError(error: unknown): string {
   if (isRunNotCancelable(error)) {
@@ -66,9 +65,6 @@ export function CancelRunButton({ run }: { run: Run }) {
             <AlertDialogDescription>
               Scenarios that are running stop at their current step and the rest are skipped. A
               canceled run cannot be resumed.
-              {isStoppableKind(run.kind)
-                ? " Cancel drops candidates that are not verified yet; use Stop to let them finish verifying."
-                : ""}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

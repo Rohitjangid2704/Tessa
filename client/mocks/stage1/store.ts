@@ -16,6 +16,7 @@ export interface TargetRecord {
   appKind: Schemas["AppKind"];
   tier: Schemas["TargetTier"];
   allowProduction: boolean;
+  allowPush: boolean;
   targetToken: string;
   previousTargetToken: string | null;
   hints: Record<string, unknown>;

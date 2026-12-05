@@ -1,24 +1,11 @@
 import { createElement, type ComponentType, type ReactElement } from "react";
 import { payloadKindOf } from "@/features/adapters/registry";
-import { CliRequestView, CliResponseView, isCliRequest, isCliResponse } from "./cli";
 import {
   GraphqlRequestView,
   GraphqlResponseView,
   isGraphqlRequest,
   isGraphqlResponse,
 } from "./graphql";
-import {
-  PipelineRequestView,
-  PipelineResponseView,
-  isPipelineRequest,
-  isPipelineResponse,
-} from "./pipeline";
-import {
-  WebhookRequestView,
-  WebhookResponseView,
-  isWebhookRequest,
-  isWebhookResponse,
-} from "./webhook";
 import {
   WebsocketRequestView,
   WebsocketResponseView,
@@ -58,15 +45,6 @@ function defineAdapterView<RequestPayload, ResponsePayload>(
 
 const ADAPTER_VIEWS: ReadonlyMap<string, AdapterView> = new Map([
   [
-    "webhook",
-    defineAdapterView({
-      isRequest: isWebhookRequest,
-      isResponse: isWebhookResponse,
-      RequestView: WebhookRequestView,
-      ResponseView: WebhookResponseView,
-    }),
-  ],
-  [
     "websocket",
     defineAdapterView({
       isRequest: isWebsocketRequest,
@@ -82,24 +60,6 @@ const ADAPTER_VIEWS: ReadonlyMap<string, AdapterView> = new Map([
       isResponse: isGraphqlResponse,
       RequestView: GraphqlRequestView,
       ResponseView: GraphqlResponseView,
-    }),
-  ],
-  [
-    "cli",
-    defineAdapterView({
-      isRequest: isCliRequest,
-      isResponse: isCliResponse,
-      RequestView: CliRequestView,
-      ResponseView: CliResponseView,
-    }),
-  ],
-  [
-    "pipeline",
-    defineAdapterView({
-      isRequest: isPipelineRequest,
-      isResponse: isPipelineResponse,
-      RequestView: PipelineRequestView,
-      ResponseView: PipelineResponseView,
     }),
   ],
 ]);

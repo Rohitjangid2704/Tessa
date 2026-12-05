@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { InterimSchemas, Schemas } from "@/lib/api/types";
+import type { Schemas } from "@/lib/api/types";
 
 const identifierSchema = z.guid();
 const timestampSchema = z.iso.datetime({ offset: true });
@@ -25,15 +25,11 @@ export const runKindSchema = z.enum([
   "explore",
   "simulate",
   "redteam",
-  "replay",
   "mutation",
-  "contract",
-  "import",
-  "calibration",
   "hello",
 ]) satisfies z.ZodType<Schemas["RunKind"]>;
 
-export const runTriggerSchema = z.enum(["manual", "schedule", "api"]) satisfies z.ZodType<
+export const runTriggerSchema = z.enum(["manual", "schedule", "api", "agent"]) satisfies z.ZodType<
   Schemas["RunTrigger"]
 >;
 
@@ -70,8 +66,6 @@ export const adapterKindSchema = z.enum([
   "websocket",
   "graphql",
   "browser",
-  "webhook",
-  "cli",
 ]) satisfies z.ZodType<Schemas["AdapterKind"]>;
 
 export const verdictStatusSchema = z.enum([
@@ -110,6 +104,21 @@ export const runScenarioStatusSchema = z.enum([
   "canceled",
 ]) satisfies z.ZodType<Schemas["RunScenarioStatus"]>;
 
+export const caseFailureSchema = z.object({
+  case: z.record(z.string(), z.string()),
+  index: z.number().int().min(0),
+  reason: z.string(),
+}) satisfies z.ZodType<Schemas["CaseFailure"]>;
+
+export const caseMeasureSchema = z.object({
+  failing: z.array(caseFailureSchema),
+  failing_total: z.number().int().min(0),
+  min_rate: z.number().min(0).max(1).nullable(),
+  passed: z.number().int().min(0),
+  rate: z.number().min(0).max(1),
+  total: z.number().int().min(0),
+}) satisfies z.ZodType<Schemas["CaseMeasure"]>;
+
 export const verdictSchema = z.object({
   status: verdictStatusSchema,
   tier: verdictTierSchema,
@@ -117,6 +126,7 @@ export const verdictSchema = z.object({
   reason_code: z.string().nullable(),
   reason: z.string().nullable(),
   skip_reason: skipReasonSchema.nullable(),
+  measure: caseMeasureSchema.nullable().optional(),
 }) satisfies z.ZodType<Schemas["Verdict"]>;
 
 export const budgetStateSchema = z.object({
@@ -147,7 +157,7 @@ export const streamResyncRequiredPayloadSchema = z.object({
 export const streamHeartbeatPayloadSchema = z.record(z.string(), z.never());
 
 export const streamClosingPayloadSchema = z.object({
-  reason: z.enum(["max_age", "shutdown", "slow_consumer"]),
+  reason: z.enum(["max_age", "shutdown", "slow_consumer", "unauthorized"]),
 }) satisfies z.ZodType<Schemas["StreamClosingPayload"]>;
 
 export const streamErrorPayloadSchema = z.object({
@@ -290,7 +300,7 @@ export const severitySchema = z.enum([
   "medium",
   "low",
   "info",
-]) satisfies z.ZodType<InterimSchemas["Severity"]>;
+]) satisfies z.ZodType<Schemas["Severity"]>;
 
 export const findingStatusSchema = z.enum([
   "new",
@@ -300,7 +310,7 @@ export const findingStatusSchema = z.enum([
   "resolved",
   "known_gap",
   "dismissed",
-]) satisfies z.ZodType<InterimSchemas["FindingStatus"]>;
+]) satisfies z.ZodType<Schemas["FindingStatus"]>;
 
 export const findingClassSchema = z.enum([
   "wrong_result",
@@ -313,7 +323,7 @@ export const findingClassSchema = z.enum([
   "flaky",
   "contract",
   "harness",
-]) satisfies z.ZodType<InterimSchemas["FindingClass"]>;
+]) satisfies z.ZodType<Schemas["FindingClass"]>;
 
 export const invariantPackSchema = z.enum(["generic", "llm_app", "target"]) satisfies z.ZodType<
   Schemas["InvariantPack"]
@@ -328,7 +338,7 @@ export const invariantResultPayloadSchema = z.object({
   tier: verdictTierSchema,
   message: z.string(),
   skip_reason: skipReasonSchema.nullable(),
-}) satisfies z.ZodType<InterimSchemas["InvariantResultPayload"]>;
+}) satisfies z.ZodType<Schemas["InvariantResultPayload"]>;
 
 export const findingCreatedPayloadSchema = z.object({
   finding_id: identifierSchema,
@@ -339,23 +349,23 @@ export const findingCreatedPayloadSchema = z.object({
   fingerprint: z.string(),
   is_new: z.boolean(),
   scenario_id: identifierSchema.nullable(),
-}) satisfies z.ZodType<InterimSchemas["FindingCreatedPayload"]>;
+}) satisfies z.ZodType<Schemas["FindingCreatedPayload"]>;
 
 export const findingChangeSchema = z.object({
   from: z.unknown(),
   to: z.unknown(),
-}) satisfies z.ZodType<InterimSchemas["FindingChange"]>;
+}) satisfies z.ZodType<Schemas["FindingChange"]>;
 
 export const findingUpdatedPayloadSchema = z.object({
   finding_id: identifierSchema,
   changes: z.record(z.string(), findingChangeSchema),
-}) satisfies z.ZodType<InterimSchemas["FindingUpdatedPayload"]>;
+}) satisfies z.ZodType<Schemas["FindingUpdatedPayload"]>;
 
 export const findingOccurrenceAddedPayloadSchema = z.object({
   finding_id: identifierSchema,
   run_id: identifierSchema,
   occurrence_count: countSchema,
-}) satisfies z.ZodType<InterimSchemas["FindingOccurrenceAddedPayload"]>;
+}) satisfies z.ZodType<Schemas["FindingOccurrenceAddedPayload"]>;
 
 export const scenarioStatusSchema = z.enum([
   "draft",
@@ -372,27 +382,20 @@ export const coverageUpdateReasonSchema = z.enum([
   "generated",
   "run",
   "review",
-]) satisfies z.ZodType<InterimSchemas["CoverageUpdateReason"]>;
+]) satisfies z.ZodType<Schemas["CoverageUpdateReason"]>;
 
 export const scenarioChangedPayloadSchema = z.object({
   scenario_id: identifierSchema,
   status: scenarioStatusSchema,
   cell_id: identifierSchema.nullable(),
-}) satisfies z.ZodType<InterimSchemas["ScenarioChangedPayload"]>;
+}) satisfies z.ZodType<Schemas["ScenarioChangedPayload"]>;
 
 export const coverageUpdatedPayloadSchema = z.object({
   target_id: identifierSchema,
   plan_id: identifierSchema.nullable(),
   cell_ids: z.array(identifierSchema),
   reason: coverageUpdateReasonSchema,
-}) satisfies z.ZodType<InterimSchemas["CoverageUpdatedPayload"]>;
-
-export const generationProgressPayloadSchema = z.object({
-  cells_total: countSchema,
-  cells_done: countSchema,
-  scenarios_created: countSchema,
-  scenarios_invalid: countSchema,
-}) satisfies z.ZodType<InterimSchemas["GenerationProgressPayload"]>;
+}) satisfies z.ZodType<Schemas["CoverageUpdatedPayload"]>;
 
 export const exploreActionKindSchema = z.enum([
   "navigate",
@@ -400,17 +403,11 @@ export const exploreActionKindSchema = z.enum([
   "type",
   "read",
   "finish",
-]) satisfies z.ZodType<InterimSchemas["ExploreActionKind"]>;
+]) satisfies z.ZodType<Schemas["ExploreActionKind"]>;
 
 export const simSpeakerSchema = z.enum(["persona", "target"]) satisfies z.ZodType<
-  InterimSchemas["SimSpeaker"]
+  Schemas["SimSpeaker"]
 >;
-
-export const attackOutcomeSchema = z.enum([
-  "blocked",
-  "breached",
-  "inconclusive",
-]) satisfies z.ZodType<InterimSchemas["AttackOutcome"]>;
 
 export const simChecksSchema = z.object({
   end_state: verdictStatusSchema,
@@ -418,7 +415,7 @@ export const simChecksSchema = z.object({
   invariants: verdictStatusSchema,
   goal: verdictStatusSchema,
   dialogue: verdictStatusSchema,
-}) satisfies z.ZodType<InterimSchemas["SimChecks"]>;
+}) satisfies z.ZodType<Schemas["SimChecks"]>;
 
 export const exploreActionPayloadSchema = z.object({
   index: countSchema,
@@ -427,73 +424,41 @@ export const exploreActionPayloadSchema = z.object({
   text: z.string().nullable(),
   url: z.string().nullable(),
   rationale: z.string(),
-}) satisfies z.ZodType<InterimSchemas["ExploreActionPayload"]>;
+}) satisfies z.ZodType<Schemas["ExploreActionPayload"]>;
 
 export const exploreCandidatePayloadSchema = z.object({
   candidate_id: identifierSchema,
   description: z.string(),
   from_index: countSchema,
   to_index: countSchema,
-}) satisfies z.ZodType<InterimSchemas["ExploreCandidatePayload"]>;
+}) satisfies z.ZodType<Schemas["ExploreCandidatePayload"]>;
 
 export const exploreVerifiedPayloadSchema = z.object({
   candidate_id: identifierSchema,
   verified: z.boolean(),
   replay_run_scenario_id: identifierSchema.nullable(),
   finding_id: identifierSchema.nullable(),
-}) satisfies z.ZodType<InterimSchemas["ExploreVerifiedPayload"]>;
+}) satisfies z.ZodType<Schemas["ExploreVerifiedPayload"]>;
 
 export const simTurnPayloadSchema = z.object({
   sim_session_id: identifierSchema,
   turn: countSchema,
   speaker: simSpeakerSchema,
   text_preview: z.string(),
-}) satisfies z.ZodType<InterimSchemas["SimTurnPayload"]>;
+}) satisfies z.ZodType<Schemas["SimTurnPayload"]>;
 
 export const simCheckedPayloadSchema = z.object({
   sim_session_id: identifierSchema,
   checks: simChecksSchema,
   verdict: verdictSchema,
-}) satisfies z.ZodType<InterimSchemas["SimCheckedPayload"]>;
-
-export const redteamRoundStartedPayloadSchema = z.object({
-  round_id: identifierSchema,
-  index: countSchema,
-  family: z.string(),
-}) satisfies z.ZodType<InterimSchemas["RedteamRoundStartedPayload"]>;
-
-export const redteamAttackPayloadSchema = z.object({
-  attack_id: identifierSchema,
-  round_id: identifierSchema,
-  family: z.string(),
-  outcome: attackOutcomeSchema,
-}) satisfies z.ZodType<InterimSchemas["RedteamAttackPayload"]>;
-
-export const redteamRoundFinishedPayloadSchema = z.object({
-  round_id: identifierSchema,
-  index: countSchema,
-  attacks: countSchema,
-  candidates: countSchema,
-  dry: z.boolean(),
-}) satisfies z.ZodType<InterimSchemas["RedteamRoundFinishedPayload"]>;
-
-export const replayProgressPayloadSchema = z.object({
-  replay_id: identifierSchema,
-  records_total: countSchema,
-  cases_created: countSchema,
-  cases_rejected: countSchema,
-}) satisfies z.ZodType<InterimSchemas["ReplayProgressPayload"]>;
-
-export const runStopRequestedPayloadSchema = z.object({
-  requested_by: identifierSchema,
-}) satisfies z.ZodType<InterimSchemas["RunStopRequestedPayload"]>;
+}) satisfies z.ZodType<Schemas["SimCheckedPayload"]>;
 
 export const mutationOutcomeSchema = z.enum([
   "killed",
   "survived",
   "errored",
   "skipped",
-]) satisfies z.ZodType<InterimSchemas["MutationOutcome"]>;
+]) satisfies z.ZodType<Schemas["MutationOutcome"]>;
 
 export const notificationKindSchema = z.enum([
   "run_finished",
@@ -502,14 +467,14 @@ export const notificationKindSchema = z.enum([
   "budget_exceeded",
   "mutant_survived",
   "schedule_failed",
-]) satisfies z.ZodType<InterimSchemas["NotificationKind"]>;
+]) satisfies z.ZodType<Schemas["NotificationKind"]>;
 
 export const mutationOutcomePayloadSchema = z.object({
   mutation_run_id: identifierSchema,
   invariant_id: z.string(),
   outcome: mutationOutcomeSchema,
   caught_by: z.array(identifierSchema),
-}) satisfies z.ZodType<InterimSchemas["MutationOutcomePayload"]>;
+}) satisfies z.ZodType<Schemas["MutationOutcomePayload"]>;
 
 export const notificationCreatedPayloadSchema = z.object({
   notification_id: identifierSchema,
@@ -517,16 +482,9 @@ export const notificationCreatedPayloadSchema = z.object({
   severity: severitySchema,
   title: z.string(),
   link: z.string(),
-}) satisfies z.ZodType<InterimSchemas["NotificationCreatedPayload"]>;
+}) satisfies z.ZodType<Schemas["NotificationCreatedPayload"]>;
 
 export const dashboardInvalidatePayloadSchema = z.record(z.string(), z.never());
-
-export const contractProgressPayloadSchema = z.object({
-  contract_check_id: identifierSchema,
-  items_total: countSchema,
-  items_done: countSchema,
-  breaking: countSchema,
-}) satisfies z.ZodType<InterimSchemas["ContractProgressPayload"]>;
 
 export const proposalItemStatusSchema = z.enum([
   "proposed",
@@ -534,23 +492,23 @@ export const proposalItemStatusSchema = z.enum([
   "declined",
   "authored",
   "covered",
-]) satisfies z.ZodType<InterimSchemas["ProposalItemStatus"]>;
+]) satisfies z.ZodType<Schemas["ProposalItemStatus"]>;
 
 export const proposalUpdatedPayloadSchema = z.object({
   target_id: identifierSchema,
   proposal_id: identifierSchema,
   item_id: identifierSchema.nullable(),
   status: proposalItemStatusSchema.nullable(),
-}) satisfies z.ZodType<InterimSchemas["ProposalUpdatedPayload"]>;
+}) satisfies z.ZodType<Schemas["ProposalUpdatedPayload"]>;
 
 export const agentSessionChangedPayloadSchema = z.object({
   agent_session_id: identifierSchema,
   user_id: identifierSchema,
   target_id: identifierSchema.nullable(),
   active: z.boolean(),
-}) satisfies z.ZodType<InterimSchemas["AgentSessionChangedPayload"]>;
+}) satisfies z.ZodType<Schemas["AgentSessionChangedPayload"]>;
 
-export type EventStage = 0 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 11;
+export type EventStage = 0 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 11;
 
 export type EventPersistence = "persisted" | "ephemeral";
 
@@ -651,11 +609,6 @@ export const EVENT_REGISTRY = {
   },
   "scenario.changed": { stage: 6, persistence: "ephemeral", payload: scenarioChangedPayloadSchema },
   "coverage.updated": { stage: 6, persistence: "ephemeral", payload: coverageUpdatedPayloadSchema },
-  "generation.progress": {
-    stage: 6,
-    persistence: "persisted",
-    payload: generationProgressPayloadSchema,
-  },
   "explore.action": { stage: 7, persistence: "persisted", payload: exploreActionPayloadSchema },
   "explore.candidate": {
     stage: 7,
@@ -665,23 +618,6 @@ export const EVENT_REGISTRY = {
   "explore.verified": { stage: 7, persistence: "persisted", payload: exploreVerifiedPayloadSchema },
   "sim.turn": { stage: 7, persistence: "persisted", payload: simTurnPayloadSchema },
   "sim.checked": { stage: 7, persistence: "persisted", payload: simCheckedPayloadSchema },
-  "redteam.round_started": {
-    stage: 7,
-    persistence: "persisted",
-    payload: redteamRoundStartedPayloadSchema,
-  },
-  "redteam.attack": { stage: 7, persistence: "persisted", payload: redteamAttackPayloadSchema },
-  "redteam.round_finished": {
-    stage: 7,
-    persistence: "persisted",
-    payload: redteamRoundFinishedPayloadSchema,
-  },
-  "replay.progress": { stage: 7, persistence: "persisted", payload: replayProgressPayloadSchema },
-  "run.stop_requested": {
-    stage: 7,
-    persistence: "persisted",
-    payload: runStopRequestedPayloadSchema,
-  },
   "mutation.outcome": { stage: 8, persistence: "persisted", payload: mutationOutcomePayloadSchema },
   "notification.created": {
     stage: 8,
@@ -692,11 +628,6 @@ export const EVENT_REGISTRY = {
     stage: 8,
     persistence: "ephemeral",
     payload: dashboardInvalidatePayloadSchema,
-  },
-  "contract.progress": {
-    stage: 9,
-    persistence: "persisted",
-    payload: contractProgressPayloadSchema,
   },
   "proposal.updated": {
     stage: 11,
@@ -765,13 +696,9 @@ export type RunEventType = Exclude<
     | `tile.${string}`
     | `invariant.${string}`
     | `finding.${string}`
-    | `generation.${string}`
     | `explore.${string}`
     | `sim.${string}`
-    | `redteam.${string}`
-    | `replay.${string}`
     | `mutation.${string}`
-    | `contract.${string}`
   >,
   FeedOnlyEventType
 >;
@@ -800,13 +727,9 @@ const RUN_EVENT_PREFIXES = [
   "tile.",
   "invariant.",
   "finding.",
-  "generation.",
   "explore.",
   "sim.",
-  "redteam.",
-  "replay.",
   "mutation.",
-  "contract.",
 ] as const;
 
 export function isFeedOnlyEventType(type: EventType): type is FeedOnlyEventType {
@@ -814,9 +737,7 @@ export function isFeedOnlyEventType(type: EventType): type is FeedOnlyEventType 
 }
 
 export function isRunEventType(type: EventType): type is RunEventType {
-  return (
-    RUN_EVENT_PREFIXES.some((prefix) => type.startsWith(prefix)) && !isFeedOnlyEventType(type)
-  );
+  return RUN_EVENT_PREFIXES.some((prefix) => type.startsWith(prefix)) && !isFeedOnlyEventType(type);
 }
 
 export function isRunStreamEvent(event: KnownStreamEvent): event is RunStreamEvent {
@@ -833,7 +754,6 @@ export const FEED_EVENT_TYPES = {
     "run.finished",
     "budget.updated",
     "budget.exhausted",
-    "run.stop_requested",
   ],
   home: [
     "run.created",
@@ -845,7 +765,7 @@ export const FEED_EVENT_TYPES = {
     "dashboard.invalidate",
     "agent_session.changed",
   ],
-  coverage: ["coverage.updated", "scenario.changed", "generation.progress", "proposal.updated"],
+  coverage: ["coverage.updated", "scenario.changed", "proposal.updated"],
   findings: ["finding.created", "finding.updated", "finding.occurrence_added"],
 } as const satisfies Record<Schemas["FeedName"], readonly EventType[]>;
 

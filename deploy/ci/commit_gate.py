@@ -29,6 +29,20 @@ IDEMPOTENCY_HEADER = "Idempotency-Key"
 IDEMPOTENCY_KEY_MAX_LENGTH = 128
 RUN_NOW_PATH = "/api/v1/schedules/{schedule_id}/run-now"
 RUN_PATH = "/api/v1/runs/{run_id}"
+GATE_PATH = "/api/v1/runs/{run_id}/gate"
+HTTP_NOT_FOUND = 404
+
+DECISION_SECTIONS = (
+    ("blocked", "Blocked"),
+    ("advisory", "Advisory"),
+    ("waived", "Waived"),
+    ("shadowed", "In shadow"),
+    ("uncertain", "Uncertain"),
+)
+DECISION_EXIT_CODES = frozenset({EXIT_PASS, EXIT_FAIL, EXIT_UNCERTAIN})
+CONTROL_CHARACTERS = re.compile(r"[\x00-\x1f\x7f-\x9f  ]+")
+ITEM_TEXT_LIMIT = 300
+DATE_LENGTH = 10
 
 TERMINAL_STATUSES = frozenset({"completed", "failed", "canceled", "budget_exceeded"})
 RETRYABLE_HTTP_STATUSES = frozenset({408, 429, 502, 503, 504})
@@ -46,6 +60,12 @@ ERROR_TEXT_LIMIT = 300
 
 class GateError(Exception):
     pass
+
+
+class GateHttpError(GateError):
+    def __init__(self, message: str, status: int) -> None:
+        super().__init__(message)
+        self.status = status
 
 
 class GateArgumentParser(argparse.ArgumentParser):
@@ -105,7 +125,8 @@ def build_parser() -> argparse.ArgumentParser:
         epilog=(
             f"Reads {API_URL_ENV}, {SERVICE_KEY_ENV} (environment only), {SCHEDULE_ID_ENV} and "
             f"{REPORT_BASE_URL_ENV}. Exit codes: 0 pass, 1 fail, 2 uncertain, 3 usage, timeout "
-            "or transport error."
+            "or transport error. The verdict is the gate decision of the API, with its policy, "
+            "waivers and shadow."
         ),
     )
     parser.add_argument("--api-url", help=f"base URL of the Tessa API (or {API_URL_ENV})")
@@ -247,8 +268,9 @@ class ApiClient:
                 return self.once(method, path, extra_headers)
             except urllib.error.HTTPError as error:
                 if error.code not in RETRYABLE_HTTP_STATUSES:
-                    raise GateError(
-                        self.describe_http_error(method, path, error.code, error.read())
+                    raise GateHttpError(
+                        self.describe_http_error(method, path, error.code, error.read()),
+                        error.code,
                     ) from None
                 last_problem = f"HTTP {error.code}"
             except (OSError, http.client.HTTPException) as error:
@@ -342,6 +364,80 @@ def poll_until_terminal(client: ApiClient, run_id: str, deadline: float) -> RunS
         time.sleep(min(client.config.poll_seconds, remaining))
 
 
+def clean_text(value: object) -> str:
+    text = " ".join(CONTROL_CHARACTERS.sub(" ", str(value)).split())
+    if len(text) > ITEM_TEXT_LIMIT:
+        return f"{text[: ITEM_TEXT_LIMIT - 3]}..."
+    return text
+
+
+def item_line(item: Mapping[str, Any], waived: bool) -> str:
+    tags = ", ".join(
+        clean_text(item[key]).replace("_", " ")
+        for key in ("finding_class", "severity")
+        if item.get(key)
+    )
+    title = clean_text(item.get("title") or "untitled")
+    line = f"  - {title} [{tags}]" if tags else f"  - {title}"
+    reason = clean_text(item.get("reason") or "")
+    if reason:
+        line = f"{line}: {reason}"
+    if waived:
+        until = clean_text(item.get("waived_until") or "no date")[:DATE_LENGTH]
+        by = clean_text(item.get("waived_by") or "unknown")
+        line = f"{line} (until {until}, by {by})"
+    return line
+
+
+def decision_lines(decision: Mapping[str, Any]) -> list[str]:
+    status = clean_text(decision.get("status") or "unknown")
+    summary = clean_text(decision.get("summary") or "")
+    lines = [f"commit gate: result {status}" + (f": {summary}" if summary else "")]
+    for key, title in DECISION_SECTIONS:
+        raw = decision.get(key)
+        items = [item for item in raw if isinstance(item, dict)] if isinstance(raw, list) else []
+        if not items:
+            continue
+        lines.append(f"{title} ({len(items)})")
+        lines.extend(item_line(item, waived=key == "waived") for item in items)
+    return lines
+
+
+def decision_exit_code(decision: Mapping[str, Any]) -> int:
+    code = decision.get("exit_code")
+    if isinstance(code, bool) or not isinstance(code, int) or code not in DECISION_EXIT_CODES:
+        raise GateError("the gate answer has no valid exit code")
+    return code
+
+
+def fetch_decision(client: ApiClient, run_id: str, deadline: float) -> dict[str, Any] | None:
+    try:
+        return client.send("GET", GATE_PATH.format(run_id=run_id), {}, deadline)
+    except GateHttpError as error:
+        if error.status == HTTP_NOT_FOUND:
+            return None
+        raise
+
+
+def old_rule_result(state: RunState) -> int:
+    code = exit_code_of(state)
+    print(f"commit gate: result {outcome_name(code)} ({state.describe()})", flush=True)
+    return code
+
+
+def gate_result(client: ApiClient, run_id: str, state: RunState, deadline: float) -> int:
+    if state.status == "canceled":
+        return old_rule_result(state)
+    decision = fetch_decision(client, run_id, deadline)
+    if decision is None:
+        print("commit gate: the API has no gate decision, using the built-in rule", flush=True)
+        return old_rule_result(state)
+    code = decision_exit_code(decision)
+    for line in decision_lines(decision):
+        print(line, flush=True)
+    return code
+
+
 def run_gate(config: GateConfig) -> int:
     deadline = time.monotonic() + config.max_seconds
     client = ApiClient(config)
@@ -349,8 +445,8 @@ def run_gate(config: GateConfig) -> int:
     print(f"commit gate: run {run_id} started for schedule {config.schedule_id}", flush=True)
     print(f"commit gate: report {report_link(config, run_id)}", flush=True)
     state = poll_until_terminal(client, run_id, deadline)
-    code = exit_code_of(state)
-    print(f"commit gate: result {outcome_name(code)} ({state.describe()})", flush=True)
+    code = gate_result(client, run_id, state, deadline)
+    print(f"commit gate: report {report_link(config, run_id)}", flush=True)
     return code
 
 

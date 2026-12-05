@@ -27,7 +27,6 @@ describe("settings sections", () => {
       "tokens",
       "users",
       "retention",
-      "teams",
       "activity",
     ]);
   });

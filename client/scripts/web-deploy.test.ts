@@ -5,7 +5,7 @@ import { parseEnvText } from "./check-env.mjs";
 import { clientEnvKeys, serverEnvKeys } from "../lib/env.schema";
 
 const clientRoot = path.resolve(import.meta.dirname, "..");
-const composePath = path.resolve(clientRoot, "..", "deploy", "docker-compose.yml");
+const composePath = path.resolve(clientRoot, "..", "compose.yaml");
 const composeText = readFileSync(composePath, "utf8");
 const dockerfileText = readFileSync(path.join(clientRoot, "Dockerfile"), "utf8");
 const dockerignoreLines = readFileSync(path.join(clientRoot, ".dockerignore"), "utf8")
@@ -53,14 +53,14 @@ const exampleKeys = (() => {
 })();
 
 describe("compose web service", () => {
-  it("exists under the web profile only", () => {
+  it("is part of the default stack", () => {
     expect(webService.length).toBeGreaterThan(0);
-    expect(webService.map((line) => line.trim())).toContain("profiles: [web]");
+    expect(webService.map((line) => line.trim())).not.toContain("profiles: [web]");
   });
 
   it("builds the client folder with its Dockerfile", () => {
     const joined = webService.join("\n");
-    expect(joined).toMatch(/context: \.\.\/client/);
+    expect(joined).toMatch(/context: \.\/client/);
     expect(joined).toMatch(/dockerfile: Dockerfile/);
   });
 
@@ -85,12 +85,15 @@ describe("compose web service", () => {
     expect(environment).toContain('AUTH_TRUST_HOST: "true"');
   });
 
-  it("reads secrets and the remaining keys from client/.env.local, never from the compose file", () => {
-    expect(webService.join("\n")).toMatch(/path: \.\.\/client\/\.env\.local/);
+  it("takes its secrets from the generated secrets file or the root .env, never literally", () => {
+    const serviceText = webService.join("\n");
+    expect(serviceText).toMatch(/path: \.\/client\/\.env\.local/);
+    expect(serviceText).toContain("tessa-secrets:/secrets:ro");
+    const environment = webEnvironment.map((line) => line.trim());
     for (const secretKey of ["AUTH_SECRET", "API_JWT_SECRET", "API_SERVICE_KEY"]) {
-      expect(mappingKeys(webEnvironment)).not.toContain(secretKey);
+      const line = environment.find((entry) => entry.startsWith(`${secretKey}:`));
+      expect(line, secretKey).toMatch(/: \$\{[A-Z_]+:-\}$/);
     }
-    expect(webService.join("\n")).not.toContain("${");
   });
 });
 

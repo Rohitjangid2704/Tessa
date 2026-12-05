@@ -23,14 +23,14 @@ describe("describeSaveFailure", () => {
     const failure = describeSaveFailure(
       validationError([
         { loc: ["body", "models", "judge", "effort"], message: "Input should be 'low' or 'high'" },
-        { loc: ["body", "models", "attack", "model"], message: "Model names use letters" },
+        { loc: ["body", "models", "judge_tiebreak", "model"], message: "Model names use letters" },
       ]),
       "models",
     );
 
     expect(failure.fieldMessages).toEqual({
       [leafId("models", "judge", "effort")]: "Input should be 'low' or 'high'",
-      [leafId("models", "attack", "model")]: "Model names use letters",
+      [leafId("models", "judge_tiebreak", "model")]: "Model names use letters",
     });
     expect(failure.message).toBeNull();
   });

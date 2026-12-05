@@ -75,11 +75,12 @@ describe("OraclePage chrome", () => {
     expect(container.querySelector("main")).toBeNull();
   });
 
-  it("asks for a target instead of listing templates when none is selected", async () => {
+  it("lists the templates of the oldest active target when none is selected", async () => {
     resetLocation("/oracle");
     await renderPage();
 
-    expect(await screen.findByRole("heading", { name: "Choose a target" })).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: /^open_maintenance/ })).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Choose a target" })).not.toBeInTheDocument();
   });
 });
 

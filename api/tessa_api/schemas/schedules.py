@@ -6,6 +6,7 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from tessa_api.schemas.common import Budget, RunCounters, Timestamp
 from tessa_api.schemas.enums import RunStatus, ScheduleTier
+from tessa_api.schemas.gate import GatePolicy
 from tessa_api.schemas.goals import ui_hints
 
 SCHEDULE_SCHEMA_VERSION = 1
@@ -98,6 +99,13 @@ class ScheduleFields(BaseModel):
         title="Notify",
         description="Where a finished run is announced.",
     )
+    policy: GatePolicy | None = Field(
+        default=None,
+        title="Gate policy",
+        description="Which failing findings block the release and which only advise. Empty "
+        "uses the default policy.",
+        json_schema_extra=ui_hints("Gate policy", "Gate", 7, "json"),
+    )
 
 
 class ScheduleCreate(ScheduleFields):
@@ -121,6 +129,9 @@ class ScheduleUpdate(BaseModel):
         default=None, description="an explicit null removes the schedule budget"
     )
     notify: ScheduleNotify | None = None
+    policy: GatePolicy | None = Field(
+        default=None, description="an explicit null resets the schedule to the default policy"
+    )
 
     @model_validator(mode="after")
     def required_fields_are_not_null(self) -> Self:
@@ -162,6 +173,9 @@ class Schedule(BaseModel):
         "schedule on the detail route when it answers; null when disabled or without a cron"
     )
     notify: ScheduleNotify
+    policy: GatePolicy | None = Field(
+        default=None, description="the gate policy of this schedule; null means the default policy"
+    )
     last_run: ScheduleLastRun | None = Field(
         default=None,
         description="summary of the run last_run_id points at; null before the first run",

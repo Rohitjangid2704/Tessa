@@ -45,7 +45,6 @@ function inputModeOf(spec: LeafSpec): "decimal" | "numeric" | "url" | "text" {
     case "positive-integer":
       return "numeric";
     case "url":
-    case "optional-url":
       return "url";
     default:
       return "text";

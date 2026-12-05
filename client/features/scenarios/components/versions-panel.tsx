@@ -168,7 +168,9 @@ export function VersionsPanel({
             <div className="flex min-w-0 flex-col gap-0.5">
               <span className="flex items-center gap-2 text-sm font-medium">
                 Version {item.version}
-                {item.version === currentVersion ? <Badge variant="secondary">Current</Badge> : null}
+                {item.version === currentVersion ? (
+                  <Badge variant="secondary">Current</Badge>
+                ) : null}
               </span>
               <span className="text-xs text-muted-foreground">
                 <DateTime value={item.created_at} />
@@ -177,7 +179,12 @@ export function VersionsPanel({
                 <span className="text-xs wrap-break-word text-muted-foreground">{item.note}</span>
               )}
             </div>
-            <Button type="button" variant="outline" size="sm" onClick={() => setOpenVersion(item.version)}>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => setOpenVersion(item.version)}
+            >
               Open
               <span className="sr-only"> version {item.version}, read-only</span>
             </Button>

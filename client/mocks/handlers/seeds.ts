@@ -84,11 +84,7 @@ async function readSeed(context: ApiContext): Promise<Response> {
   return jsonResponse(toSeed(store, record));
 }
 
-function resolveSeed(
-  context: ApiContext,
-  target: TargetRecord,
-  seedId: string | null,
-): SeedRecord {
+function resolveSeed(context: ApiContext, target: TargetRecord, seedId: string | null): SeedRecord {
   const store = stageOne(context);
   if (seedId !== null) {
     const found = seedsStore(context).findSeed(store, seedId);

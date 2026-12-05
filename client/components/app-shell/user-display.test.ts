@@ -6,12 +6,8 @@ describe("userDisplayName", () => {
     expect(userDisplayName({ name: "Ada Lovelace", email: "ada@tessa.local" })).toBe(
       "Ada Lovelace",
     );
-    expect(userDisplayName({ name: "  ", email: "ada@tessa.local" })).toBe(
-      "ada@tessa.local",
-    );
-    expect(userDisplayName({ name: null, email: "ada@tessa.local" })).toBe(
-      "ada@tessa.local",
-    );
+    expect(userDisplayName({ name: "  ", email: "ada@tessa.local" })).toBe("ada@tessa.local");
+    expect(userDisplayName({ name: null, email: "ada@tessa.local" })).toBe("ada@tessa.local");
   });
 });
 

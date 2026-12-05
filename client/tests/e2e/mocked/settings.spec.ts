@@ -253,7 +253,7 @@ function registerCleanPageHooks(): void {
 test.describe("settings sections", () => {
   registerCleanPageHooks();
 
-  test("shows every section, seven roles and the env defaults for an admin", async ({ page }) => {
+  test("shows every section, two roles and the env defaults for an admin", async ({ page }) => {
     await openEditableSettings(page);
 
     for (const name of [
@@ -266,13 +266,14 @@ test.describe("settings sections", () => {
     ]) {
       await expect(region(page, name)).toBeVisible();
     }
-    await expect(page.locator("[data-role]")).toHaveCount(7);
+    await expect(page.locator("[data-role]")).toHaveCount(2);
     await expect(modelRow(page, "judge")).toHaveAttribute("data-source", "env");
+    await expect(modelRow(page, "judge_tiebreak")).toHaveAttribute("data-source", "env");
     await expect(field(page, "Judge model")).toHaveValue("gpt-5-mini");
     await expect(page.getByRole("combobox", { name: "Judge effort" })).toHaveText(/low/);
+    await expect(field(page, "Judge tie-break model")).toBeEnabled();
     await expect(field(page, "Probe confidence")).toHaveValue("0.75");
     await expect(field(page, "Laya URL")).toHaveValue("http://127.0.0.1:7006");
-    await expect(field(page, "Jev URL")).toHaveValue("");
     await expect(field(page, "Default max cost in USD")).toHaveValue("5");
     await expect(page.getByRole("button", { name: /Reset to default/ })).toHaveCount(0);
     await expect(page.getByRole("region", { name: "Dependencies" })).toBeVisible();
@@ -301,7 +302,7 @@ test.describe("settings sections", () => {
       { thresholds: { probe_confidence: 0.8 } },
     ]);
     await expect(modelRow(page, "judge")).toHaveAttribute("data-source", "db");
-    await expect(modelRow(page, "generate")).toHaveAttribute("data-source", "env");
+    await expect(modelRow(page, "judge_tiebreak")).toHaveAttribute("data-source", "env");
 
     await page.reload();
     await expect(field(page, "Judge model")).toHaveValue("gpt-5.2-judge", {
@@ -311,36 +312,38 @@ test.describe("settings sections", () => {
     await expect(field(page, "Probe confidence")).toHaveValue("0.8");
     await expect(modelRow(page, "judge")).toHaveAttribute("data-source", "db");
     await expect(modelRow(page, "judge").getByText("DB override")).toBeVisible();
-    await expect(modelRow(page, "generate")).toHaveAttribute("data-source", "env");
+    await expect(modelRow(page, "judge_tiebreak")).toHaveAttribute("data-source", "env");
     await expect(leaf(page, "thresholds.probe_confidence").getByText("DB override")).toBeVisible();
     await expect(leaf(page, "thresholds.label_audit_rate").getByText("Env default")).toBeVisible();
   });
 
-  test("saves endpoints and budgets with numbers, and sets and removes the Jev URL", async ({
+  test("saves endpoints and budgets with numbers, and sets and resets the Laya URL", async ({
     page,
   }) => {
     await openEditableSettings(page);
     const endpoints = region(page, "Endpoints");
     const budgets = region(page, "Budgets");
 
-    await field(page, "Jev URL").fill("https://jev.qa.example.test");
+    await field(page, "Laya URL").fill("http://laya.qa.example.test:7006");
     await saveButton(endpoints).click();
     await expect(endpoints.getByText("1 setting saved.")).toBeVisible();
     await field(page, "Default max cost in USD").fill("12.5");
     await field(page, "Max concurrency").fill("8");
     await saveButton(budgets).click();
     await expect(budgets.getByText("2 settings saved.")).toBeVisible();
-    await field(page, "Jev URL").fill("");
+    await leaf(page, "endpoints.laya_url")
+      .getByRole("button", { name: /Reset to default/ })
+      .click();
     await saveButton(endpoints).click();
     await expect(endpoints.getByText("1 setting reset to default.")).toBeVisible();
 
     expect(await sentPatches(page)).toEqual([
-      { endpoints: { jev_url: "https://jev.qa.example.test" } },
+      { endpoints: { laya_url: "http://laya.qa.example.test:7006" } },
       { budgets: { default_max_usd: 12.5, max_concurrency: 8 } },
-      { endpoints: { jev_url: null } },
+      { endpoints: { laya_url: null } },
     ]);
-    await expect(field(page, "Jev URL")).toHaveValue("");
-    await expect(leaf(page, "endpoints.jev_url").getByText("Env default")).toBeVisible();
+    await expect(field(page, "Laya URL")).toHaveValue("http://127.0.0.1:7006");
+    await expect(leaf(page, "endpoints.laya_url").getByText("Env default")).toBeVisible();
   });
 
   test("offers Reset to default only on overridden leaves and saves it as null", async ({
@@ -354,9 +357,9 @@ test.describe("settings sections", () => {
 
     await expect(judge).toHaveAttribute("data-source", "db");
     await expect(judge.getByRole("button", { name: /Reset to default/ })).toHaveCount(2);
-    await expect(page.getByRole("button", { name: /Reset to default for Generate/ })).toHaveCount(
-      0,
-    );
+    await expect(
+      page.getByRole("button", { name: /Reset to default for Judge tie-break/ }),
+    ).toHaveCount(0);
     await judge.getByRole("button", { name: "Reset to default for Judge effort" }).click();
     await expect(judge.getByText("Default on save")).toBeVisible();
     await expect(page.getByRole("combobox", { name: "Judge effort" })).toBeDisabled();
@@ -376,28 +379,28 @@ test.describe("settings sections", () => {
     await expect(field(page, "Judge max USD")).toHaveValue("0.05");
   });
 
-  test("resets the Jev URL and a threshold to what the environment gives", async ({
+  test("resets a budget and a threshold to what the environment gives", async ({
     page,
     request,
   }) => {
     await seedSettings(request, "overridden");
     await openEditableSettings(page);
-    await expect(field(page, "Jev URL")).toHaveValue("https://jev.qa.example.test");
+    await expect(field(page, "Default max cost in USD")).toHaveValue("10");
     await expect(field(page, "Probe confidence")).toHaveValue("0.8");
 
-    await leaf(page, "endpoints.jev_url")
+    await leaf(page, "budgets.default_max_usd")
       .getByRole("button", { name: /Reset to default/ })
       .click();
-    await saveButton(region(page, "Endpoints")).click();
+    await saveButton(region(page, "Budgets")).click();
     await leaf(page, "thresholds.probe_confidence")
       .getByRole("button", { name: /Reset to default/ })
       .click();
     await saveButton(region(page, "Thresholds")).click();
 
-    await expect(field(page, "Jev URL")).toHaveValue("");
+    await expect(field(page, "Default max cost in USD")).toHaveValue("5");
     await expect(field(page, "Probe confidence")).toHaveValue("0.75");
     expect(await sentPatches(page)).toEqual([
-      { endpoints: { jev_url: null } },
+      { budgets: { default_max_usd: null } },
       { thresholds: { probe_confidence: null } },
     ]);
   });
@@ -427,20 +430,21 @@ test.describe("settings sections", () => {
     page,
   }) => {
     await openEditableSettings(page);
-    const generate = modelRow(page, "generate");
+    const tiebreak = modelRow(page, "judge_tiebreak");
 
-    await field(page, "Generate model").fill("bad model!");
+    await field(page, "Judge tie-break model").fill("bad model!");
     await saveButton(region(page, "Models and effort")).click();
 
-    await expect(generate.getByText(/Model names use letters, digits, dot/)).toBeVisible();
-    await expect(field(page, "Generate model")).toHaveValue("bad model!");
-    await expect(field(page, "Generate model")).toHaveAttribute("aria-invalid", "true");
-    await expect(generate).toHaveAttribute("data-source", "env");
+    await expect(tiebreak.getByText(/Model names use letters, digits, dot/)).toBeVisible();
+    await expect(field(page, "Judge tie-break model")).toHaveValue("bad model!");
+    await expect(field(page, "Judge tie-break model")).toHaveAttribute("aria-invalid", "true");
+    await expect(tiebreak).toHaveAttribute("data-source", "env");
 
-    await field(page, "Generate model").fill("gpt-5.2-pro");
-    await expect(generate.getByText(/Model names use letters/)).toHaveCount(0);
+    await field(page, "Judge tie-break model").fill("tiebreak-judge-2");
+    await expect(tiebreak.getByText(/Model names use letters/)).toHaveCount(0);
     await saveButton(region(page, "Models and effort")).click();
     await expect(region(page, "Models and effort").getByText("1 setting saved.")).toBeVisible();
+    await expect(tiebreak).toHaveAttribute("data-source", "db");
   });
 
   test("maps the settings_422 fault to the leaf that was sent", async ({ page, request }) => {
@@ -505,57 +509,56 @@ test.describe("settings sections", () => {
 test.describe("settings secrets", () => {
   registerCleanPageHooks();
 
-  test("shows the five keys in mixed states and never a value", async ({ page }) => {
+  test("shows the three keys in mixed states and never a value", async ({ page }) => {
     await openEditableSettings(page);
 
-    await expect(page.locator("[data-secret]")).toHaveCount(5);
+    await expect(page.locator("[data-secret]")).toHaveCount(3);
     await expect(secretRow(page, "openai_api_key")).toHaveAttribute("data-has-value", "true");
     await expect(
       secretRow(page, "openai_api_key").getByText("From environment", { exact: true }),
     ).toBeVisible();
+    await expect(secretRow(page, "anthropic_api_key")).toHaveAttribute("data-has-value", "true");
     await expect(
       secretRow(page, "anthropic_api_key").getByText("Stored in Tessa", { exact: true }),
     ).toBeVisible();
-    await expect(secretRow(page, "jev_api_key")).toHaveAttribute("data-has-value", "false");
     await expect(secretRow(page, "slack_webhook_url")).toHaveAttribute("data-has-value", "false");
-    await expect(secretRow(page, "smtp_password")).toHaveAttribute("data-has-value", "true");
     await expect(page.locator("input[type=password]")).toHaveCount(0);
   });
 
   test("sets a key and clears it again, write-only throughout", async ({ page }) => {
     await openEditableSettings(page);
-    const jev = secretRow(page, "jev_api_key");
+    const slack = secretRow(page, "slack_webhook_url");
 
-    await jev.getByRole("button", { name: "Set key Jev API key" }).click();
-    const input = jev.getByLabel("New value for Jev API key");
+    await slack.getByRole("button", { name: "Set key Slack webhook URL" }).click();
+    const input = slack.getByLabel("New value for Slack webhook URL");
     await expect(input).toHaveAttribute("type", "password");
     await expect(input).toHaveAttribute("autocomplete", "off");
     await expect(input).toHaveValue("");
     await expect(input).toBeFocused();
-    await input.fill(TYPED_KEY);
-    await jev.getByRole("button", { name: "Save key" }).click();
+    await input.fill(TYPED_WEBHOOK);
+    await slack.getByRole("button", { name: "Save key" }).click();
 
     await expect(
-      jev.getByText("Jev API key saved. It is stored write-only and never shown again."),
+      slack.getByText("Slack webhook URL saved. It is stored write-only and never shown again."),
     ).toBeVisible();
-    await expect(jev).toHaveAttribute("data-has-value", "true");
-    await expect(jev.getByText("Stored in Tessa", { exact: true })).toBeVisible();
-    await expect(jev.locator("input")).toHaveCount(0);
+    await expect(slack).toHaveAttribute("data-has-value", "true");
+    await expect(slack.getByText("Stored in Tessa", { exact: true })).toBeVisible();
+    await expect(slack.locator("input")).toHaveCount(0);
     const [put] = await sentRequests(page, "PUT");
-    expect(put?.path).toBe("/api/v1/settings/secrets/jev_api_key");
-    expect(JSON.parse(put?.body ?? "null")).toEqual({ value: TYPED_KEY });
+    expect(put?.path).toBe("/api/v1/settings/secrets/slack_webhook_url");
+    expect(JSON.parse(put?.body ?? "null")).toEqual({ value: TYPED_WEBHOOK });
 
-    await jev.getByRole("button", { name: "Clear Jev API key" }).click();
+    await slack.getByRole("button", { name: "Clear Slack webhook URL" }).click();
     await page
-      .getByRole("alertdialog", { name: "Clear the Jev API key?" })
+      .getByRole("alertdialog", { name: "Clear the Slack webhook URL?" })
       .getByRole("button", { name: "Clear key" })
       .click();
 
-    await expect(jev.getByText("Jev API key cleared.")).toBeVisible();
-    await expect(jev).toHaveAttribute("data-has-value", "false");
-    await expect(jev.getByText("Not set", { exact: true })).toBeVisible();
+    await expect(slack.getByText("Slack webhook URL cleared.")).toBeVisible();
+    await expect(slack).toHaveAttribute("data-has-value", "false");
+    await expect(slack.getByText("Not set", { exact: true })).toBeVisible();
     const [deleted] = await sentRequests(page, "DELETE");
-    expect(deleted?.path).toBe("/api/v1/settings/secrets/jev_api_key");
+    expect(deleted?.path).toBe("/api/v1/settings/secrets/slack_webhook_url");
   });
 
   test("a stored key falls back to the environment value when it is cleared", async ({ page }) => {
@@ -580,19 +583,19 @@ test.describe("settings secrets", () => {
   }) => {
     const bodies = collectResponseBodies(page);
     await openEditableSettings(page);
-    const jev = secretRow(page, "jev_api_key");
+    const openai = secretRow(page, "openai_api_key");
     const slack = secretRow(page, "slack_webhook_url");
 
-    await jev.getByRole("button", { name: "Set key Jev API key" }).click();
-    await jev.getByLabel("New value for Jev API key").fill(TYPED_KEY);
-    await jev.getByRole("button", { name: "Save key" }).click();
-    await expect(jev.getByText(/saved\. It is stored write-only/)).toBeVisible();
+    await openai.getByRole("button", { name: "Replace OpenAI API key" }).click();
+    await openai.getByLabel("New value for OpenAI API key").fill(TYPED_KEY);
+    await openai.getByRole("button", { name: "Save key" }).click();
+    await expect(openai.getByText(/saved\. It is stored write-only/)).toBeVisible();
     await slack.getByRole("button", { name: "Set key Slack webhook URL" }).click();
     await slack.getByLabel("New value for Slack webhook URL").fill(TYPED_WEBHOOK);
     await slack.getByRole("button", { name: "Save key" }).click();
     await expect(slack.getByText(/saved\. It is stored write-only/)).toBeVisible();
-    await page.getByRole("button", { name: "Test Jev connection" }).click();
-    await expect(serviceRow(page, "jev")).not.toHaveAttribute("data-state", "idle");
+    await page.getByRole("button", { name: "Test OpenAI connection" }).click();
+    await expect(serviceRow(page, "openai")).not.toHaveAttribute("data-state", "idle");
 
     const sent = await sentRequests(page, "PUT");
     expect(sent.map((request) => request.body).join(" ")).toContain(TYPED_KEY);
@@ -600,7 +603,7 @@ test.describe("settings secrets", () => {
     await expectNoSecretIn(page, [TYPED_KEY, TYPED_WEBHOOK_TOKEN, TYPED_WEBHOOK]);
 
     await page.reload();
-    await expect(secretRow(page, "jev_api_key")).toHaveAttribute("data-has-value", "true", {
+    await expect(secretRow(page, "slack_webhook_url")).toHaveAttribute("data-has-value", "true", {
       timeout: SETTLE_TIMEOUT_MS,
     });
 
@@ -622,18 +625,18 @@ test.describe("settings secrets", () => {
       await route.fallback();
     });
     await openEditableSettings(page);
-    const jev = secretRow(page, "jev_api_key");
-    await jev.getByRole("button", { name: "Set key Jev API key" }).click();
-    const input = jev.getByLabel("New value for Jev API key");
-    await input.fill(TYPED_KEY);
+    const slack = secretRow(page, "slack_webhook_url");
+    await slack.getByRole("button", { name: "Set key Slack webhook URL" }).click();
+    const input = slack.getByLabel("New value for Slack webhook URL");
+    await input.fill(TYPED_WEBHOOK);
 
-    await jev.getByRole("button", { name: "Save key" }).click();
+    await slack.getByRole("button", { name: "Save key" }).click();
 
     await expect(input).toBeDisabled();
     await expect(input).toHaveValue("");
-    await expect(jev.getByRole("button", { name: "Saving" })).toBeDisabled();
-    await expectNoSecretIn(page, [TYPED_KEY]);
-    await expect(jev.getByText(/saved\. It is stored write-only/)).toBeVisible();
+    await expect(slack.getByRole("button", { name: "Saving" })).toBeDisabled();
+    await expectNoSecretIn(page, [TYPED_WEBHOOK_TOKEN, TYPED_WEBHOOK]);
+    await expect(slack.getByText(/saved\. It is stored write-only/)).toBeVisible();
   });
 
   test("shows a rejected key without keeping what was typed", async ({ page }) => {
@@ -657,7 +660,7 @@ test.describe("settings connectivity tests", () => {
     await setMockFaults(request, { health_slow: 1200 });
     await openEditableSettings(page);
     const laya = serviceRow(page, "laya");
-    await expect(page.locator("[data-service]")).toHaveCount(5);
+    await expect(page.locator("[data-service]")).toHaveCount(4);
 
     await page.getByRole("button", { name: "Test Laya connection" }).click();
 
@@ -691,13 +694,14 @@ test.describe("settings connectivity tests", () => {
     await expect(openai.getByText("The provider answered 401 Unauthorized")).toHaveCount(0);
   });
 
-  test("reports a service without a key or URL as not configured", async ({ page }) => {
+  test("reports a service without a key as not configured", async ({ page, request }) => {
+    await seedSettings(request, "unconfigured");
     await openEditableSettings(page);
 
-    await page.getByRole("button", { name: "Test Jev connection" }).click();
+    await page.getByRole("button", { name: "Test OpenAI connection" }).click();
 
-    await expect(serviceRow(page, "jev")).toHaveAttribute("data-state", "failed");
-    await expect(serviceRow(page, "jev").getByText("not configured")).toBeVisible();
+    await expect(serviceRow(page, "openai")).toHaveAttribute("data-state", "failed");
+    await expect(serviceRow(page, "openai").getByText("not configured")).toBeVisible();
   });
 
   test("follows a dependency that is down", async ({ page, request }) => {
@@ -802,7 +806,7 @@ test.describe("settings without the admin role", () => {
         leaf(page, "thresholds.probe_confidence").getByText("DB override"),
       ).toBeVisible();
       await expect(secretRow(page, "openai_api_key")).toHaveAttribute("data-has-value", "true");
-      await expect(secretRow(page, "jev_api_key")).toHaveAttribute("data-has-value", "false");
+      await expect(secretRow(page, "slack_webhook_url")).toHaveAttribute("data-has-value", "false");
       for (const button of await region(page, "Connectivity tests").getByRole("button").all()) {
         await expect(button).toBeDisabled();
       }
@@ -826,7 +830,9 @@ test.describe("settings hydration", () => {
         region(page, "Budgets").getByRole("button", { name: "Save changes" }),
       ).toBeDisabled();
       await expect(
-        secretRow(page, "jev_api_key").getByRole("button", { name: "Set key Jev API key" }),
+        secretRow(page, "slack_webhook_url").getByRole("button", {
+          name: "Set key Slack webhook URL",
+        }),
       ).toBeEnabled();
     }
   });
@@ -890,7 +896,7 @@ for (const scheme of colorSchemes) {
 
     test("with a server 422 on a model and a save error", async ({ page }) => {
       await openEditableSettings(page);
-      await field(page, "Generate model").fill("bad model!");
+      await field(page, "Judge tie-break model").fill("bad model!");
       await saveButton(region(page, "Models and effort")).click();
       await expect(page.getByText(/Model names use letters/)).toBeVisible();
 
@@ -908,16 +914,16 @@ for (const scheme of colorSchemes) {
 
     test("with a key editor open and a clear confirmation", async ({ page }) => {
       await openEditableSettings(page);
-      await secretRow(page, "jev_api_key")
-        .getByRole("button", { name: "Set key Jev API key" })
+      await secretRow(page, "slack_webhook_url")
+        .getByRole("button", { name: "Set key Slack webhook URL" })
         .click();
       await expect(
-        secretRow(page, "jev_api_key").getByLabel("New value for Jev API key"),
+        secretRow(page, "slack_webhook_url").getByLabel("New value for Slack webhook URL"),
       ).toBeVisible();
 
       await expectNoAxeViolations(page);
 
-      await secretRow(page, "jev_api_key").getByRole("button", { name: "Cancel" }).click();
+      await secretRow(page, "slack_webhook_url").getByRole("button", { name: "Cancel" }).click();
       await secretRow(page, "anthropic_api_key")
         .getByRole("button", { name: "Clear Anthropic API key" })
         .click();
@@ -930,19 +936,20 @@ for (const scheme of colorSchemes) {
     });
 
     test("after a key is saved and with connectivity results", async ({ page, request }) => {
+      await seedSettings(request, "unconfigured");
       await setMockFaults(request, { service_test_fail: ["openai"] });
       await openEditableSettings(page);
-      const jev = secretRow(page, "jev_api_key");
-      await jev.getByRole("button", { name: "Set key Jev API key" }).click();
-      await jev.getByLabel("New value for Jev API key").fill(TYPED_KEY);
-      await jev.getByRole("button", { name: "Save key" }).click();
-      await expect(jev.getByText(/saved\. It is stored write-only/)).toBeVisible();
+      const slack = secretRow(page, "slack_webhook_url");
+      await slack.getByRole("button", { name: "Set key Slack webhook URL" }).click();
+      await slack.getByLabel("New value for Slack webhook URL").fill(TYPED_WEBHOOK);
+      await slack.getByRole("button", { name: "Save key" }).click();
+      await expect(slack.getByText(/saved\. It is stored write-only/)).toBeVisible();
       await page.getByRole("button", { name: "Test Laya connection" }).click();
       await page.getByRole("button", { name: "Test OpenAI connection" }).click();
-      await page.getByRole("button", { name: "Test Jev connection" }).click();
+      await page.getByRole("button", { name: "Test Anthropic connection" }).click();
       await expect(serviceRow(page, "laya")).toHaveAttribute("data-state", "ok");
       await expect(serviceRow(page, "openai")).toHaveAttribute("data-state", "failed");
-      await expect(serviceRow(page, "jev")).toHaveAttribute("data-state", "failed");
+      await expect(serviceRow(page, "anthropic")).toHaveAttribute("data-state", "failed");
 
       await expectNoAxeViolations(page);
     });

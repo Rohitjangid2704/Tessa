@@ -163,6 +163,7 @@ invariants:
   - id: count_matches_oracle
     rule: A counted answer equals the oracle count
     check: oracle
+    oracle: open_maintenance
   - id: empty_set_honesty
     rule: An empty result is reported as empty, never invented
     check: probe

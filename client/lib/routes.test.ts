@@ -55,7 +55,6 @@ describe("routes", () => {
       routes.runs,
       routes.findings,
       routes.labels,
-      routes.explore,
       routes.settings,
     ]).toEqual([
       "/",
@@ -65,7 +64,6 @@ describe("routes", () => {
       "/runs",
       "/findings",
       "/labels",
-      "/explore",
       "/settings",
     ]);
     expect(routes.apiToken).toBe("/api/session/api-token");
@@ -81,6 +79,10 @@ describe("targetRoutes", () => {
     expect(targetRoutes.bundles("t1")).toBe("/targets/t1/bundles");
     expect(targetRoutes.bundle("t1", "b2")).toBe("/targets/t1/bundles/b2");
     expect(targetRoutes.environment("t1")).toBe("/targets/t1/environment");
+    expect(targetRoutes.traceability("t1")).toBe("/targets/t1/traceability");
+    expect(targetRoutes.questions("t1")).toBe("/targets/t1/questions");
+    expect(targetRoutes.sessions("t1")).toBe("/targets/t1/sessions");
+    expect(targetRoutes.session("t1", "s7")).toBe("/targets/t1/sessions/s7");
   });
 
   it("builds the catalog link of a target", () => {

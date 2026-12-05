@@ -117,8 +117,8 @@ export function DiscoveryPromptPanel({
           Discovery prompt
         </CardTitle>
         <CardDescription>
-          Paste it into Claude Code in the repository of {target.name}. It writes a Tessa/
-          folder that you upload on the Bundles tab.
+          Paste it into Claude Code in the repository of {target.name}. It writes a Tessa/ folder
+          that you upload on the Bundles tab.
         </CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">

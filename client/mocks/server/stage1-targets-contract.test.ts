@@ -324,8 +324,7 @@ describe("GET /limits and GET /app-kinds", () => {
     expect(body).toEqual({
       bundle_max_zip_bytes: 26_214_400,
       bundle_max_manifest_bytes: 1_048_576,
-      replay_max_bytes: null,
-      explanation_max_chars: null,
+      explanation_max_chars: 20_000,
     });
     mockState.stageOne.configureLimits({ bundle_max_zip_bytes: 1000 });
     expect(

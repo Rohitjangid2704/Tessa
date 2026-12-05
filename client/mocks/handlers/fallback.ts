@@ -2,14 +2,30 @@ import { http, matchRequestUrl, type HttpHandler } from "msw";
 import { methodNotAllowed, notFound } from "../factories/errors";
 import { api } from "./api";
 
+interface Candidate {
+  literals: number;
+  method: string;
+}
+
+function countLiterals(path: string | RegExp): number {
+  if (typeof path !== "string") {
+    return 0;
+  }
+  return path.split("/").filter((segment) => segment !== "" && !/^[:*]/.test(segment)).length;
+}
+
 function allowedMethods(handlers: readonly HttpHandler[], url: URL): string[] {
-  const methods = handlers.flatMap((handler) => {
+  const candidates = handlers.flatMap((handler): Candidate[] => {
     const { path, method } = handler.info;
     if (typeof path === "function" || !matchRequestUrl(url, path).matches) {
       return [];
     }
-    return [String(method).toUpperCase()];
+    return [{ literals: countLiterals(path), method: String(method).toUpperCase() }];
   });
+  const mostSpecific = Math.max(...candidates.map(({ literals }) => literals));
+  const methods = candidates
+    .filter(({ literals }) => literals === mostSpecific)
+    .map(({ method }) => method);
   return [...new Set(methods)];
 }
 

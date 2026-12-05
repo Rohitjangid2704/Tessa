@@ -562,7 +562,8 @@ export class FeedHub {
     }
     const entry = this.state.stageTwo.findRun(event.run_id);
     return (
-      entry !== undefined && (filter.targetId === undefined || entry.run.target_id === filter.targetId)
+      entry !== undefined &&
+      (filter.targetId === undefined || entry.run.target_id === filter.targetId)
     );
   }
 

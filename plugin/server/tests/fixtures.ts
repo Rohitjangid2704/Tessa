@@ -15,6 +15,8 @@ export const IDS = {
   plan: "99999999-9999-4999-8999-999999999999",
   agentSession: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
   explanation: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+  liveSession: "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+  otherLiveSession: "dddddddd-dddd-4ddd-8ddd-dddddddddddd",
 };
 
 export const TARGET_TOKEN = "tgt_graphqlfixture22222222";
@@ -52,8 +54,10 @@ export const target = {
   tier: "qa",
   app_kind: "api",
   allow_production: false,
+  allow_push: false,
   allow_jev: false,
   archived_at: null,
+  in_shadow: false,
   created_at: "2026-10-01T10:00:00Z",
   hints: {},
   latest_bundle_id: IDS.bundle,
@@ -233,6 +237,9 @@ export function scenarioSummary(index: number, overrides: Record<string, unknown
     origin: "authored",
     status: "in_review",
     synthetic: false,
+    broken_requirement: false,
+    in_shadow: false,
+    shadow_passes: 0,
     provenance: null,
     validation: { valid: true, errors: [], warnings: [] },
     version: 1,
@@ -257,6 +264,40 @@ export const planFixture = {
   created_by: IDS.user,
   created_at: "2026-10-08T10:00:00Z",
 };
+
+export function questionFixture(index: number, overrides: Record<string, unknown> = {}) {
+  return {
+    id: uuidFor("7000000a", index),
+    target_id: IDS.target,
+    bundle_id: IDS.bundle,
+    bundle_version: 3,
+    feature_id: "feature.1",
+    text: `May a manager see the data of another site? (${index})`,
+    options: ["Yes", "No"],
+    allow_free_answer: true,
+    status: "open",
+    round: 1,
+    asked_by: IDS.user,
+    asked_by_name: "Eng Ineer",
+    created_at: "2026-10-08T10:00:00Z",
+    answer: null,
+    ...overrides,
+  };
+}
+
+export function answeredQuestionFixture(index: number, overrides: Record<string, unknown> = {}) {
+  return questionFixture(index, {
+    status: "answered",
+    answer: {
+      choice: "No",
+      text: "Only the own site",
+      answered_by: uuidFor("1111111a", 1),
+      answered_by_name: "Pat Reviewer",
+      answered_at: "2026-10-08T11:00:00Z",
+    },
+    ...overrides,
+  });
+}
 
 export const agentSession = {
   id: IDS.agentSession,
@@ -350,6 +391,19 @@ export const bundleDiff = {
   summary: "1 feature added",
   sections: [{ section: "features", change: "changed" }],
   features: [{ feature_id: "rooms", change: "added", fields_changed: [], before: null, after: {} }],
+};
+
+export const WATCH_GLOBS = ["**/migrations/**", "**/routes/**", "openapi.json", "**/*.sql"];
+
+export const bundleWatchFixture = {
+  target_id: IDS.target,
+  bundle_id: IDS.bundle,
+  bundle_version: 4,
+  source_commit: "3f2a9c1d4e5b6a7c8d9e0f1a2b3c4d5e6f7a8b9c",
+  source_branch: "main",
+  source_dirty: false,
+  watch_globs: [...WATCH_GLOBS, "backend/rooms/**"],
+  manifest_globs: ["backend/rooms/**"],
 };
 
 export const verdict = (status: string, reason = "ok") => ({
@@ -680,3 +734,141 @@ export const healthReport = {
     },
   ],
 };
+
+export function liveStep(index: number, overrides: Record<string, unknown> = {}) {
+  return {
+    index,
+    kind: "action",
+    summary: `click button "Save" (${index})`,
+    ok: true,
+    url: "http://app.test/reports",
+    at: "2026-10-08T10:01:00Z",
+    ...overrides,
+  };
+}
+
+export function liveSession(overrides: Record<string, unknown> = {}) {
+  return {
+    id: IDS.liveSession,
+    target_id: IDS.target,
+    kind: "browser",
+    role: "staff",
+    goal: "Check that a guest cannot open the staff report",
+    status: "open",
+    actions_used: 0,
+    max_actions: 40,
+    max_minutes: 15,
+    max_cost_usd: 0.5,
+    cost_usd: 0,
+    deadline_at: "2026-10-08T10:15:00Z",
+    last_url: null,
+    created_by: IDS.user,
+    created_at: "2026-10-08T10:00:00Z",
+    finished_at: null,
+    claim: null,
+    claim_status: "none",
+    finding_id: null,
+    scenario_id: null,
+    steps: [],
+    ...overrides,
+  };
+}
+
+export function liveActionResult(overrides: Record<string, unknown> = {}) {
+  return {
+    index: 1,
+    ok: true,
+    observation: 'heading "Reports"\nlink "Export"\nbutton "Save"',
+    url: "http://app.test/reports",
+    error: null,
+    actions_left: 39,
+    console_errors: [],
+    ...overrides,
+  };
+}
+
+export function liveTurnResult(overrides: Record<string, unknown> = {}) {
+  return {
+    index: 1,
+    answer: "Your request is booked for tomorrow.",
+    tools: [{ name: "create_request", arguments: { room: "1204" } }],
+    cards: [],
+    error: null,
+    ...overrides,
+  };
+}
+
+export function liveCheckResult(overrides: Record<string, unknown> = {}) {
+  return {
+    results: [
+      { criterion: "tool: create_request", kind: "tool", status: "pass", detail: "called once" },
+      { criterion: "judge: no promised repair time", kind: "judge", status: "uncertain", detail: "not decided by code" },
+    ],
+    passed: false,
+    ...overrides,
+  };
+}
+
+export function impactFixture(overrides: Record<string, unknown> = {}) {
+  return {
+    target_id: IDS.target,
+    bundle_id: IDS.bundle,
+    feature_ids: ["billing.invoices", "rooms.list"],
+    features: [
+      { feature_id: "billing.invoices", matched_paths: ["app/billing/invoice.py"] },
+      { feature_id: "rooms.list", matched_paths: ["app/rooms/models.py", "app/routes/rooms.py"] },
+    ],
+    unmapped_paths: ["docs/readme.md"],
+    scenario_ids: [uuidFor("4000000a", 1), uuidFor("4000000a", 2), uuidFor("4000000a", 3)],
+    scenario_count_by_feature: { "billing.invoices": 1, "rooms.list": 2 },
+    total_scenarios: 3,
+    truncated: false,
+    fallback: "none",
+    unscoped_reason: null,
+    note: "2 features touched, 3 accepted scenarios found, 3 selected; 1 changed path belongs to no feature",
+    ...overrides,
+  };
+}
+
+export function repairCandidate(overrides: Record<string, unknown> = {}) {
+  return {
+    scenario_id: IDS.scenario,
+    title: "Staff sends a message with the send button",
+    version: 1,
+    feature_ids: ["auth.login.staff"],
+    authored_id: "demo-browser-send",
+    source_path: "scenarios/auth.login.staff/send-with-button.yaml",
+    run_id: IDS.run,
+    run_scenario_id: IDS.runScenario,
+    attempt: 0,
+    step_id: IDS.step,
+    step_index: 5,
+    step_label: "click selector=#send-message",
+    failure_code: "element_missing",
+    selector: "selector=#send-message",
+    reason: "the step did not complete: Timeout 15000ms exceeded.",
+    page_url: "http://app.test/chat",
+    last_passing_run_id: uuidFor("4400000a", 1),
+    failed_at: "2026-11-18T09:00:00Z",
+    age_seconds: 3600,
+    ...overrides,
+  };
+}
+
+export function repairLink(overrides: Record<string, unknown> = {}) {
+  return {
+    scenario_id: IDS.scenario,
+    version: 2,
+    status: "validating",
+    repaired_from: {
+      scenario_id: IDS.scenario,
+      version: 1,
+      run_id: IDS.run,
+      step_index: 5,
+      selector: "selector=#send-message",
+      failure_code: "element_missing",
+      reason: "the step did not complete: Timeout 15000ms exceeded.",
+    },
+    ...overrides,
+  };
+}

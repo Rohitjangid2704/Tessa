@@ -23,13 +23,14 @@ ENV PATH=/opt/venv/bin:$PATH \
 
 RUN groupadd --system --gid 10001 tessa \
     && useradd --system --uid 10001 --gid tessa --home-dir /app --shell /usr/sbin/nologin tessa \
-    && mkdir -p /data \
-    && chown tessa:tessa /data
+    && mkdir -p /data /secrets \
+    && chown tessa:tessa /data /secrets
 
 COPY --from=builder --chown=tessa:tessa /opt/venv /opt/venv
 COPY --from=builder --chown=tessa:tessa /app/api /app/api
 COPY --chown=tessa:tessa schemas/ /app/schemas/
 COPY --chown=tessa:tessa probes/ /app/probes/
+COPY --chown=tessa:tessa demo/bundle/ /app/demo/bundle/
 
 WORKDIR /app/api
 USER tessa

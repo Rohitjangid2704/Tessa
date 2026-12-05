@@ -151,11 +151,17 @@ async def test_the_template_list_has_every_shipped_version_in_name_order(
     assert page["next_cursor"] is None
     assert page["total"] is None
     by_version = {(item["name"], item["version"]): item for item in page["items"]}
-    for version in (1, 2):
+    for version in (1, 2, 3, 4, 5):
         discovery = by_version[("discovery", version)]
         assert discovery["text"] == shipped_version_text("discovery", version)
-        assert discovery["variables"] == ["SCHEMA_URL", "TARGET_TOKEN", "APP_KIND_HINTS"]
+        expected_variables = ["SCHEMA_URL", "TARGET_TOKEN", "APP_KIND_HINTS"]
+        if version >= 4:
+            expected_variables.append("ANSWERS_BLOCK")
+        assert discovery["variables"] == expected_variables
         assert discovery["created_at"].endswith("Z")
+    for key in (("propose", 2), ("propose", 3), ("author", 2), ("author", 3)):
+        assert "ANSWERS_BLOCK" in by_version[key]["variables"]
+        assert by_version[key]["text"] == shipped_version_text(*key)
 
 
 async def test_the_template_list_pages_and_counts(
@@ -335,6 +341,46 @@ async def test_the_first_discovery_version_stays_issuable_on_request(
     assert f"target_token {target['target_token']}" in issue["text"]
 
 
+async def test_the_current_discovery_prompt_carries_the_answered_questions(
+    client: httpx.AsyncClient,
+    member_headers: dict[str, str],
+    target: dict[str, Any],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    seen: list[uuid.UUID] = []
+
+    async def fake_answers_block(session: object, target_id: uuid.UUID) -> str:
+        seen.append(target_id)
+        return "- question q-1 (feature a.read.b): answer Yes, by Asha"
+
+    monkeypatch.setattr("tessa_api.services.question_answers.answers_block", fake_answers_block)
+    response = await issue_discovery(client, member_headers, target["id"])
+    assert response.status_code == 201
+    issue = response.json()
+    assert issue["template_version"] == CURRENT_VERSIONS["discovery"]
+    assert "- question q-1 (feature a.read.b): answer Yes, by Asha" in issue["text"]
+    assert "{{ANSWERS_BLOCK}}" not in issue["text"]
+    assert seen == [uuid.UUID(target["id"])]
+    older = await client.post(
+        issues_path(target["id"]),
+        json={"template_name": "discovery", "template_version": 3},
+        headers=member_headers,
+    )
+    assert older.status_code == 201
+    assert "question q-1" not in older.json()["text"]
+    assert len(seen) == 1
+
+
+async def test_a_discovery_prompt_without_answers_renders_an_empty_block(
+    client: httpx.AsyncClient, member_headers: dict[str, str], target: dict[str, Any]
+) -> None:
+    response = await issue_discovery(client, member_headers, target["id"])
+    assert response.status_code == 201
+    text = response.json()["text"]
+    assert "## Answers from people" in text
+    assert "{{ANSWERS_BLOCK}}" not in text
+
+
 async def test_duplicate_hint_ids_are_stored_once_and_rendered_once(
     client: httpx.AsyncClient, member_headers: dict[str, str], target: dict[str, Any]
 ) -> None:
@@ -467,7 +513,7 @@ async def test_a_reopened_prompt_survives_a_new_template_version_a_token_rotatio
             PromptTemplateRow(
                 name=PromptTemplateName.discovery,
                 version=UNSHIPPED_DISCOVERY_VERSION,
-                text="Version three {{TARGET_TOKEN}} {{SCHEMA_URL}} {{APP_KIND_HINTS}}",
+                text="Version five {{TARGET_TOKEN}} {{SCHEMA_URL}} {{APP_KIND_HINTS}}",
                 variables=["TARGET_TOKEN", "SCHEMA_URL", "APP_KIND_HINTS"],
                 is_current=True,
             )
@@ -489,9 +535,7 @@ async def test_a_reopened_prompt_survives_a_new_template_version_a_token_rotatio
     renewed = (await issue_discovery(client, member_headers, target["id"])).json()
     assert renewed["template_version"] == UNSHIPPED_DISCOVERY_VERSION
     assert renewed["target_token"] == rotated.json()["target_token"]
-    assert renewed["text"].startswith(
-        f"Version three {rotated.json()['target_token']} {SCHEMA_URL}"
-    )
+    assert renewed["text"].startswith(f"Version five {rotated.json()['target_token']} {SCHEMA_URL}")
 
 
 async def test_a_prompt_issue_that_does_not_exist_is_404(

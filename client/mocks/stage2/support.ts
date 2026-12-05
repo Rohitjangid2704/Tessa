@@ -27,11 +27,7 @@ export const RUN_KINDS = [
   "explore",
   "simulate",
   "redteam",
-  "replay",
   "mutation",
-  "contract",
-  "import",
-  "calibration",
   "hello",
 ] as const;
 

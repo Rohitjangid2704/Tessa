@@ -210,6 +210,20 @@ async def test_an_invalid_proposal_is_refused_with_its_errors_and_nothing_is_sto
     assert missing.status_code == 404
 
 
+async def test_refreshing_mutant_items_without_survivors_creates_nothing(
+    client: httpx.AsyncClient, member_headers: dict[str, str], seeded: SeededTarget
+) -> None:
+    path = f"{proposal_path(seeded.target_id)}/mutants"
+    missing = await client.post(path, headers=member_headers)
+    assert missing.status_code == 404
+    stored = await stored_proposal(client, member_headers, seeded)
+    again = await client.post(path, headers=member_headers)
+    assert again.status_code == 200, again.text
+    refreshed = again.json()
+    assert refreshed["id"] == stored["id"]
+    assert [item["id"] for item in refreshed["items"]] == [item["id"] for item in stored["items"]]
+
+
 async def test_a_plan_covers_the_selected_items_or_the_named_ones(
     client: httpx.AsyncClient, member_headers: dict[str, str], seeded: SeededTarget
 ) -> None:

@@ -43,7 +43,8 @@ export const MUTATION_OUTCOME_HELP: Readonly<Record<MutationOutcome, string>> = 
 export const PRODUCTION_RUN_BLOCKED_REASON =
   "Mutation runs never run against a production target, because a mutant is a deliberately broken copy of the app. Pick a QA target.";
 
-export const ARCHIVED_TARGET_REASON = "This target is archived, so nothing can be registered or run.";
+export const ARCHIVED_TARGET_REASON =
+  "This target is archived, so nothing can be registered or run.";
 
 export const NOT_DEPLOYED_REASON =
   "Deploy this branch to QA and mark the mutant deployed before running it.";

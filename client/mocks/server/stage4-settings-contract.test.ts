@@ -25,16 +25,9 @@ const SETTINGS_PATH = "/api/v1/settings";
 const secretPath = (name: string) => `${SETTINGS_PATH}/secrets/${name}`;
 const testPath = (service: string) => `${SETTINGS_PATH}/test/${service}`;
 const TYPED_SECRET = "dev-only-settings-secret-4c91d7";
+const TYPED_WEBHOOK = `https://hooks.example.test/${TYPED_SECRET}`;
 
-const MODEL_ROLES = [
-  "generate",
-  "explore",
-  "simulate",
-  "attack",
-  "judge",
-  "judge_tiebreak",
-  "skeptic",
-];
+const MODEL_ROLES = ["judge", "judge_tiebreak"];
 
 async function readSettings(role: "admin" | "member" | "viewer" = "viewer"): Promise<SettingsRead> {
   return (await (await client.get(SETTINGS_PATH, role)).json()) as SettingsRead;
@@ -70,25 +63,23 @@ describe("GET /settings", () => {
       judge_escalate_below: 0.6,
       label_audit_rate: 0.05,
     });
-    expect(settings.endpoints).toEqual({ laya_url: "http://127.0.0.1:7006", jev_url: null });
+    expect(settings.endpoints).toEqual({ laya_url: "http://127.0.0.1:7006" });
     expect(settings.budgets).toEqual({
       default_max_usd: 5,
       default_max_minutes: 30,
       max_concurrency: 4,
     });
-    expect(settings.notifications).toBeNull();
-    expect(settings.policies).toBeNull();
+    expect(settings.notifications).toEqual({ slack_enabled: false });
+    expect(settings.policies).toEqual({ flaky_quarantine_after: 3 });
   });
 
-  it("shows the five secrets in mixed states and never a value", async () => {
+  it("shows the three secrets in mixed states and never a value", async () => {
     const settings = await readSettings();
 
     expect(Object.keys(settings.secrets)).toEqual([
       "openai_api_key",
       "anthropic_api_key",
-      "jev_api_key",
       "slack_webhook_url",
-      "smtp_password",
     ]);
     expect(settings.secrets.openai_api_key).toEqual({
       name: "openai_api_key",
@@ -100,9 +91,7 @@ describe("GET /settings", () => {
     expect(settings.secrets.anthropic_api_key).toMatchObject({ has_value: true, source: "db" });
     expect(settings.secrets.anthropic_api_key?.last_set_at).not.toBeNull();
     expect(settings.secrets.anthropic_api_key?.last_set_by).not.toBeNull();
-    expect(settings.secrets.jev_api_key).toMatchObject({ has_value: false, source: null });
     expect(settings.secrets.slack_webhook_url).toMatchObject({ has_value: false, source: null });
-    expect(settings.secrets.smtp_password).toMatchObject({ has_value: true, source: "db" });
     for (const status of Object.values(settings.secrets)) {
       expect(Object.keys(status).sort()).toEqual([
         "has_value",
@@ -139,7 +128,7 @@ describe("PATCH /settings", () => {
       timeout_seconds: 60,
       source: "db",
     });
-    expect(settings.models.generate?.source).toBe("env");
+    expect(settings.models.judge_tiebreak?.source).toBe("env");
     expect(settings.thresholds.probe_confidence).toBe(0.8);
     expect(settings.thresholds.judge_escalate_below).toBe(0.6);
     expect(settings.overrides).toEqual([
@@ -171,16 +160,31 @@ describe("PATCH /settings", () => {
     expect(cleared.overrides).toEqual([]);
   });
 
-  it("reads a leaf with no env default as null after the override is removed", async () => {
+  it("takes the notification and policy groups and removes their overrides with null", async () => {
     const set = (await (
-      await patch({ endpoints: { jev_url: "https://jev.qa.example.test" } })
+      await patch({
+        notifications: { slack_enabled: true },
+        policies: { flaky_quarantine_after: 5 },
+      })
     ).json()) as SettingsRead;
-    expect(set.endpoints.jev_url).toBe("https://jev.qa.example.test");
-    expect(set.overrides).toEqual(["endpoints.jev_url"]);
 
-    const removed = (await (await patch({ endpoints: { jev_url: null } })).json()) as SettingsRead;
-    expect(removed.endpoints.jev_url).toBeNull();
-    expect(removed.overrides).toEqual([]);
+    expect(set.notifications).toEqual({ slack_enabled: true });
+    expect(set.policies).toEqual({ flaky_quarantine_after: 5 });
+    expect(set.overrides).toEqual([
+      "notifications.slack_enabled",
+      "policies.flaky_quarantine_after",
+    ]);
+
+    const cleared = (await (
+      await patch({
+        notifications: { slack_enabled: null },
+        policies: { flaky_quarantine_after: null },
+      })
+    ).json()) as SettingsRead;
+
+    expect(cleared.notifications).toEqual({ slack_enabled: false });
+    expect(cleared.policies).toEqual({ flaky_quarantine_after: 3 });
+    expect(cleared.overrides).toEqual([]);
   });
 
   it("answers 200 and changes nothing for an empty patch or a null on a leaf with no override", async () => {
@@ -217,7 +221,8 @@ describe("PATCH /settings", () => {
       thresholds: { probe_confidence: 1.5, judge_escalate_below: -0.1, label_audit_rate: "high" },
       budgets: { default_max_usd: 0, default_max_minutes: 2.5, max_concurrency: 0 },
       models: { judge: { timeout_seconds: 0, max_usd: -1 } },
-      endpoints: { laya_url: "ftp://laya.example.test", jev_url: "not a url" },
+      endpoints: { laya_url: "ftp://laya.example.test" },
+      policies: { flaky_quarantine_after: 0 },
     });
 
     expect(response.status).toBe(422);
@@ -233,17 +238,27 @@ describe("PATCH /settings", () => {
       "body.models.judge.timeout_seconds": "greater_than_equal",
       "body.models.judge.max_usd": "greater_than_equal",
       "body.endpoints.laya_url": "url_scheme",
-      "body.endpoints.jev_url": "url_parsing",
+      "body.policies.flaky_quarantine_after": "greater_than_equal",
     });
   });
 
+  it("rejects a Laya URL that cannot be parsed and stores nothing", async () => {
+    const response = await patch({ endpoints: { laya_url: "not a url" } });
+
+    expect(response.status).toBe(422);
+    expect((await errorOf(response)).details).toEqual([
+      expect.objectContaining({ loc: ["body", "endpoints", "laya_url"], code: "url_parsing" }),
+    ]);
+    expect((await readSettings()).endpoints.laya_url).toBe("http://127.0.0.1:7006");
+  });
+
   it("rejects a malformed model name with a message the page can show", async () => {
-    const response = await patch({ models: { generate: { model: "bad model!" } } });
+    const response = await patch({ models: { judge_tiebreak: { model: "bad model!" } } });
 
     expect(response.status).toBe(422);
     const [detail] = (await errorOf(response)).details;
     expect(detail).toMatchObject({
-      loc: ["body", "models", "generate", "model"],
+      loc: ["body", "models", "judge_tiebreak", "model"],
       code: "invalid_model",
     });
     expect(detail?.message).toContain("Model names use letters");
@@ -251,7 +266,7 @@ describe("PATCH /settings", () => {
 
   it("rejects unknown groups, unknown leaves, unknown roles and groups that are not objects", async () => {
     const response = await patch({
-      notifications: { slack_enabled: true },
+      surprise: { slack_enabled: true },
       thresholds: { unknown_leaf: 1 },
       models: { stranger: { model: "x" }, judge: { colour: "red" } },
       budgets: 5,
@@ -261,7 +276,7 @@ describe("PATCH /settings", () => {
     const details = (await errorOf(response)).details;
     expect(details.map((detail) => [detail.loc.join("."), detail.code])).toEqual(
       expect.arrayContaining([
-        ["body.notifications", "extra_forbidden"],
+        ["body.surprise", "extra_forbidden"],
         ["body.thresholds.unknown_leaf", "extra_forbidden"],
         ["body.models.stranger", "extra_forbidden"],
         ["body.models.judge.colour", "extra_forbidden"],
@@ -304,20 +319,20 @@ describe("secrets", () => {
     client.send("PUT", secretPath(name), body, { role });
 
   it("stores a key write-only: the response, the settings and the mock state never hold it", async () => {
-    const response = await put("jev_api_key", { value: TYPED_SECRET });
+    const response = await put("slack_webhook_url", { value: TYPED_WEBHOOK });
 
     expect(response.status).toBe(200);
     const text = await response.text();
     expect(text).not.toContain(TYPED_SECRET);
     const status = JSON.parse(text) as SecretStatus;
-    expect(status).toMatchObject({ name: "jev_api_key", has_value: true, source: "db" });
+    expect(status).toMatchObject({ name: "slack_webhook_url", has_value: true, source: "db" });
     expect(status.last_set_by).not.toBeNull();
     expect(JSON.stringify(await readSettings())).not.toContain(TYPED_SECRET);
-    expect((await readSettings()).secrets.jev_api_key).toEqual(status);
+    expect((await readSettings()).secrets.slack_webhook_url).toEqual(status);
     const heldState = Object.values(mockState.stageFour.settings).map((value) =>
       value instanceof Map ? [...value.entries()] : value,
     );
-    expect(JSON.stringify(heldState)).toContain("jev_api_key");
+    expect(JSON.stringify(heldState)).toContain("slack_webhook_url");
     expect(JSON.stringify(heldState)).not.toContain(TYPED_SECRET);
   });
 
@@ -341,13 +356,13 @@ describe("secrets", () => {
       source: "env",
       last_set_at: null,
     });
-    const smtp = await client.send("DELETE", secretPath("smtp_password"));
-    expect(smtp.status).toBe(204);
-    expect((await readSettings()).secrets.smtp_password).toMatchObject({
+    const withoutFallback = await client.send("DELETE", secretPath("anthropic_api_key"));
+    expect(withoutFallback.status).toBe(204);
+    expect((await readSettings()).secrets.anthropic_api_key).toMatchObject({
       has_value: false,
       source: null,
     });
-    expect((await client.send("DELETE", secretPath("smtp_password"))).status).toBe(204);
+    expect((await client.send("DELETE", secretPath("anthropic_api_key"))).status).toBe(204);
   });
 
   it("ignores unknown keys of the secret body as the SecretSet schema allows", async () => {
@@ -384,6 +399,22 @@ describe("secrets", () => {
     );
   });
 
+  it("switches Slack on by default once a webhook is set and lets an override win", async () => {
+    expect((await readSettings()).notifications).toEqual({ slack_enabled: false });
+
+    await put("slack_webhook_url", { value: TYPED_WEBHOOK });
+    expect((await readSettings()).notifications).toEqual({ slack_enabled: true });
+
+    await patch({ notifications: { slack_enabled: false } });
+    expect((await readSettings()).notifications).toEqual({ slack_enabled: false });
+
+    await patch({ notifications: { slack_enabled: null } });
+    expect((await readSettings()).notifications).toEqual({ slack_enabled: true });
+
+    await client.send("DELETE", secretPath("slack_webhook_url"));
+    expect((await readSettings()).notifications).toEqual({ slack_enabled: false });
+  });
+
   it("answers 422 on the path for an unknown name", async () => {
     for (const response of [
       await put("github_token", { value: TYPED_SECRET }),
@@ -398,14 +429,14 @@ describe("secrets", () => {
 
   it("is admin only for setting and clearing", async () => {
     for (const role of ["member", "viewer"] as const) {
-      expect((await put("jev_api_key", { value: TYPED_SECRET }, role)).status).toBe(403);
+      expect((await put("slack_webhook_url", { value: TYPED_WEBHOOK }, role)).status).toBe(403);
       expect(
-        (await client.send("DELETE", secretPath("smtp_password"), undefined, { role })).status,
+        (await client.send("DELETE", secretPath("anthropic_api_key"), undefined, { role })).status,
       ).toBe(403);
     }
     const settings = await readSettings();
-    expect(settings.secrets.jev_api_key?.has_value).toBe(false);
-    expect(settings.secrets.smtp_password?.has_value).toBe(true);
+    expect(settings.secrets.slack_webhook_url?.has_value).toBe(false);
+    expect(settings.secrets.anthropic_api_key?.has_value).toBe(true);
   });
 });
 
@@ -434,28 +465,30 @@ describe("POST /settings/test/{service}", () => {
     expect(await result("anthropic")).toMatchObject({ ok: true, latency_ms: 212 });
   });
 
-  it("reports not configured when the key or the URL is missing, and for Slack and SMTP until Phase 8", async () => {
-    expect(await result("jev")).toEqual({
-      service: "jev",
+  it("reports not configured when the webhook or the key is missing", async () => {
+    expect(await result("slack")).toEqual({
+      service: "slack",
       ok: false,
       latency_ms: null,
       message: "not configured",
     });
-    expect(await result("slack")).toMatchObject({ ok: false, message: "not configured" });
-    expect(await result("smtp")).toMatchObject({ ok: false, message: "not configured" });
     await client.send("DELETE", secretPath("anthropic_api_key"));
     expect(await result("anthropic")).toMatchObject({ ok: false, message: "not configured" });
   });
 
-  it("tests Jev once both its URL and its key are set", async () => {
-    await patch({ endpoints: { jev_url: "https://jev.qa.example.test" } });
-    await client.send("PUT", secretPath("jev_api_key"), { value: TYPED_SECRET });
+  it("tests Slack once its webhook is set", async () => {
+    await client.send("PUT", secretPath("slack_webhook_url"), { value: TYPED_WEBHOOK });
 
-    const outcome = await test("jev");
+    const outcome = await test("slack");
 
     const text = await outcome.text();
     expect(text).not.toContain(TYPED_SECRET);
-    expect(JSON.parse(text)).toEqual({ service: "jev", ok: true, latency_ms: 95, message: null });
+    expect(JSON.parse(text)).toEqual({
+      service: "slack",
+      ok: true,
+      latency_ms: 143,
+      message: null,
+    });
   });
 
   it("fails the named services while service_test_fail is set and everything with true", async () => {
@@ -468,7 +501,7 @@ describe("POST /settings/test/{service}", () => {
     expect(await result("laya")).toMatchObject({ ok: true });
 
     await controlFaults({ service_test_fail: true });
-    for (const service of ["laya", "openai", "anthropic", "jev", "temporal"]) {
+    for (const service of ["laya", "openai", "anthropic", "temporal", "slack"]) {
       expect(await result(service)).toMatchObject({ ok: false });
     }
     await controlFaults({ service_test_fail: null });
@@ -522,13 +555,11 @@ describe("POST /__mock/stage4/seed with settings", () => {
     const settings = await readSettings();
     expect(settings.overrides).toEqual([
       "budgets.default_max_usd",
-      "endpoints.jev_url",
       "models.judge.effort",
       "models.judge.max_usd",
       "thresholds.probe_confidence",
     ]);
     expect(settings.models.judge?.source).toBe("db");
-    expect(settings.endpoints.jev_url).toBe("https://jev.qa.example.test");
   });
 
   it("seeds a state with no key at all", async () => {
@@ -536,8 +567,6 @@ describe("POST /__mock/stage4/seed with settings", () => {
 
     const settings = await readSettings();
     expect(Object.values(settings.secrets).map((secret) => secret.has_value)).toEqual([
-      false,
-      false,
       false,
       false,
       false,

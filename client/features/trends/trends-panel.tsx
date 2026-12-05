@@ -91,8 +91,8 @@ function TrendCardBody({ metric, targetId, rangeDays, planId }: TrendCardProps) 
         <TrendingUp aria-hidden="true" className="size-5 text-muted-foreground" />
         <p className="text-sm font-medium">Not enough runs yet</p>
         <p className="text-xs text-muted-foreground">
-          A trend needs at least {MIN_TREND_POINTS} runs in this range. Run the plan again or pick
-          a longer range.
+          A trend needs at least {MIN_TREND_POINTS} runs in this range. Run the plan again or pick a
+          longer range.
         </p>
       </div>
     );

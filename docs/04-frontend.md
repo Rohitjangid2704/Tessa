@@ -56,7 +56,7 @@ npm run build
 npm run start
 ```
 
-Or as a container: `docker compose -f deploy/docker-compose.yml --profile web up -d --build web`. The image takes `NEXT_PUBLIC_API_URL` at build time, because Next.js bakes `NEXT_PUBLIC_*` values into the bundle.
+Or as a container: `docker compose up -d --build web`. The image takes `NEXT_PUBLIC_API_URL` at build time, because Next.js bakes `NEXT_PUBLIC_*` values into the bundle.
 
 ## Scripts
 

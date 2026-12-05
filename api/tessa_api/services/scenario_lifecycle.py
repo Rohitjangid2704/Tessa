@@ -47,6 +47,12 @@ from tessa_api.services.flakiness import provenance_after_release
 from tessa_api.services.pagination import PageQuery, SortableColumn, paginate, sortable
 from tessa_api.services.plans import latest_valid_bundle
 from tessa_api.services.run_guard import ACTIVE_RUN_STATUSES, ensure_bundle_usable
+from tessa_api.services.scenario_broken_requirement import (
+    OpenedFinding,
+    broken_requirement_claim,
+    ensure_mark_allowed_by_request,
+    open_broken_requirement_finding,
+)
 from tessa_api.services.scenario_library import (
     get_scenario_row,
     is_synthetic,
@@ -59,6 +65,7 @@ from tessa_api.services.targets import get_active_target, get_target
 from tessa_api.settings import Settings
 
 AUTHORED_KEY = "authored_key"
+REPAIRED_KEY = "repaired_from"
 REVIEW_KEY = "review"
 BODY_YAML_LOCATION: tuple[str | int, ...] = ("body", "yaml")
 STATUSES_RESET_BY_EDIT = frozenset(
@@ -143,6 +150,7 @@ class NewScenario:
 class ScenarioWrite:
     row: ScenarioRow
     changes: list[CellChange]
+    finding_events: list[IngestEvent] = field(default_factory=list)
 
 
 def pointer_location(pointer: str | None) -> list[str | int]:
@@ -409,6 +417,7 @@ async def apply_new_version(
     row.validation = valid.validation.model_dump(mode="json")
     row.provenance = blob
     row.embedding = None
+    row.broken_requirement = False
     row.status = status or status_after_edit(row.origin, row.status)
     await session.flush()
     session.add(version_row(row, created_by, note))
@@ -570,7 +579,8 @@ async def upsert_authored_in_cell(
     if locked.yaml == valid.text:
         return ScenarioWrite(locked, []), "unchanged"
     await ensure_editable(session, locked)
-    blob = {**(locked.provenance or {}), **provenance.details, AUTHORED_KEY: authored_key}
+    carried = {key: item for key, item in (locked.provenance or {}).items() if key != REPAIRED_KEY}
+    blob = {**carried, **provenance.details, AUTHORED_KEY: authored_key}
     keeps_status = locked.status in KEPT_ON_REIMPORT
     versioned = await apply_new_version(
         session,
@@ -587,15 +597,23 @@ async def upsert_authored_in_cell(
 
 
 def review_blob(
-    row: ScenarioRow, decision: ReviewDecision, note: str | None, user_id: uuid.UUID
+    row: ScenarioRow,
+    decision: ReviewDecision,
+    note: str | None,
+    user_id: uuid.UUID,
+    opened: OpenedFinding | None = None,
 ) -> dict[str, Any]:
     blob = dict(row.provenance) if row.provenance else {}
-    blob[REVIEW_KEY] = {
+    review: dict[str, Any] = {
         "decision": decision.value,
         "note": note,
         "by": str(user_id),
         "at": datetime.now(UTC).isoformat(),
     }
+    if opened is not None:
+        review["broken_requirement"] = True
+        review["finding_id"] = str(opened.finding_id)
+    blob[REVIEW_KEY] = review
     return blob
 
 
@@ -605,19 +623,30 @@ async def review_scenario(
     scenario_id: uuid.UUID,
     decision: ReviewDecision,
     note: str | None,
+    broken_requirement: bool = False,
 ) -> ScenarioWrite:
+    if broken_requirement:
+        ensure_mark_allowed_by_request(decision, note)
     row = await locked_scenario(session, scenario_id)
     outcome = (
         ScenarioStatus.accepted if decision is ReviewDecision.accept else ScenarioStatus.rejected
     )
     if row.status is not ScenarioStatus.in_review:
         raise transition_error(row.status, outcome.value, "decision")
+    opened = (
+        await open_broken_requirement_finding(
+            session, await broken_requirement_claim(session, row, note)
+        )
+        if broken_requirement
+        else None
+    )
     row.status = outcome
-    row.provenance = review_blob(row, decision, note, user_id)
+    row.broken_requirement = broken_requirement
+    row.provenance = review_blob(row, decision, note, user_id, opened)
     await session.flush()
     changes = await settle_scenario_cells(session, row.target_id, keys_of(cell_key_of(row)))
     await session.refresh(row)
-    return ScenarioWrite(row, changes)
+    return ScenarioWrite(row, changes, [] if opened is None else opened.events)
 
 
 async def patch_scenario_status(
@@ -782,4 +811,5 @@ def lifecycle_events(write: ScenarioWrite, reason: CoverageUpdateReason) -> list
     return [
         scenario_changed_event(write.row.id, write.row.status, write.row.cell_id),
         *coverage_updated_events(write.changes, reason),
+        *write.finding_events,
     ]

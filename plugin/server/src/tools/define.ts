@@ -17,7 +17,7 @@ export type ToolContext = {
   log: (message: string, fields?: Record<string, unknown>) => void;
 };
 
-export type ToolAccess = "read" | "write";
+export type ToolAccess = "read" | "write" | "session";
 
 export type ToolDefinition = {
   name: string;

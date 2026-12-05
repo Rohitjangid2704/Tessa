@@ -23,8 +23,10 @@ PUBLIC_OPERATIONS = {
 SERVICE_KEY_OPERATIONS = {("post", "/api/v1/auth/credentials/verify")}
 BEARER_OR_SERVICE_KEY_OPERATIONS = {
     ("get", "/api/v1/runs/{run_id}"),
+    ("get", "/api/v1/runs/{run_id}/gate"),
     ("get", "/api/v1/targets/{target_id}/bundles"),
     ("post", "/api/v1/schedules/{schedule_id}/run-now"),
+    ("post", "/api/v1/targets/{target_id}/impact"),
 }
 SIGNED_OPERATIONS = {("get", "/api/v1/artifacts/{token}")}
 

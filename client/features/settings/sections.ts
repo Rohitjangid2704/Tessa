@@ -3,14 +3,7 @@ import type { PermissionId } from "@/lib/auth/permissions";
 import { settingsRoutes } from "@/lib/routes";
 
 export type SettingsSectionId =
-  | "general"
-  | "notifications"
-  | "schedules"
-  | "users"
-  | "retention"
-  | "teams"
-  | "tokens"
-  | "activity";
+  "general" | "notifications" | "schedules" | "users" | "retention" | "tokens" | "activity";
 
 export interface SettingsSection {
   id: SettingsSectionId;
@@ -35,7 +28,6 @@ export const SETTINGS_SECTIONS: readonly SettingsSection[] = [
     href: settingsRoutes.retention(),
     action: "retention.write",
   },
-  { id: "teams", label: "Teams", href: settingsRoutes.teams(), action: "teams.manage" },
   { id: "activity", label: "Activity", href: settingsRoutes.activity(), action: "audit.read" },
 ];
 

@@ -18,9 +18,12 @@ import { scenarioRoutes, targetRoutes } from "@/lib/routes";
 import { useHydrated } from "@/lib/use-hydrated";
 import { SCENARIO_ORIGIN_LABELS } from "../labels";
 import { isScenarioNotFound, scenarioQuery } from "../queries";
+import { BrokenRequirementChip } from "./broken-requirement-chip";
 import { ProvenancePanel } from "./provenance-panel";
 import { ScenarioEditor } from "./scenario-editor";
+import { ScenarioSource } from "./scenario-source";
 import { ScenarioStatusBadge } from "./scenario-status-badge";
+import { ShadowChip } from "./shadow-chip";
 import { StatusMenu } from "./status-menu";
 
 function MetaItem({ label, children }: { label: string; children: ReactNode }) {
@@ -68,6 +71,8 @@ function ScenarioDetailBody({ scenario }: { scenario: Scenario }) {
               {scenario.title}
             </h1>
             <ScenarioStatusBadge status={scenario.status} />
+            {scenario.broken_requirement ? <BrokenRequirementChip /> : null}
+            {scenario.in_shadow ? <ShadowChip passes={scenario.shadow_passes} /> : null}
             {scenario.synthetic ? <Badge variant="outline">Synthetic</Badge> : null}
           </div>
           <StatusMenu scenario={scenario} />
@@ -84,6 +89,9 @@ function ScenarioDetailBody({ scenario }: { scenario: Scenario }) {
             ) : (
               <code className="font-mono text-xs">{scenario.feature_id}</code>
             )}
+          </MetaItem>
+          <MetaItem label="Source">
+            <ScenarioSource parsed={scenario.parsed} />
           </MetaItem>
           <MetaItem label="Target">
             <TargetName targetId={scenario.target_id} />

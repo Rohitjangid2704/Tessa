@@ -1,7 +1,6 @@
 export { ConfirmUserChangeDialog } from "./components/confirm-user-change-dialog";
 export { CreateUserDialog } from "./components/create-user-dialog";
 export { RoleSelect, type RoleSelectProps } from "./components/role-select";
-export { TeamChips } from "./components/team-chips";
 export { UserTable, type UserTableProps } from "./components/user-table";
 export { UsersView } from "./components/users-view";
 export { describeCreateUserFailure, describeUpdateUserFailure } from "./errors";

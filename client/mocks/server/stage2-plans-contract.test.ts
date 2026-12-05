@@ -40,8 +40,20 @@ describe("POST /plans/preview", () => {
       skipped: [],
       warnings: [],
       effective_budget: { max_usd: 5, max_minutes: 30 },
-      estimated_cost_usd: null,
+      estimated_cost_usd: 0.4,
     });
+  });
+
+  it("estimates the cost as the runnable cells times the per-cell price, whatever the depth", async () => {
+    const smoke = await client.preview(client.planBody({ selection: { roles: [] } }));
+    const deep = await client.preview(client.planBody({ selection: { roles: [], depth: "deep" } }));
+    expect(smoke.cells_total).toBe(10);
+    expect(smoke.estimated_cost_usd).toBe(1);
+    expect(deep.estimated_cost_usd).toBe(1);
+    const nothing = await client.preview(
+      client.planBody({ selection: { feature_ids: [], area_ids: [] } }),
+    );
+    expect(nothing.estimated_cost_usd).toBe(0);
   });
 
   it("echoes selection.budget as effective_budget", async () => {
@@ -148,6 +160,22 @@ describe("POST /plans/preview", () => {
     expect(preview.warnings[0]).toMatch(/production target/);
   });
 
+  it("accepts every depth and refuses an unknown one", async () => {
+    for (const depth of ["smoke", "standard", "deep"] as const) {
+      const preview = await client.preview(client.planBody({ selection: { depth } }));
+      expect(preview.cells_total).toBe(2);
+    }
+    const unknown = await client.send("POST", "/api/v1/plans/preview", {
+      ...client.planBody(),
+      selection: { ...client.selection(), depth: "exhaustive" },
+    });
+    expect(unknown.status).toBe(422);
+    expect((await errorOf(unknown)).details[0]).toMatchObject({
+      loc: ["body", "selection", "depth"],
+      code: "enum",
+    });
+  });
+
   it("is open to the viewer role and needs a token", async () => {
     const response = await client.send("POST", "/api/v1/plans/preview", client.planBody(), {
       role: "viewer",
@@ -164,7 +192,7 @@ describe("POST /plans/preview", () => {
       selection: {
         feature_ids: "x",
         interface_mode: "sideways",
-        depth: "standard",
+        depth: "exhaustive",
         k: 11,
         budget: { max_usd: -1 },
       },

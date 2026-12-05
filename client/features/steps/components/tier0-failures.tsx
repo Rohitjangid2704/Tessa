@@ -31,7 +31,7 @@ function FailureRow({ failure }: { failure: Tier0Failure }) {
       <TableCell className="align-top font-medium whitespace-normal">
         {describeTier0Check(failure.check)}
       </TableCell>
-      <TableCell className="wrap-anywhere align-top whitespace-normal">{failure.message}</TableCell>
+      <TableCell className="align-top wrap-anywhere whitespace-normal">{failure.message}</TableCell>
       <TableCell className="align-top whitespace-normal">
         <ValueCell value={failure.expected} />
       </TableCell>

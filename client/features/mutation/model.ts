@@ -9,7 +9,13 @@ import {
   PRODUCTION_RUN_BLOCKED_REASON,
   RETIRED_REASON,
 } from "./schemas";
-import type { Mutant, MutationOutcome, MutationOutcomeItem, MutantCreate, MutantUpdate } from "./types";
+import type {
+  Mutant,
+  MutationOutcome,
+  MutationOutcomeItem,
+  MutantCreate,
+  MutantUpdate,
+} from "./types";
 
 const PERCENT = 100;
 const SECONDS_PER_MINUTE = 60;
@@ -70,7 +76,11 @@ export function isActiveRunStatus(status: RunStatus): boolean {
   return !isTerminalRunStatus(status);
 }
 
-export function elapsedSeconds(startedAt: string, finishedAt: string | null, now: number | null): number {
+export function elapsedSeconds(
+  startedAt: string,
+  finishedAt: string | null,
+  now: number | null,
+): number {
   const start = Date.parse(startedAt);
   const end = finishedAt === null ? now : Date.parse(finishedAt);
   if (Number.isNaN(start) || end === null || Number.isNaN(end)) {

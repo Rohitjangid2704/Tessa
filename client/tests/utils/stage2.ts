@@ -203,6 +203,7 @@ export function createStage2Client(baseUrl: string): Stage2Client {
   const planBody = (overrides: PlanBodyOverrides = {}): PlanCreate => ({
     target_id: GRACIE_ID,
     saved: false,
+    include_api_fuzz: false,
     ...overrides,
     selection: selection(overrides.selection),
   });

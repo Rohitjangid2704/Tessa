@@ -45,9 +45,7 @@ const CALIBRATION_COLUMNS = helper.columns([
     header: "Labels",
     enableSorting: false,
     meta: { align: "end" },
-    cell: (info) => (
-      <span className="tabular-nums">{info.getValue().toLocaleString("en-US")}</span>
-    ),
+    cell: (info) => <span className="tabular-nums">{info.getValue().toLocaleString("en-US")}</span>,
   }),
   helper.accessor("kappa", {
     header: "Kappa",

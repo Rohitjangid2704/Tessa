@@ -122,10 +122,12 @@ test.describe("watching a live run", () => {
 
     await expect(page.getByRole("heading", { level: 1 })).toContainText("Suite run");
     await expect(statusText(page, "Queued")).toBeVisible({ timeout: SETTLE_TIMEOUT_MS });
-    await expect(page.getByRole("region", { name: "Live tiles" })).toContainText("No tiles yet");
     await expect(liveChip(page)).toHaveAttribute("data-state", "live", {
       timeout: SETTLE_TIMEOUT_MS,
     });
+    await expect(page.getByRole("tab", { name: "Live" })).toHaveAttribute("aria-selected", "true");
+    await expect(page.getByRole("region", { name: "Event log" })).toBeVisible();
+    await expect(page.getByRole("region", { name: "Live tiles" })).toHaveCount(0);
     await expect(cancelButton(page)).toBeVisible();
 
     await control(request, "release", { phase: "created" });
@@ -140,6 +142,7 @@ test.describe("watching a live run", () => {
 
     await expect(statusText(page, "Completed")).toBeVisible({ timeout: FINISH_TIMEOUT_MS });
     await expect(liveChip(page)).toHaveText("Not live");
+    await expect(page.getByRole("region", { name: "Live tiles" })).toContainText(/\d+ ended/);
     await expect(cancelButton(page)).toHaveCount(0);
     await expect.poll(async () => (await readMockState(request)).connections.open).toBe(0);
     await expect(page.getByRole("group", { name: "Connection" })).toHaveCount(0);
@@ -353,26 +356,64 @@ test.describe("terminal and special runs", () => {
 });
 
 test.describe("layout", () => {
-  test("stacks the three sections on a wide screen and switches to tabs below 900 px", async ({
+  test("opens a finished run on Results and writes the tab it is moved to into the address", async ({
     page,
   }) => {
     await page.setViewportSize({ width: 1280, height: 900 });
     await page.goto(runUrl(STAGE_TWO_IDS.runs.completed));
-    await expect(page.getByRole("region", { name: "Event log" })).toBeVisible({
-      timeout: SETTLE_TIMEOUT_MS,
-    });
-    await expect(page.getByRole("tablist")).toHaveCount(0);
-    await expect(page.getByRole("region", { name: "Live tiles" })).toBeVisible();
-    await expect(page.getByRole("region", { name: "Scenarios" })).toBeVisible();
-
-    await page.setViewportSize({ width: 800, height: 900 });
 
     const tabs = page.getByRole("tablist", { name: "Run sections" });
-    await expect(tabs).toBeVisible();
+    await expect(tabs).toBeVisible({ timeout: SETTLE_TIMEOUT_MS });
+    await expect(tabs.getByRole("tab")).toHaveText(["Live", "Scenarios", "Results"]);
+    await expect(page.getByRole("tab", { name: "Results" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+    await expect(page.getByRole("heading", { level: 3, name: "Families" })).toBeVisible({
+      timeout: SETTLE_TIMEOUT_MS,
+    });
     await expect(page.getByRole("region", { name: "Event log" })).toBeHidden();
-    await page.getByRole("tab", { name: "Events" }).click();
+    await expect(page.getByRole("region", { name: "Scenarios" })).toBeHidden();
+    await expect(page).not.toHaveURL(/[?&]tab=/);
+
+    await page.getByRole("tab", { name: "Live" }).click();
+
+    await expect(page).toHaveURL(/[?&]tab=live$/);
     await expect(page.getByRole("region", { name: "Event log" })).toBeVisible();
-    await expect(page.getByRole("region", { name: "Live tiles" })).toBeHidden();
+    await expect(page.getByRole("heading", { level: 3, name: "Families" })).toHaveCount(0);
+
+    await page.getByRole("tab", { name: "Scenarios" }).click();
+
+    await expect(page).toHaveURL(/[?&]tab=scenarios$/);
+    await expect(page.getByRole("region", { name: "Scenarios" })).toBeVisible();
+    await expect(page.getByRole("region", { name: "Event log" })).toBeHidden();
+  });
+
+  test("opens the tab named in the address", async ({ page }) => {
+    await page.goto(`${runUrl(STAGE_TWO_IDS.runs.completed)}?tab=scenarios`);
+
+    await expect(page.getByRole("tab", { name: "Scenarios" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+      { timeout: SETTLE_TIMEOUT_MS },
+    );
+    await expect(page.getByRole("region", { name: "Scenarios" })).toBeVisible();
+    await expect(page.getByRole("region", { name: "Event log" })).toBeHidden();
+  });
+
+  test("keeps the same three tabs on a narrow screen", async ({ page }) => {
+    await page.setViewportSize({ width: 800, height: 900 });
+    await page.goto(runUrl(STAGE_TWO_IDS.runs.completed));
+
+    const tabs = page.getByRole("tablist", { name: "Run sections" });
+    await expect(tabs).toBeVisible({ timeout: SETTLE_TIMEOUT_MS });
+    await expect(tabs.getByRole("tab")).toHaveText(["Live", "Scenarios", "Results"]);
+    await expect(page.getByRole("tab", { name: "Results" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+    await page.getByRole("tab", { name: "Live" }).click();
+    await expect(page.getByRole("region", { name: "Event log" })).toBeVisible();
   });
 });
 
@@ -384,7 +425,11 @@ test.describe("hydration", () => {
       await page.goto(runUrl(STAGE_TWO_IDS.runs.completed));
       await expect(statusText(page, "Completed")).toBeVisible({ timeout: SETTLE_TIMEOUT_MS });
       await expect(page.getByRole("button", { name: "Config snapshot" })).toBeEnabled();
-      await expect(page.getByRole("region", { name: "Event log" })).toBeVisible();
+      await expect(page.getByRole("tab", { name: "Results" })).toHaveAttribute(
+        "aria-selected",
+        "true",
+      );
+      await expect(page.getByRole("heading", { level: 3, name: "Families" })).toBeVisible();
     }
   });
 
@@ -430,13 +475,31 @@ for (const scheme of colorSchemes) {
       await expectNoAxeViolations(page);
     });
 
-    test("a finished run, a budget exceeded run and the not found state", async ({ page }) => {
+    test("a finished run on each tab, a budget exceeded run and the not found state", async ({
+      page,
+    }) => {
       await page.goto(runUrl(STAGE_TWO_IDS.runs.completed));
       await expect(statusText(page, "Completed")).toBeVisible({ timeout: SETTLE_TIMEOUT_MS });
+      await expect(page.getByRole("heading", { level: 3, name: "Families" })).toBeVisible({
+        timeout: SETTLE_TIMEOUT_MS,
+      });
+      await expectNoAxeViolations(page);
+
+      await page.getByRole("tab", { name: "Live" }).click();
+      await expect(page.getByRole("region", { name: "Event log" })).toBeVisible();
+      await expectNoAxeViolations(page);
+
+      await page.getByRole("tab", { name: "Scenarios" }).click();
+      await expect(page.getByRole("list", { name: "Run scenarios" })).toBeVisible({
+        timeout: SETTLE_TIMEOUT_MS,
+      });
       await expectNoAxeViolations(page);
 
       await page.goto(runUrl(STAGE_TWO_IDS.runs.budgetExceeded));
       await expect(page.getByRole("group", { name: "Budget" })).toBeVisible({
+        timeout: SETTLE_TIMEOUT_MS,
+      });
+      await expect(page.getByRole("heading", { level: 3, name: "Families" })).toBeVisible({
         timeout: SETTLE_TIMEOUT_MS,
       });
       await expectNoAxeViolations(page);
@@ -448,7 +511,7 @@ for (const scheme of colorSchemes) {
       await expectNoAxeViolations(page);
     });
 
-    test("the reconnecting banner and the narrow tabs layout", async ({ page, request }) => {
+    test("the reconnecting banner on a narrow screen", async ({ page, request }) => {
       await page.setViewportSize({ width: 800, height: 900 });
       await control(request, "hold", { phase: "running" });
       const runId = await startRun(page);

@@ -33,10 +33,12 @@ export const SEVERITY_FILTER_OPTIONS: readonly FilterOption[] = SEVERITIES.map((
   label: SEVERITY_LABELS[severity],
 }));
 
-export const CLASS_FILTER_OPTIONS: readonly FilterOption[] = FINDING_CLASSES.map((findingClass) => ({
-  value: findingClass,
-  label: FINDING_CLASS_LABELS[findingClass],
-}));
+export const CLASS_FILTER_OPTIONS: readonly FilterOption[] = FINDING_CLASSES.map(
+  (findingClass) => ({
+    value: findingClass,
+    label: FINDING_CLASS_LABELS[findingClass],
+  }),
+);
 
 export function invariantFilterOptions(
   known: readonly { id: string; title: string }[] | undefined,
@@ -56,6 +58,10 @@ export function invariantFilterOptions(
     .sort((left, right) => left.label.localeCompare(right.label));
 }
 
-export function pluralize(count: number, singular: string, plural: string = `${singular}s`): string {
+export function pluralize(
+  count: number,
+  singular: string,
+  plural: string = `${singular}s`,
+): string {
   return count === 1 ? singular : plural;
 }

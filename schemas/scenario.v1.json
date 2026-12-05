@@ -476,6 +476,125 @@
       "title": "Cards",
       "type": "object"
     },
+    "CaseSource": {
+      "additionalProperties": false,
+      "description": "Where the cases come from: exactly one of seed_file and oracle. Each row is one case.",
+      "properties": {
+        "seed_file": {
+          "anyOf": [
+            {
+              "maxLength": 200,
+              "pattern": "^[A-Za-z0-9_][A-Za-z0-9_./-]*\\.csv$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Path of a CSV file inside the bundle; the first line names the columns.",
+          "examples": [
+            "seeds/cases.csv"
+          ],
+          "title": "Seed file",
+          "x-ui": {
+            "group": "Cases",
+            "label": "Seed file",
+            "order": 1,
+            "widget": "text"
+          }
+        },
+        "oracle": {
+          "anyOf": [
+            {
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Name of an approved oracle of the bundle (oracle/<name>.yaml); each row it returns is one case.",
+          "examples": [
+            "labelled_cases"
+          ],
+          "title": "Oracle",
+          "x-ui": {
+            "group": "Cases",
+            "label": "Oracle",
+            "order": 2,
+            "widget": "text"
+          }
+        }
+      },
+      "title": "Case source",
+      "type": "object"
+    },
+    "CasesSpec": {
+      "additionalProperties": false,
+      "description": "Runs the steps once for every row of a table of cases, with ${case.<column>} placeholders filled from the row. The scenario passes when the share of cases that pass is at least min_rate.",
+      "properties": {
+        "from": {
+          "$ref": "#/$defs/CaseSource",
+          "description": "Where the rows come from: {seed_file: <csv path>} or {oracle: <oracle name>}.",
+          "examples": [
+            {
+              "seed_file": "seeds/cases.csv"
+            },
+            {
+              "oracle": "labelled_cases"
+            }
+          ],
+          "title": "From",
+          "x-ui": {
+            "group": "Cases",
+            "label": "From",
+            "order": 1,
+            "widget": "yaml"
+          }
+        },
+        "max": {
+          "default": 500,
+          "description": "Most cases that run; later rows are left out.",
+          "examples": [
+            500
+          ],
+          "maximum": 1000,
+          "minimum": 1,
+          "title": "Maximum",
+          "type": "integer",
+          "x-ui": {
+            "group": "Cases",
+            "label": "Maximum",
+            "order": 2,
+            "widget": "number"
+          }
+        },
+        "min_rate": {
+          "description": "Smallest share of cases that must pass, from 0 to 1.",
+          "examples": [
+            0.95
+          ],
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Minimum rate",
+          "type": "number",
+          "x-ui": {
+            "group": "Cases",
+            "label": "Minimum rate",
+            "order": 3,
+            "widget": "number"
+          }
+        }
+      },
+      "required": [
+        "from",
+        "min_rate"
+      ],
+      "title": "Cases",
+      "type": "object"
+    },
     "CellRef": {
       "additionalProperties": false,
       "description": "The coverage cell a scenario belongs to: one role on one interface.",
@@ -659,10 +778,18 @@
           "additionalProperties": {
             "$ref": "#/$defs/JsonValue"
           },
-          "description": "Columns the first row must carry with exactly these values.",
+          "description": "Columns the first row must carry with exactly these values; a column may instead be {within: {of, abs, rel}} to accept a number within a tolerance of a target, where of may be a ${gold.<key>} reference.",
           "examples": [
             {
               "status": "open"
+            },
+            {
+              "total": {
+                "within": {
+                  "abs": 0.01,
+                  "of": "${gold.expected_total}"
+                }
+              }
             }
           ],
           "title": "First row",
@@ -1159,6 +1286,35 @@
             "label": "At most",
             "order": 9,
             "widget": "number"
+          }
+        },
+        "within": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Within"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Tolerance for a number: the value, or a numeric string such as 12.50, must differ from of by at most abs, or by at most rel times the absolute value of of; when both are given the larger limit applies. The target of may be a ${gold.<key>} reference. Use it instead of equals.",
+          "examples": [
+            {
+              "abs": 0.01,
+              "of": 12.5
+            },
+            {
+              "of": "${gold.expected_total}",
+              "rel": 0.001
+            }
+          ],
+          "title": "Within",
+          "x-ui": {
+            "group": "Expect",
+            "label": "Within",
+            "order": 10,
+            "widget": "yaml"
           }
         }
       },
@@ -2113,6 +2269,35 @@
             "widget": "number"
           }
         },
+        "within": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Within"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Tolerance for a number: the value, or a numeric string such as 12.50, must differ from of by at most abs, or by at most rel times the absolute value of of; when both are given the larger limit applies. The target of may be a ${gold.<key>} reference. Use it instead of equals.",
+          "examples": [
+            {
+              "abs": 0.01,
+              "of": 12.5
+            },
+            {
+              "of": "${gold.expected_total}",
+              "rel": 0.001
+            }
+          ],
+          "title": "Within",
+          "x-ui": {
+            "group": "Expect",
+            "label": "Within",
+            "order": 10,
+            "widget": "yaml"
+          }
+        },
         "message": {
           "anyOf": [
             {
@@ -2132,7 +2317,7 @@
           "x-ui": {
             "group": "Expect",
             "label": "Message",
-            "order": 10,
+            "order": 11,
             "widget": "number"
           }
         }
@@ -3381,6 +3566,88 @@
       ],
       "title": "WebSocket step",
       "type": "object"
+    },
+    "Within": {
+      "additionalProperties": false,
+      "description": "A number that must lie within a distance of a target: an absolute distance, a relative distance, or both, in which case the larger limit applies.",
+      "properties": {
+        "of": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "number"
+            },
+            {
+              "type": "string"
+            }
+          ],
+          "description": "The target: a number, a numeric string such as 12.50, or a ${gold.<key>} reference.",
+          "examples": [
+            12.5,
+            "${gold.expected_total}"
+          ],
+          "title": "Of",
+          "x-ui": {
+            "group": "Expect",
+            "label": "Of",
+            "order": 1,
+            "widget": "text"
+          }
+        },
+        "abs": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Largest accepted distance from the target, in the unit of the value.",
+          "examples": [
+            0.01
+          ],
+          "title": "Absolute",
+          "x-ui": {
+            "group": "Expect",
+            "label": "Absolute",
+            "order": 2,
+            "widget": "number"
+          }
+        },
+        "rel": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Largest accepted distance as a fraction of the absolute value of the target; 0.01 is one percent.",
+          "examples": [
+            0.01
+          ],
+          "title": "Relative",
+          "x-ui": {
+            "group": "Expect",
+            "label": "Relative",
+            "order": 3,
+            "widget": "number"
+          }
+        }
+      },
+      "required": [
+        "of"
+      ],
+      "title": "Tolerance",
+      "type": "object"
     }
   },
   "additionalProperties": false,
@@ -3594,6 +3861,71 @@
         "widget": "toggle"
       }
     },
+    "proves": {
+      "description": "Ids of the acceptance criteria of the bundle manifest that this scenario proves; each id appears once. Leave empty when the scenario is written from the code.",
+      "examples": [
+        [
+          "AC-12",
+          "AC-13"
+        ]
+      ],
+      "items": {
+        "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$",
+        "type": "string"
+      },
+      "maxItems": 50,
+      "title": "Proves",
+      "type": "array",
+      "x-ui": {
+        "group": "Scenario",
+        "label": "Proves",
+        "order": 12,
+        "widget": "chips"
+      }
+    },
+    "from_code": {
+      "default": false,
+      "description": "True when the scenario was written from the code alone and proves no stated requirement; it cannot be combined with proves.",
+      "examples": [
+        true
+      ],
+      "title": "From code",
+      "type": "boolean",
+      "x-ui": {
+        "group": "Scenario",
+        "label": "From code",
+        "order": 13,
+        "widget": "toggle"
+      }
+    },
+    "cases": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/CasesSpec"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Runs the steps once per row of a table of cases, from a seed CSV file or an oracle, and passes when at least min_rate of the cases pass. Steps use ${case.<column>}. Steps of such a scenario cannot use expect_db.",
+      "examples": [
+        {
+          "from": {
+            "seed_file": "seeds/cases.csv"
+          },
+          "max": 500,
+          "min_rate": 0.95
+        }
+      ],
+      "title": "Cases",
+      "x-ui": {
+        "group": "Scenario",
+        "label": "Cases",
+        "order": 14,
+        "widget": "yaml"
+      }
+    },
     "steps": {
       "description": "Ordered steps; each runs after the previous one.",
       "examples": [
@@ -3643,7 +3975,7 @@
       "x-ui": {
         "group": "Scenario",
         "label": "Steps",
-        "order": 12,
+        "order": 15,
         "widget": "yaml"
       }
     }

@@ -13,6 +13,9 @@
   },
   "authored_from": "0198f6f2-4c2a-7d10-9c1e-6a4f0d3b8e11",
   "synthetic": false,
+  "proves": [],
+  "from_code": false,
+  "cases": null,
   "steps": [
     {
       "label": "Admin reads the first page",
@@ -56,7 +59,8 @@
             "min_length": 1,
             "max_length": null,
             "gte": null,
-            "lte": null
+            "lte": null,
+            "within": null
           },
           {
             "path": "items[0].number",
@@ -67,7 +71,8 @@
             "min_length": null,
             "max_length": null,
             "gte": null,
-            "lte": null
+            "lte": null,
+            "within": null
           },
           {
             "path": "$.total",
@@ -78,7 +83,8 @@
             "min_length": null,
             "max_length": null,
             "gte": 1.0,
-            "lte": null
+            "lte": null,
+            "within": null
           },
           {
             "path": "items[0].password_hash",
@@ -89,7 +95,8 @@
             "min_length": null,
             "max_length": null,
             "gte": null,
-            "lte": null
+            "lte": null,
+            "within": null
           },
           {
             "path": "next_cursor",
@@ -100,7 +107,8 @@
             "min_length": null,
             "max_length": null,
             "gte": null,
-            "lte": null
+            "lte": null,
+            "within": null
           }
         ],
         "latency": {

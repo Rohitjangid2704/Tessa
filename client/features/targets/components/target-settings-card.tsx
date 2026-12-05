@@ -18,8 +18,6 @@ import { applyApiFieldErrors } from "@/lib/api/form-errors";
 import { useUpdateTarget } from "../mutations";
 import { TARGET_NAME_MAX_LENGTH, targetRenameSchema, type TargetRenameInput } from "../schemas";
 import type { Target } from "../types";
-import { JevConsent } from "./jev-consent";
-import { TargetTeamField } from "./target-team-field";
 
 export function describeUpdateError(error: unknown): string {
   if (isApiError(error) && error.status === 409) {
@@ -132,6 +130,37 @@ function AllowProductionControl({ target }: { target: Target }) {
   );
 }
 
+function AllowPushControl({ target }: { target: Target }) {
+  const update = useUpdateTarget(target.id);
+  const archived = target.archived_at != null;
+
+  return (
+    <div className="flex flex-col gap-2">
+      <div className="flex items-center gap-3">
+        <Switch
+          id="allow-push"
+          checked={target.allow_push}
+          disabled={archived || update.isPending}
+          onCheckedChange={(checked) => update.mutate({ allow_push: checked })}
+        />
+        <Label htmlFor="allow-push" className="font-normal">
+          Let the fix loop push a branch and open a draft pull request
+        </Label>
+      </div>
+      <p className="text-sm text-muted-foreground">
+        Off by default. When on, Claude Code can push a fix branch to your repository, never the
+        default branch.
+      </p>
+      {update.isError ? (
+        <Alert variant="destructive">
+          <TriangleAlert aria-hidden="true" />
+          <AlertDescription>{describeUpdateError(update.error)}</AlertDescription>
+        </Alert>
+      ) : null}
+    </div>
+  );
+}
+
 export function TargetSettingsCard({ target }: { target: Target }) {
   return (
     <Card data-slot="target-settings-card">
@@ -139,7 +168,9 @@ export function TargetSettingsCard({ target }: { target: Target }) {
         <CardTitle role="heading" aria-level={2}>
           Settings
         </CardTitle>
-        <CardDescription>Rename the target. Admins also control production runs.</CardDescription>
+        <CardDescription>
+          Rename the target. Admins also control production runs and pushing.
+        </CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-6">
         <RoleGate
@@ -154,9 +185,8 @@ export function TargetSettingsCard({ target }: { target: Target }) {
         </RoleGate>
         <RoleGate action="targets.allow_production">
           <AllowProductionControl target={target} />
+          <AllowPushControl target={target} />
         </RoleGate>
-        <JevConsent target={target} />
-        <TargetTeamField target={target} />
       </CardContent>
     </Card>
   );

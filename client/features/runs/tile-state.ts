@@ -6,14 +6,7 @@ export const STALE_CHECK_INTERVAL_MS = 1000;
 export type TileConnection = "live" | "connecting" | "reconnecting" | "offline";
 
 export type TileState =
-  | "ended"
-  | "connecting"
-  | "reconnecting"
-  | "offline"
-  | "paused"
-  | "waiting"
-  | "stale"
-  | "live";
+  "ended" | "connecting" | "reconnecting" | "offline" | "paused" | "waiting" | "stale" | "live";
 
 export interface TileStateInput {
   ended: boolean;

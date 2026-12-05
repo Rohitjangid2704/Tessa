@@ -223,7 +223,11 @@ export function ScenarioEditor({ scenario, aside }: ScenarioEditorProps) {
               onClick={handleSave}
             >
               {save.isPending ? (
-                <LoaderCircle aria-hidden="true" data-icon="inline-start" className="animate-spin" />
+                <LoaderCircle
+                  aria-hidden="true"
+                  data-icon="inline-start"
+                  className="animate-spin"
+                />
               ) : (
                 <Save aria-hidden="true" data-icon="inline-start" />
               )}

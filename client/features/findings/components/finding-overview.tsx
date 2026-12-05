@@ -3,11 +3,7 @@
 import Link from "next/link";
 import { DateTime } from "@/components/date-time";
 import { Button } from "@/components/ui/button";
-import {
-  FactList,
-  StepSection,
-  type Fact,
-} from "@/features/steps/components/step-section";
+import { FactList, StepSection, type Fact } from "@/features/steps/components/step-section";
 import { TruncatedText } from "@/features/steps/components/text-view";
 import type { Finding } from "@/lib/api/types";
 import { runRoutes, scenarioHref } from "@/lib/routes";
@@ -15,6 +11,7 @@ import { FINDING_CLASS_LABELS, shortId } from "../detail-schemas";
 import { FindingControls } from "./finding-controls";
 import { TicketLinkField } from "./ticket-link-field";
 import { ValueView } from "./value-view";
+import { VerifiedNotice } from "./verified-notice";
 
 export const LATEST_EXPLANATION_PREVIEW_CHARACTERS = 600;
 
@@ -80,6 +77,7 @@ export function FindingOverview({ finding, onOpenExplanations }: FindingOverview
   return (
     <div data-slot="finding-overview" className="flex flex-col gap-6">
       <FindingControls finding={finding} />
+      <VerifiedNotice finding={finding} />
       <StepSection title="Ticket">
         <TicketLinkField finding={finding} />
       </StepSection>

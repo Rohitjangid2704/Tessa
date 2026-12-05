@@ -4,8 +4,8 @@ import type { ScenarioStepDoc } from "../stage2/scenario-factory";
 import type { ArtifactSpec } from "../stage2/types";
 import type {
   AdapterKind,
-  AnyStepRequest,
-  AnyStepResponse,
+  StepRequest,
+  StepResponse,
   BrowserAction,
   BrowserStepRequest,
   BrowserStepResponse,
@@ -29,8 +29,8 @@ import type {
 export interface StepContent {
   adapter: AdapterKind;
   label: string;
-  request: AnyStepRequest | null;
-  response: AnyStepResponse | null;
+  request: StepRequest | null;
+  response: StepResponse | null;
   response_truncated: boolean;
   payload_purged: boolean;
   ask: string | null;

@@ -267,7 +267,7 @@ function EvidenceBody({ step }: { step: Step }) {
                   {evidence.invariants.map((invariant) => (
                     <li key={invariant.id}>
                       <span className="font-mono text-xs">{invariant.id}</span>{" "}
-                      <span className="text-muted-foreground wrap-anywhere">{invariant.rule}</span>
+                      <span className="wrap-anywhere text-muted-foreground">{invariant.rule}</span>
                     </li>
                   ))}
                 </ul>

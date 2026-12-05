@@ -8,7 +8,7 @@ import { Redactor } from "../src/redact";
 import { TOOLS } from "../src/tools";
 import { executeTool, type ToolContext } from "../src/tools/define";
 import { IDS, TARGET_TOKEN, TOKEN, proposalDoc, uuidFor } from "./fixtures";
-import { createHarness, mswServer } from "./harness";
+import { LIVE_OPEN_ARGS, SESSION_TOOLS, createHarness, mswServer } from "./harness";
 
 const LIST_LENGTH = 300;
 const FILLER = `${TOKEN} "quoted" \\ back\\slash é漢😀 Bearer ${TOKEN} <tag> `.repeat(60);
@@ -49,6 +49,7 @@ const CALLS: Array<[string, Record<string, unknown>]> = [
   ["validate_bundle", { path: "BUNDLE" }],
   ["upload_bundle", { path: "BUNDLE" }],
   ["get_bundle", { bundle_id: IDS.bundle }],
+  ["bundle_watch", { target_id: IDS.target }],
   ["get_environment", { target_id: IDS.target }],
   ["set_environment", { target_id: IDS.target, values: { GRAPHQL_URL: "http://localhost:8521" } }],
   ["run_health_checks", { target_id: IDS.target }],
@@ -66,10 +67,22 @@ const CALLS: Array<[string, Record<string, unknown>]> = [
   ["put_proposal", { path: "BUNDLE", target_id: IDS.target }],
   ["update_proposal_item", { item_id: uuidFor("1000000a", 1), status: "selected" }],
   ["plan_from_proposal", { target_id: IDS.target }],
+  ["refresh_mutant_items", { target_id: IDS.target }],
   ["get_coverage", { target_id: IDS.target }],
   ["validate_scenario", { yaml: "id: a\n", target_id: IDS.target }],
   ["list_scenarios", { target_id: IDS.target, limit: 200 }],
+  ["map_changes", { target_id: IDS.target, paths: ["app/billing/invoice.py"], limit: 200 }],
+  ["post_question", { target_id: IDS.target, feature_id: "feature.1", text: "Is it allowed?", options: ["Yes", "No"] }],
+  ["list_questions", { target_id: IDS.target, limit: 200 }],
   ["inbox", {}],
+  ["open_live_session", LIVE_OPEN_ARGS],
+  ["live_act", { session_id: IDS.liveSession, action: { kind: "read" } }],
+  ["live_turn", { session_id: IDS.liveSession, message: "My air conditioner does not cool" }],
+  ["live_check", { session_id: IDS.liveSession, criteria: ["tool: create_request", "judge: polite"] }],
+  ["finish_live_session", { session_id: IDS.liveSession, claim: "A guest opens the report", assertion: { check: "text_contains", value: "Revenue" } }],
+  ["get_live_session", { session_id: IDS.liveSession }],
+  ["list_live_sessions", { target_id: IDS.target }],
+  ["list_repair_candidates", { target_id: IDS.target }],
 ];
 
 let bundleRoot: string;
@@ -99,6 +112,10 @@ describe("every tool result fits the limit and never carries the token", () => {
     const harness = createHarness({ fetchImpl: inflatingFetch() });
     await harness.inboxStore.append(Array.from({ length: 200 }, (_, index) => `kind=finding.created target=t id=i${index} ${FILLER}`), "2026-10-14T10:00:00Z");
     const resolved = JSON.parse(JSON.stringify(args).replace('"BUNDLE"', JSON.stringify(bundleRoot))) as Record<string, unknown>;
+    if (SESSION_TOOLS.includes(name)) {
+      const kind = name === "live_turn" || name === "live_check" ? "chat" : "browser";
+      expect((await harness.call("open_live_session", { ...LIVE_OPEN_ARGS, kind })).isError).toBe(false);
+    }
     const result = await harness.call(name, resolved);
     expect(Buffer.byteLength(result.text)).toBeLessThanOrEqual(MAX_RESULT_BYTES);
     expect(result.text).not.toContain(TOKEN);

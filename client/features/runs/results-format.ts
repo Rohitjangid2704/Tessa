@@ -37,7 +37,5 @@ export function formatSignedMilliseconds(value: number): string {
   }
   const sign = rounded > 0 ? "+" : "-";
   const magnitude = Math.abs(rounded);
-  return magnitude >= 1000
-    ? `${sign}${(magnitude / 1000).toFixed(1)} s`
-    : `${sign}${magnitude} ms`;
+  return magnitude >= 1000 ? `${sign}${(magnitude / 1000).toFixed(1)} s` : `${sign}${magnitude} ms`;
 }

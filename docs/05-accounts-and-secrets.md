@@ -59,6 +59,8 @@ Your app's own secrets (its URLs, test passwords, database connection strings) g
 
 ## Before anyone else can reach your Tessa
 
+With `docker compose up`, the keys that must match across services (`TESSA_VAULT_KEY`, `TESSA_API_JWT_SECRET`, `TESSA_SIGNING_KEY`, `TESSA_SERVICE_KEY` and the web app's `AUTH_SECRET`) are generated on the first start and kept in the `tessa-secrets` volume, so they are not the public `dev-only-` values. Still change the admin password and the database password in `.env` (`TESSA_BOOTSTRAP_ADMIN_PASSWORD`, `POSTGRES_PASSWORD`) and put HTTPS in front before you expose Tessa. The steps below are for running the services from source.
+
 Every value that starts with `dev-only-` is public, because it is in this repository. Replace all of them before you expose Tessa on a network:
 
 1. Generate new backend secrets:
@@ -80,7 +82,7 @@ Every value that starts with `dev-only-` is public, because it is in this reposi
    | `TESSA_SERVICE_KEY` | `api/.env`, `worker/.env`, and as `API_SERVICE_KEY` in `client/.env.local` |
 
 3. Generate `AUTH_SECRET` for `client/.env.local` with `openssl rand -base64 33`.
-4. Set a strong `POSTGRES_PASSWORD` in `deploy/.env` (before the first start of the Postgres volume) and the same password in `TESSA_DATABASE_URL`.
+4. Set a strong `POSTGRES_PASSWORD` in `.env` (before the first start of the Postgres volume) and the same password in `TESSA_DATABASE_URL`.
 5. Set your own `TESSA_BOOTSTRAP_ADMIN_EMAIL` and `TESSA_BOOTSTRAP_ADMIN_PASSWORD` before the first API start, or change the admin's password afterwards.
 6. Set `TESSA_ENV=prod` in `api/.env` and `worker/.env`. The processes then refuse to start while any `dev-only-` value is left.
 7. Set `TESSA_DOCS_ENABLED=false` to hide Swagger, and set `TESSA_PUBLIC_API_URL`, `TESSA_CORS_ORIGINS`, `AUTH_URL` and `NEXT_PUBLIC_API_URL` to your real URLs.
@@ -88,6 +90,6 @@ Every value that starts with `dev-only-` is public, because it is in this reposi
 
 Changing `TESSA_VAULT_KEY` makes the secrets stored with the old key unreadable, so set it once before you store any.
 
-Never commit `api/.env`, `worker/.env`, `client/.env.local` or `deploy/.env`. They are in `.gitignore`.
+Never commit `api/.env`, `worker/.env`, `client/.env.local` or `.env`. They are in `.gitignore`.
 
 Next: [Using Tessa](06-using-tessa.md)

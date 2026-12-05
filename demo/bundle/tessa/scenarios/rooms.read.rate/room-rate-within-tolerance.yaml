@@ -1,0 +1,24 @@
+schema_version: 1
+id: demo-room-rate
+title: The nightly rate of a room is within five cents of the base rate of its floor
+feature_id: rooms.read.rate
+family: rooms
+role: staff
+interface_id: api
+steps:
+  - adapter: http
+    label: Staff reads the nightly rate of room 20004
+    gold_from:
+      oracle: room_rate
+      params:
+        room: "20004"
+    request:
+      method: GET
+      path: /rooms/20004/rate
+    expect:
+      status: [200]
+      fields:
+        - path: nightly_rate
+          within:
+            of: "${gold.rate}"
+            abs: 0.05

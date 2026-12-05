@@ -9,9 +9,7 @@ function latestFirst(left: LabelRecord, right: LabelRecord): number {
 export function withHumanVerdict(step: Step, labels: LabelsStore): Step {
   const [latest] = labels
     .humanRecords()
-    .filter(
-      (record) => record.label.subject_type === "step" && record.label.subject_id === step.id,
-    )
+    .filter((record) => record.label.subject_type === "step" && record.label.subject_id === step.id)
     .sort(latestFirst);
   if (latest === undefined) {
     return step;

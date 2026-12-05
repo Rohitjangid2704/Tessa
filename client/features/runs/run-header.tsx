@@ -1,7 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { ExternalLink, Hourglass, ShieldAlert } from "lucide-react";
+import { ExternalLink, ShieldAlert } from "lucide-react";
 import Link from "next/link";
 import { CopyButton } from "@/components/copy-button";
 import { DateTime } from "@/components/date-time";
@@ -14,34 +14,22 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { targetQuery } from "@/features/targets/queries";
 import type { Run } from "@/lib/api/types";
-import { runGroupRoutes, targetRoutes } from "@/lib/routes";
+import { targetRoutes } from "@/lib/routes";
 import { safeHttpUrl } from "@/lib/safe-http-url";
 import { CancelRunButton } from "./components/cancel-run-button";
+import { EvidencePackLinks } from "./components/evidence-pack-links";
 import { RunBanners } from "./components/run-banners";
 import { RunConfigSnapshot } from "./components/run-config-snapshot";
 import { RunLiveIndicator } from "./components/run-live-indicator";
 import { RunReportMenu } from "./components/run-report-menu";
 import { RunSubsetBadge } from "./components/run-subset-badge";
 import { RunStatusAnnouncer } from "./components/run-status-announcer";
-import { isStopRequested, StopRunButton } from "./components/stop-run-button";
 import { RUN_KIND_LABELS } from "./labels";
-import { isCancelableRunStatus, shortRunId } from "./run-status";
+import { shortRunId } from "./run-status";
 import { useRunStreamState } from "./use-run-stream";
 
 function kindTitle(kind: Run["kind"]): string {
   return `${RUN_KIND_LABELS[kind]} run`;
-}
-
-function StoppingChip() {
-  return (
-    <StatusBadge
-      tone="live-reconnecting"
-      label="Stopping"
-      icon={Hourglass}
-      data-slot="stopping-chip"
-      title="Stop requested: the run ends after the current step and pending candidates are verified"
-    />
-  );
 }
 
 function ReadOnlyChip() {
@@ -102,17 +90,6 @@ function RunMeta({ run }: { run: Run }) {
   return (
     <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground">
       <TargetLink targetId={run.target_id} />
-      {run.run_group_id === null ? null : (
-        <span>
-          Part of{" "}
-          <Link
-            href={runGroupRoutes.detail(run.run_group_id)}
-            className="font-medium text-foreground underline-offset-4 hover:underline"
-          >
-            a run group
-          </Link>
-        </span>
-      )}
       <span>
         Created <DateTime value={run.created_at} />
       </span>
@@ -159,13 +136,12 @@ export function RunHeader() {
         {run.read_only ? <ReadOnlyChip /> : null}
         {run.trigger === "manual" ? null : <RunTriggerBadge trigger={run.trigger} />}
         <RunSubsetBadge run={run} />
-        {isStopRequested(run) && isCancelableRunStatus(run.status) ? <StoppingChip /> : null}
         <RunLiveIndicator />
         <div className="ml-auto flex flex-wrap items-start justify-end gap-2">
           <TemporalLink url={run.temporal_ui_url} />
           <RunConfigSnapshot run={run} />
           <RunReportMenu run={run} />
-          <StopRunButton run={run} />
+          <EvidencePackLinks run={run} />
           <CancelRunButton run={run} />
         </div>
       </div>

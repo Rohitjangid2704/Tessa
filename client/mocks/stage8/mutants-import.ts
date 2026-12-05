@@ -75,6 +75,7 @@ export function applyMutantsImport(
       description: entry.description,
       expected_catchers: [...entry.expectedCatchers],
       base_url: null,
+      deployed_marker: null,
       status: "registered",
       last_outcome: null,
       created_at: nowIso(),

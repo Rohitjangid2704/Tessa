@@ -74,10 +74,7 @@ function MutationWorkspaceBody({ target }: { target: Target }) {
       <TargetBanners target={target} />
       <PowerSection targetId={target.id} />
       <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
-        <WorkflowChecklist
-          targetId={target.id}
-          mutants={mutants.isPending ? null : items}
-        />
+        <WorkflowChecklist targetId={target.id} mutants={mutants.isPending ? null : items} />
         <div className="flex min-w-0 flex-col gap-6">
           <MutantsPromptCard target={target} />
           {bundle.bundle === null || hooks.length === 0 ? null : (

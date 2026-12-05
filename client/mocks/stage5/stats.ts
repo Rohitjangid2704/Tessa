@@ -145,7 +145,9 @@ function decide(input: ResultInput): DecidedResult {
   const tier: VerdictTier = check === "probe" ? "laya" : "code";
   const confidence =
     check === "probe"
-      ? Number((0.6 + stableUnit("inv-confidence", scenarioKey, input.invariantId) * 0.35).toFixed(2))
+      ? Number(
+          (0.6 + stableUnit("inv-confidence", scenarioKey, input.invariantId) * 0.35).toFixed(2),
+        )
       : null;
   const title = info?.title ?? input.invariantId;
 

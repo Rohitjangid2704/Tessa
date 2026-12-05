@@ -33,27 +33,45 @@ beforeEach(() => {
 
 const issuesPath = (targetId: string) => `/api/v1/targets/${targetId}/prompt-issues`;
 
+const DISCOVERY_VARIABLES = ["SCHEMA_URL", "TARGET_TOKEN", "APP_KIND_HINTS"];
+const TEMPLATE_NAMES = ["discovery", "fixup", "explain", "author", "hooks", "mutants", "propose"];
+
 describe("prompt templates", () => {
-  it("lists two versions of discovery and of fixup, name ascending and newest version first", async () => {
+  it("lists every shipped version, name ascending and newest version first", async () => {
     const page = (await (
       await client.get("/api/v1/prompt-templates", "viewer")
     ).json()) as PromptTemplatePage;
     expect(page.items.map((item) => `${item.name}@${item.version}`)).toEqual([
+      "author@1",
+      "discovery@3",
       "discovery@2",
       "discovery@1",
-      "fixup@2",
+      "explain@1",
       "fixup@1",
+      "hooks@1",
+      "mutants@1",
+      "propose@1",
     ]);
-    expect(page.items[0]?.variables).toEqual(["SCHEMA_URL", "TARGET_TOKEN", "APP_KIND_HINTS"]);
+    for (const item of page.items.filter((candidate) => candidate.name === "discovery")) {
+      expect(item.variables).toEqual(DISCOVERY_VARIABLES);
+    }
     expect(page.next_cursor).toBeNull();
+    expect(page.total).toBeNull();
   });
 
   it("pages and sorts like every list", async () => {
     const first = (await (
-      await client.get("/api/v1/prompt-templates?limit=3&sort=version&include_total=true")
+      await client.get("/api/v1/prompt-templates?limit=3&sort=-version&include_total=true")
     ).json()) as PromptTemplatePage;
-    expect(first.items.map((item) => item.version)).toEqual([1, 1, 2]);
-    expect(first.total).toBe(4);
+    expect(first.items.map((item) => item.version)).toEqual([3, 2, 1]);
+    expect(first.total).toBe(9);
+    expect(first.next_cursor).not.toBeNull();
+    const second = (await (
+      await client.get(
+        `/api/v1/prompt-templates?limit=3&sort=-version&cursor=${encodeURIComponent(first.next_cursor ?? "")}`,
+      )
+    ).json()) as PromptTemplatePage;
+    expect(second.items.map((item) => item.version)).toEqual([1, 1, 1]);
     const unknown = await client.get("/api/v1/prompt-templates?name=discovery");
     expect(unknown.status).toBe(422);
     expect((await errorOf(unknown)).details[0]?.loc).toEqual(["query", "name"]);
@@ -63,9 +81,10 @@ describe("prompt templates", () => {
     const current = (await (
       await client.get("/api/v1/prompt-templates/discovery", "viewer")
     ).json()) as PromptTemplate;
-    expect(current.version).toBe(2);
+    expect(current.version).toBe(3);
     expect(current.text).toContain("{{TARGET_TOKEN}}");
     expect(current.text).toContain("{{SCHEMA_URL}}");
+    expect(current.text).not.toContain("webhook");
 
     const pinned = (await (
       await client.get("/api/v1/prompt-templates/discovery?version=1")
@@ -73,8 +92,14 @@ describe("prompt templates", () => {
     expect(pinned.version).toBe(1);
     expect(pinned.text).not.toContain("Format conventions");
 
-    expect((await client.get("/api/v1/prompt-templates/discovery?version=9")).status).toBe(404);
-    expect((await client.get("/api/v1/prompt-templates/explain")).status).toBe(404);
+    for (const name of TEMPLATE_NAMES) {
+      const response = await client.get(`/api/v1/prompt-templates/${name}`);
+      expect(response.status, name).toBe(200);
+      expect(((await response.json()) as PromptTemplate).name).toBe(name);
+    }
+
+    expect((await client.get("/api/v1/prompt-templates/discovery?version=4")).status).toBe(404);
+    expect((await client.get("/api/v1/prompt-templates/fixup?version=2")).status).toBe(404);
     const badName = await client.get("/api/v1/prompt-templates/nope");
     expect(badName.status).toBe(422);
     expect((await errorOf(badName)).details[0]).toMatchObject({
@@ -99,9 +124,13 @@ describe("POST /targets/{id}/prompt-issues, discovery", () => {
     expect(issue).toMatchObject({
       target_id: STAGE_ONE_IDS.gracie,
       template_name: "discovery",
-      template_version: 2,
+      template_version: 3,
       target_token: "tgt_graciedemotokenaaaaaaa",
-      params: { template_name: "discovery", hint_ids: ["list_tools", "confirmation_gate"] },
+      params: {
+        template_name: "discovery",
+        hint_ids: ["list_tools", "confirmation_gate"],
+        template_version: null,
+      },
     });
     expect(issue.text).toContain("target_token tgt_graciedemotokenaaaaaaa");
     expect(issue.text).toContain(`${running.baseUrl}/schemas/bundle.v1.json`);
@@ -115,8 +144,42 @@ describe("POST /targets/{id}/prompt-issues, discovery", () => {
     const issue = (await (
       await client.send("POST", issuesPath(STAGE_ONE_IDS.gracie), { template_name: "discovery" })
     ).json()) as PromptIssue;
-    expect(issue.params).toEqual({ template_name: "discovery", hint_ids: [] });
+    expect(issue.params).toEqual({
+      template_name: "discovery",
+      hint_ids: [],
+      template_version: null,
+    });
     expect(issue.text).toContain("No app-specific instructions were selected.");
+  });
+
+  it("keeps an earlier discovery version issuable on request", async () => {
+    const path = issuesPath(STAGE_ONE_IDS.gracie);
+    const first = await client.send("POST", path, {
+      template_name: "discovery",
+      template_version: 1,
+    });
+    expect(first.status).toBe(201);
+    const issue = (await first.json()) as PromptIssue;
+    expect(issue.template_version).toBe(1);
+    expect(issue.params.template_version).toBe(1);
+    expect(issue.text).toContain("target_token tgt_graciedemotokenaaaaaaa");
+
+    const missing = await client.send("POST", path, {
+      template_name: "discovery",
+      template_version: 4,
+    });
+    expect(missing.status).toBe(404);
+    expect((await errorOf(missing)).code).toBe("not_found");
+
+    const zero = await client.send("POST", path, {
+      template_name: "discovery",
+      template_version: 0,
+    });
+    expect(zero.status).toBe(422);
+    expect((await errorOf(zero)).details[0]).toMatchObject({
+      loc: ["body", "discovery", "template_version"],
+      code: "greater_than_equal",
+    });
   });
 
   it("rejects hints of another app kind", async () => {
@@ -135,8 +198,16 @@ describe("POST /targets/{id}/prompt-issues, discovery", () => {
     const path = issuesPath(STAGE_ONE_IDS.gracie);
     const noTag = await errorOf(await client.send("POST", path, {}));
     expect(noTag.details[0]).toMatchObject({ loc: ["body"], code: "union_tag_not_found" });
-    const badTag = await errorOf(await client.send("POST", path, { template_name: "explain" }));
+    const badTag = await errorOf(await client.send("POST", path, { template_name: "nope" }));
     expect(badTag.details[0]).toMatchObject({ loc: ["body"], code: "union_tag_invalid" });
+    expect(badTag.details[0]?.message).toContain(
+      "'discovery', 'fixup', 'explain', 'author', 'mutants', 'hooks', 'propose'",
+    );
+    const noFinding = await errorOf(await client.send("POST", path, { template_name: "explain" }));
+    expect(noFinding.details[0]).toMatchObject({
+      loc: ["body", "explain", "finding_id"],
+      code: "missing",
+    });
     const noBundle = await errorOf(await client.send("POST", path, { template_name: "fixup" }));
     expect(noBundle.details[0]).toMatchObject({
       loc: ["body", "fixup", "bundle_id"],
@@ -206,7 +277,7 @@ describe("POST /targets/{id}/prompt-issues, fixup", () => {
         bundle_id: belowBar?.bundle.id,
       })
     ).json()) as PromptIssue;
-    expect(issue).toMatchObject({ template_name: "fixup", template_version: 2 });
+    expect(issue).toMatchObject({ template_name: "fixup", template_version: 1 });
     expect(issue.text).toContain("validated version 1 of the bundle");
     expect(issue.text).toContain("scored its completeness 55 out of 100; the bar is");
     expect(issue.text).toContain("80. The open items are listed below.");

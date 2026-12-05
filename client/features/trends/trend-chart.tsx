@@ -84,7 +84,9 @@ export function TrendChart({ metric, points }: TrendChartProps) {
                 <TableCell>
                   <DateTime value={datum.ts} />
                 </TableCell>
-                <TableCell className="text-right tabular-nums">{info.format(datum.value)}</TableCell>
+                <TableCell className="text-right tabular-nums">
+                  {info.format(datum.value)}
+                </TableCell>
                 <TableCell>
                   {datum.runId === null ? (
                     <span className="text-muted-foreground">No run link</span>

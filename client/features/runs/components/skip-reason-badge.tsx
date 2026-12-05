@@ -70,8 +70,7 @@ export function SkipReasonNotice({ reason, adapterKind }: SkipReasonProps) {
       data-loud="false"
       className="text-sm text-muted-foreground"
     >
-      <span className="font-medium text-foreground">Skipped: {text.label}.</span>{" "}
-      {text.explanation}
+      <span className="font-medium text-foreground">Skipped: {text.label}.</span> {text.explanation}
     </p>
   );
 }

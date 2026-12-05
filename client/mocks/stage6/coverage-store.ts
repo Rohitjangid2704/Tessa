@@ -88,6 +88,7 @@ export function ensureBaselinePlan(
     bundle_id: record.bundle.id,
     name: null,
     saved: false,
+    include_api_fuzz: false,
     selection: {
       feature_ids: [],
       area_ids: [],

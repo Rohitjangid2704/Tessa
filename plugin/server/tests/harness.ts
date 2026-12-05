@@ -14,9 +14,11 @@ import {
   IDS,
   TOKEN,
   agentSession,
+  answeredQuestionFixture,
   bundle,
   bundleDiff,
   bundleSummary,
+  bundleWatchFixture,
   coverageMap,
   environment,
   errorBody,
@@ -24,10 +26,19 @@ import {
   finding,
   findingSummary,
   healthReport,
+  impactFixture,
+  liveActionResult,
+  liveCheckResult,
+  liveSession,
+  liveStep,
+  liveTurnResult,
   planFixture,
   promptIssue,
   proposal,
   proposalItem,
+  questionFixture,
+  repairCandidate,
+  repairLink,
   repro,
   run,
   runDiff,
@@ -74,6 +85,19 @@ export const defaultHandlers = [
     }),
   ),
   http.post(`${API}/targets/:targetId/health-checks`, () => HttpResponse.json(healthReport)),
+  http.get(`${API}/targets/:targetId/setup`, () =>
+    HttpResponse.json({
+      target_id: "00000000-0000-4000-8000-000000000001",
+      complete: false,
+      items: [
+        { id: "bundle", title: "A bundle is uploaded", done: true, detail: "Bundle version 3 is valid.", next_step: null },
+        { id: "environment", title: "The environment is complete", done: false, detail: "1 of 2 required values are missing.", next_step: "Fill in the missing values." },
+      ],
+      in_flight: [
+        { id: "findings_in_fix", title: "Findings in fix or verifying", count: 2, next_step: "Check the fix." },
+      ],
+    }),
+  ),
   http.get(`${API}/targets/:targetId/proposal`, () =>
     HttpResponse.json(errorBody("not_found", "No proposal"), { status: 404 }),
   ),
@@ -86,11 +110,22 @@ export const defaultHandlers = [
     return HttpResponse.json(proposalItem(1, { status: body.status, note: body.note ?? null }));
   }),
   http.post(`${API}/targets/:targetId/proposal/plan`, () => HttpResponse.json(planFixture, { status: 201 })),
+  http.post(`${API}/targets/:targetId/proposal/mutants`, () =>
+    HttpResponse.json({ ...proposal, source: "history" }),
+  ),
   http.get(`${API}/coverage`, () => HttpResponse.json(coverageMap(3))),
   http.post(`${API}/scenarios/validate`, () => HttpResponse.json({ valid: true, errors: [], warnings: [] })),
   http.get(`${API}/scenarios`, () =>
     HttpResponse.json({ items: [scenarioSummary(0), scenarioSummary(1)], next_cursor: null, total: null }),
   ),
+  http.get(`${API}/targets/:targetId/questions`, () =>
+    HttpResponse.json({ items: [questionFixture(0), answeredQuestionFixture(1)], next_cursor: null, total: null }),
+  ),
+  http.post(`${API}/targets/:targetId/questions`, async ({ request }) => {
+    const body = (await request.json()) as Record<string, unknown>;
+    return HttpResponse.json(questionFixture(0, body), { status: 201 });
+  }),
+  http.post(`${API}/targets/:targetId/impact`, () => HttpResponse.json(impactFixture())),
   http.post(`${API}/targets/:targetId/prompt-issues`, () =>
     HttpResponse.json(promptIssue, { status: 201 }),
   ),
@@ -100,6 +135,7 @@ export const defaultHandlers = [
   ),
   http.get(`${API}/bundles/:bundleId`, () => HttpResponse.json(bundle)),
   http.get(`${API}/bundles/:bundleId/diff`, () => HttpResponse.json(bundleDiff)),
+  http.get(`${API}/targets/:targetId/bundle/watch`, () => HttpResponse.json(bundleWatchFixture)),
   http.post(`${API}/runs`, () =>
     HttpResponse.json(
       {
@@ -133,11 +169,52 @@ export const defaultHandlers = [
     const body = (await request.json()) as { status: string };
     return HttpResponse.json({ ...finding, status: body.status });
   }),
+  http.post(`${API}/live-sessions`, async ({ request }) => {
+    const body = (await request.json()) as Record<string, unknown>;
+    return HttpResponse.json(liveSession({ ...body, id: IDS.liveSession }), { status: 201 });
+  }),
+  http.get(`${API}/live-sessions`, () =>
+    HttpResponse.json({ items: [liveSession()], next_cursor: null, total: null }),
+  ),
+  http.get(`${API}/live-sessions/:id`, () =>
+    HttpResponse.json(liveSession({ actions_used: 2, steps: [liveStep(1), liveStep(2)] })),
+  ),
+  http.post(`${API}/live-sessions/:id/actions`, () => HttpResponse.json(liveActionResult())),
+  http.post(`${API}/live-sessions/:id/turns`, () => HttpResponse.json(liveTurnResult())),
+  http.post(`${API}/live-sessions/:id/check`, () => HttpResponse.json(liveCheckResult())),
+  http.post(`${API}/live-sessions/:id/finish`, async ({ request }) => {
+    const body = (await request.json()) as { claim: string | null };
+    return HttpResponse.json(
+      liveSession({
+        status: "finished",
+        actions_used: 3,
+        claim: body.claim,
+        claim_status: body.claim === null ? "none" : "confirmed",
+        finding_id: body.claim === null ? null : IDS.finding,
+      }),
+    );
+  }),
+  http.get(`${API}/targets/:targetId/repair-candidates`, () =>
+    HttpResponse.json({ items: [repairCandidate()], runs_considered: 3 }),
+  ),
+  http.post(`${API}/scenarios/:scenarioId/repair`, () => HttpResponse.json(repairLink())),
   http.post(`${API}/agent-sessions`, () => HttpResponse.json(agentSession, { status: 201 })),
   http.patch(`${API}/agent-sessions/:sessionId`, () => HttpResponse.json(agentSession)),
 ];
 
 export const mswServer = setupServer(...defaultHandlers);
+
+export const LIVE_OPEN_ARGS = {
+  target_id: IDS.target,
+  role: "staff",
+  goal: "Check that a guest cannot open the staff report",
+  kind: "browser",
+  max_actions: 40,
+  max_minutes: 15,
+  max_cost_usd: 0.5,
+};
+
+export const SESSION_TOOLS = ["live_act", "live_turn", "live_check", "finish_live_session"];
 
 mswServer.events.on("request:start", ({ request }) => {
   const url = new URL(request.url);

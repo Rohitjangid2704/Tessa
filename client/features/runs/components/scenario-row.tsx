@@ -15,6 +15,7 @@ import { scenarioRoutes } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 import { runScenarioQuery } from "../queries";
 import { Attempts } from "./attempts";
+import { MeasureChip, MeasurePanel } from "./measure-panel";
 import { RunScenarioStatusBadge } from "./run-scenario-status-badge";
 import { SkipReasonBadge, SkipReasonNotice } from "./skip-reason-badge";
 import { VerdictChips } from "./verdict-chips";
@@ -26,10 +27,19 @@ export type ScenarioRowProps = {
 
 function ScenarioOutcome({ scenario }: { scenario: RunScenarioSummary }) {
   const skipReason = scenario.verdict?.skip_reason ?? null;
+  const measure = scenario.verdict?.measure ?? null;
   if (skipReason !== null) {
     return <SkipReasonBadge reason={skipReason} />;
   }
-  return scenario.verdict === null ? null : <VerdictChips verdict={scenario.verdict} />;
+  if (scenario.verdict === null) {
+    return null;
+  }
+  return (
+    <>
+      <VerdictChips verdict={scenario.verdict} />
+      {measure === null ? null : <MeasureChip measure={measure} />}
+    </>
+  );
 }
 
 function ScenarioRowDetailsSkeleton() {
@@ -62,9 +72,11 @@ function ScenarioRowDetails({ runId, scenario }: ScenarioRowProps) {
   }
 
   const { data } = detail;
+  const measure = data.verdict?.measure ?? null;
   return (
     <div className="flex flex-col gap-4">
       {data.skip_reason === null ? null : <SkipReasonNotice reason={data.skip_reason} />}
+      {measure === null ? null : <MeasurePanel measure={measure} />}
       {data.verdict?.reason ? (
         <p className="text-sm wrap-break-word text-muted-foreground">
           <span className="font-medium text-foreground">Why: </span>

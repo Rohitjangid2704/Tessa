@@ -146,8 +146,8 @@ export function SavedPlanCard({ plan, isLoading, loadDisabled, onLoad }: SavedPl
                 <AlertDialogHeader>
                   <AlertDialogTitle>Delete {displayName}?</AlertDialogTitle>
                   <AlertDialogDescription>
-                    The saved plan is removed. Runs started from it stay in the history but lose
-                    the link to the plan.
+                    The saved plan is removed. Runs started from it stay in the history but lose the
+                    link to the plan.
                   </AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter>

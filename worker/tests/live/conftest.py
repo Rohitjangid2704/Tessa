@@ -128,9 +128,7 @@ async def external_api(database: None, tmp_path: Path) -> AsyncIterator[External
     listener.close()
     base_url = f"http://127.0.0.1:{port}"
     environment = {
-        name: value
-        for name, value in os.environ.items()
-        if not name.upper().startswith("TESSA_")
+        name: value for name, value in os.environ.items() if not name.upper().startswith("TESSA_")
     }
     environment.update(read_env_file(API_ENV_TEST))
     environment["TESSA_PUBLIC_API_URL"] = base_url

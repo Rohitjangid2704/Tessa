@@ -1,6 +1,5 @@
 import { MockApiError, conflict, notFound, validationFailed } from "../factories/errors";
 import { launchSuiteRun } from "../simulation/suite-launch";
-import { assertTeamBudget } from "../stage10/teams-guard";
 import { BodyReader, type Source } from "../stage1/body";
 import type { MockState } from "../state";
 import type { MockUser } from "../types";
@@ -201,7 +200,6 @@ export function startSuiteRun(
       `${missing.length} required environment variable${missing.length === 1 ? " has" : "s have"} no value`,
     );
   }
-  assertTeamBudget(state, target.id);
   const plan = stored ?? buildPlan(store, create, evaluation, user.id, nowIso());
   if (stored === undefined) {
     store.addPlan(plan);

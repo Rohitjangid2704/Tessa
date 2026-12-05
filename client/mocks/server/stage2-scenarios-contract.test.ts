@@ -120,9 +120,16 @@ describe("GET /scenarios", () => {
     expect(viaPlanCell.items[0]?.feature_id).toBe("smart_log.read.issue_detail");
   });
 
-  it("matches nothing for replay_id before Stage 7", async () => {
-    const page = await list("?replay_id=0198f6f2-4c2a-7d10-9c1e-6a4f0d3bffff");
-    expect(page.items).toEqual([]);
+  it("rejects the removed replay_id filter like any unknown parameter", async () => {
+    const response = await client.get(
+      "/api/v1/scenarios?replay_id=0198f6f2-4c2a-7d10-9c1e-6a4f0d3bffff",
+    );
+    expect(response.status).toBe(422);
+    const error = await errorOf(response);
+    expect(error.code).toBe("validation_failed");
+    expect(error.details).toMatchObject([
+      { loc: ["query", "replay_id"], code: "unknown_query_parameter" },
+    ]);
   });
 
   it("sorts by title and paginates by cursor without repeats", async () => {

@@ -20,11 +20,9 @@ export function readId(value: string | undefined): string | null {
 
 export function seedResetSchema(targetName: string) {
   return z.object({
-    confirm_target_name: z
-      .string()
-      .refine((typed) => isConfirmationMatch(typed, targetName), {
-        message: "Type the exact name of the target.",
-      }),
+    confirm_target_name: z.string().refine((typed) => isConfirmationMatch(typed, targetName), {
+      message: "Type the exact name of the target.",
+    }),
   });
 }
 

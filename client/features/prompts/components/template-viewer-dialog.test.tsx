@@ -49,7 +49,7 @@ describe("TemplateViewerDialog", () => {
       expect(within(dialog).getByText(`{{${variable}}}`)).toBeInTheDocument();
     }
     expect(within(dialog).getByRole("combobox", { name: "Template version" })).toHaveTextContent(
-      "Version 2 (latest)",
+      "Version 3 (latest)",
     );
   });
 
@@ -68,7 +68,7 @@ describe("TemplateViewerDialog", () => {
     await within(dialog).findByRole("textbox", { name: "Template text" });
 
     await user.click(within(dialog).getByRole("combobox", { name: "Template version" }));
-    await user.click(await screen.findByRole("option", { name: "Version 2 (latest)" }));
+    await user.click(await screen.findByRole("option", { name: "Version 3 (latest)" }));
 
     await within(dialog).findByDisplayValue(/Format conventions/);
     expect(textOf(dialog).value).toContain("Format conventions");

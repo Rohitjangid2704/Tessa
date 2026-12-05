@@ -40,6 +40,98 @@
       "title": "BudgetState",
       "type": "object"
     },
+    "CaseFailure": {
+      "properties": {
+        "index": {
+          "description": "position of the case in its table, from 0",
+          "minimum": 0,
+          "title": "Index",
+          "type": "integer"
+        },
+        "case": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "the columns of the case, as text, cut when long",
+          "title": "Case",
+          "type": "object"
+        },
+        "reason": {
+          "description": "why the case did not pass, in one sentence",
+          "title": "Reason",
+          "type": "string"
+        }
+      },
+      "required": [
+        "index",
+        "case",
+        "reason"
+      ],
+      "title": "CaseFailure",
+      "type": "object"
+    },
+    "CaseMeasure": {
+      "description": "What a scenario over a table of cases measured.",
+      "properties": {
+        "total": {
+          "description": "cases that ran",
+          "minimum": 0,
+          "title": "Total",
+          "type": "integer"
+        },
+        "passed": {
+          "description": "cases that passed",
+          "minimum": 0,
+          "title": "Passed",
+          "type": "integer"
+        },
+        "rate": {
+          "description": "passed divided by total; 0 when none ran",
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Rate",
+          "type": "number"
+        },
+        "min_rate": {
+          "anyOf": [
+            {
+              "maximum": 1,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "the pass threshold of the scenario, when it has one",
+          "title": "Min Rate"
+        },
+        "failing": {
+          "description": "the first 20 failing cases",
+          "items": {
+            "$ref": "#/$defs/CaseFailure"
+          },
+          "title": "Failing",
+          "type": "array"
+        },
+        "failing_total": {
+          "description": "all failing cases, including those not listed",
+          "minimum": 0,
+          "title": "Failing Total",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "total",
+        "passed",
+        "rate",
+        "min_rate",
+        "failing",
+        "failing_total"
+      ],
+      "title": "CaseMeasure",
+      "type": "object"
+    },
     "ClockSnapshot": {
       "properties": {
         "mode": {
@@ -91,6 +183,51 @@
         "p90"
       ],
       "title": "CostPercentiles",
+      "type": "object"
+    },
+    "DeployedMarker": {
+      "additionalProperties": false,
+      "description": "A QA-only route that proves which mutant is deployed: a mutation run reads it before it starts and marks every outcome errored, never survived, when the text is missing.",
+      "properties": {
+        "path": {
+          "description": "Path on the mutant's base URL, with a single leading slash.",
+          "examples": [
+            "/__qa/mutant"
+          ],
+          "maxLength": 200,
+          "minLength": 1,
+          "pattern": "^/([^/\\s\\\\][^\\s\\\\]*)?$",
+          "title": "Path",
+          "type": "string",
+          "x-ui": {
+            "group": "Deployed marker",
+            "label": "Path",
+            "order": 1,
+            "widget": "text"
+          }
+        },
+        "expected_text": {
+          "description": "Text the response body must contain when this mutant is the deployed build.",
+          "examples": [
+            "skip-tenant-filter-on-issue-list"
+          ],
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Expected text",
+          "type": "string",
+          "x-ui": {
+            "group": "Deployed marker",
+            "label": "Expected text",
+            "order": 2,
+            "widget": "text"
+          }
+        }
+      },
+      "required": [
+        "path",
+        "expected_text"
+      ],
+      "title": "Deployed marker",
       "type": "object"
     },
     "Effort": {
@@ -278,6 +415,33 @@
           ],
           "title": "Known Gap Reason"
         },
+        "waiver_expires_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "end of the waiver of a known gap; null when the finding is not a known gap, and for an old known gap without one, which counts as expired",
+          "title": "Waiver Expires At"
+        },
+        "waiver_by_name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "who set the waiver; null when not known",
+          "title": "Waiver By Name"
+        },
         "promoted_scenario_id": {
           "anyOf": [
             {
@@ -289,6 +453,46 @@
             }
           ],
           "title": "Promoted Scenario Id"
+        },
+        "verified_commit": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "commit a passing run on a preview verified; null when none did, or when the run named no commit. A verified finding is not resolved until a run on the target passes",
+          "title": "Verified Commit"
+        },
+        "verified_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "when that preview run passed; null when not verified",
+          "title": "Verified At"
+        },
+        "verified_url": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "address of the preview that run tested; null when not verified",
+          "title": "Verified Url"
         }
       },
       "required": [
@@ -393,6 +597,37 @@
         "p99"
       ],
       "title": "LatencyPercentiles",
+      "type": "object"
+    },
+    "MeasuredScenario": {
+      "description": "A finished scenario over a table of cases, with what it measured.",
+      "properties": {
+        "scenario_id": {
+          "format": "uuid",
+          "title": "Scenario Id",
+          "type": "string"
+        },
+        "title": {
+          "title": "Title",
+          "type": "string"
+        },
+        "verdict_status": {
+          "$ref": "#/$defs/VerdictStatus",
+          "description": "the verdict of the scenario in this run",
+          "title": "verdict_status"
+        },
+        "measure": {
+          "$ref": "#/$defs/CaseMeasure",
+          "title": "measure"
+        }
+      },
+      "required": [
+        "scenario_id",
+        "title",
+        "verdict_status",
+        "measure"
+      ],
+      "title": "MeasuredScenario",
       "type": "object"
     },
     "ModelRole": {
@@ -728,8 +963,50 @@
             }
           ],
           "default": null,
-          "description": "address of the mutant that replaced the origin of the target URL variables; null outside mutation runs",
+          "description": "address that replaced the origin of the target URL variables: the mutant of a mutation run or the deployment of a preview run; null for other runs",
           "title": "Base Url Override"
+        },
+        "marker": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/DeployedMarker"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "route and text the run read on the deployment before it started; null when the run did not ask for the check",
+          "title": "marker"
+        },
+        "commit_sha": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "commit the tested deployment was built from, as the caller stated it; null when not stated",
+          "title": "Commit Sha"
+        },
+        "environment_overlay_names": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "names of the environment variables this run took from its own overlay instead of the target; the values are stored encrypted and never shown. Null when the run has no overlay",
+          "title": "Environment Overlay Names"
         },
         "schedule_id": {
           "anyOf": [
@@ -1234,6 +1511,116 @@
       "title": "TierMix",
       "type": "object"
     },
+    "TrustBlock": {
+      "description": "How far the verdicts of a run can be believed, in one place.",
+      "properties": {
+        "suite_power": {
+          "anyOf": [
+            {
+              "maximum": 1,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "share of known bugs the suite kills; null when no mutant has run",
+          "title": "Suite Power"
+        },
+        "mutants": {
+          "description": "mutants the suite power is counted over",
+          "minimum": 0,
+          "title": "Mutants",
+          "type": "integer"
+        },
+        "mutation_measured_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "when the latest mutation run finished; null when none has",
+          "title": "Mutation Measured At"
+        },
+        "judge_agreement": {
+          "anyOf": [
+            {
+              "maximum": 1,
+              "minimum": -1,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Cohen's kappa of the judge against human labels, weighted by label count; null below the minimum label count",
+          "title": "Judge Agreement"
+        },
+        "judge_labels": {
+          "description": "human labels behind the judge agreement",
+          "minimum": 0,
+          "title": "Judge Labels",
+          "type": "integer"
+        },
+        "verdicts_by_tier": {
+          "$ref": "#/$defs/TierMix",
+          "description": "verdicts by the tier that decided them",
+          "title": "verdicts_by_tier"
+        },
+        "uncertain": {
+          "description": "verdicts that are still uncertain",
+          "minimum": 0,
+          "title": "Uncertain",
+          "type": "integer"
+        },
+        "pass_hat_k": {
+          "anyOf": [
+            {
+              "maximum": 1,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "fraction of finished scenarios whose k attempts all passed",
+          "title": "Pass Hat K"
+        },
+        "flaky_rate": {
+          "anyOf": [
+            {
+              "maximum": 1,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "fraction of finished scenarios with a flaky verdict",
+          "title": "Flaky Rate"
+        }
+      },
+      "required": [
+        "suite_power",
+        "mutants",
+        "mutation_measured_at",
+        "judge_agreement",
+        "judge_labels",
+        "verdicts_by_tier",
+        "uncertain",
+        "pass_hat_k",
+        "flaky_rate"
+      ],
+      "title": "TrustBlock",
+      "type": "object"
+    },
     "Verdict": {
       "properties": {
         "status": {
@@ -1293,6 +1680,19 @@
           ],
           "description": "set exactly when status is skipped",
           "title": "skip_reason"
+        },
+        "measure": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/CaseMeasure"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "the measured rate and failing cases of a scenario over a table of cases",
+          "title": "measure"
         }
       },
       "required": [
@@ -1361,6 +1761,19 @@
       "$ref": "#/$defs/RunConfigSnapshot",
       "title": "config_snapshot"
     },
+    "trust": {
+      "$ref": "#/$defs/TrustBlock",
+      "description": "how far the verdicts of this run can be believed",
+      "title": "trust"
+    },
+    "measured_scenarios": {
+      "description": "finished scenarios over a table of cases, with the measured rate and the failing cases; empty for a run without any",
+      "items": {
+        "$ref": "#/$defs/MeasuredScenario"
+      },
+      "title": "Measured Scenarios",
+      "type": "array"
+    },
     "generated_at": {
       "format": "date-time",
       "title": "Generated At",
@@ -1373,6 +1786,7 @@
     "findings",
     "diff",
     "config_snapshot",
+    "trust",
     "generated_at"
   ],
   "type": "object"

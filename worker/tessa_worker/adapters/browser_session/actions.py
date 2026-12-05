@@ -15,6 +15,8 @@ from tessa_worker.adapters.browser_steps import ROLE_PATTERN, normalise_whitespa
 ENTER_KEY = "Enter"
 LABEL_TEXT_CHARS = 80
 EXPLORE_ACTION_KEY = "explore_action"
+READ_NOOP_TEXT = "tessa-read-noop-3f9a1c"
+READ_NOOP_EXPECTATION: dict[str, object] = {"dom_state": {"text_not_contains": [READ_NOOP_TEXT]}}
 
 
 class ActionRejectedError(Exception):
@@ -87,6 +89,7 @@ def browser_step(
     url: str | None = None,
     selector: str | None = None,
     value: str | None = None,
+    expect: dict[str, object] | None = None,
 ) -> BrowserStep:
     document: dict[str, object] = {"adapter": "browser", "label": label, "action": action}
     if url is not None:
@@ -95,6 +98,8 @@ def browser_step(
         document["target"] = {"selector": selector}
     if value is not None:
         document["value"] = value
+    if expect is not None:
+        document["expect"] = expect
     return BrowserStep.model_validate(document)
 
 
@@ -111,5 +116,5 @@ def browser_steps_for(action: ExploreAction, page_url: str) -> list[BrowserStep]
             steps.append(browser_step(label, "press", selector=selector, value=ENTER_KEY))
         return steps
     if isinstance(action, ReadAction):
-        return [browser_step(label, "wait_for")]
+        return [browser_step(label, "wait_for", expect=READ_NOOP_EXPECTATION)]
     raise ActionRejectedError("a finish action does not drive the browser")

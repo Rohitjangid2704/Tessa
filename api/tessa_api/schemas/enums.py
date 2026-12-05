@@ -216,6 +216,12 @@ class Tier0Check(StrEnum):
     dom_state = "dom_state"
 
 
+class StepFailureCode(StrEnum):
+    element_missing = "element_missing"
+    element_not_visible = "element_not_visible"
+    other = "other"
+
+
 class ArtifactKind(StrEnum):
     screenshot = "screenshot"
     recording = "recording"
@@ -697,6 +703,10 @@ class ProposalReason(StrEnum):
     bug_history = "bug_history"
     external_dependency = "external_dependency"
     user_visible = "user_visible"
+    recent_failure = "recent_failure"
+    flaky = "flaky"
+    surviving_mutant = "surviving_mutant"
+    no_scenario = "no_scenario"
 
 
 class ProposalNeed(StrEnum):
@@ -725,6 +735,7 @@ class ProposalItemChoice(StrEnum):
 class ProposalOrigin(StrEnum):
     bundle = "bundle"
     put = "put"
+    history = "history"
 
 
 class ExplanationOpinion(StrEnum):
@@ -732,3 +743,16 @@ class ExplanationOpinion(StrEnum):
     scenario_bug = "scenario_bug"
     harness = "harness"
     unknown = "unknown"
+
+
+class CriterionOriginKind(StrEnum):
+    requirement = "requirement"
+    user_story = "user_story"
+    ticket = "ticket"
+    answer = "answer"
+
+
+class QuestionStatus(StrEnum):
+    open = "open"
+    answered = "answered"
+    withdrawn = "withdrawn"

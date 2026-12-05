@@ -206,6 +206,7 @@ describe("tests/fixtures/bundles placeholders", () => {
 
   it.each([
     ["valid.zip", "application/zip", 201],
+    ["valid-mutants.zip", "application/zip", 201],
     ["below-bar.zip", "application/zip", 201],
     ["invalid.zip", "application/zip", 201],
     ["duplicate.zip", "application/zip", 201],
@@ -230,6 +231,7 @@ describe("tests/fixtures/bundles placeholders", () => {
       "secret.zip",
       "too-large.zip",
       "unknown-token.zip",
+      "valid-mutants.zip",
       "valid.zip",
     ]);
   });
@@ -634,7 +636,7 @@ describe("GET /catalog", () => {
       "http",
       "browser",
       "sse",
-      "webhook",
+      "websocket",
     ]);
     const kinds = new Set(body.areas.flatMap((area) => area.items.map((item) => item.kind)));
     expect([...kinds].sort()).toEqual(["admin", "auth", "flow", "job", "read", "stream", "write"]);

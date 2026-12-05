@@ -7,7 +7,10 @@ export const MUTATION_SCENARIOS = ["survivor", "all_killed", "none"] as const;
 
 export type MutationScenario = (typeof MUTATION_SCENARIOS)[number];
 
-export function buildMutationSummary(targetId: string, scenario: MutationScenario): MutationSummary {
+export function buildMutationSummary(
+  targetId: string,
+  scenario: MutationScenario,
+): MutationSummary {
   ensureMutationSeed(mockState, scenario);
   return mutationStore.summaryFor(targetId);
 }

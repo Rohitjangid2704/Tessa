@@ -35,7 +35,7 @@ export const PROPOSAL_KINDS: readonly ProposalKind[] = [
 
 export const PROPOSAL_RISKS: readonly ProposalRisk[] = ["high", "medium", "low"];
 
-export const PROPOSAL_REASONS: readonly ProposalReason[] = [
+const REPOSITORY_REASONS: readonly ProposalReason[] = [
   "recent_change",
   "no_unit_tests",
   "auth_path",
@@ -46,6 +46,25 @@ export const PROPOSAL_REASONS: readonly ProposalReason[] = [
   "external_dependency",
   "user_visible",
 ];
+
+const HISTORY_REASONS: readonly ProposalReason[] = [
+  "recent_failure",
+  "flaky",
+  "surviving_mutant",
+  "no_scenario",
+];
+
+export const PROPOSAL_REASONS: readonly ProposalReason[] = [
+  ...REPOSITORY_REASONS,
+  ...HISTORY_REASONS,
+];
+
+const MUTANT_ITEM_INDEX = 3;
+
+const MUTANT_REASON: ProposalItemReason = {
+  code: "surviving_mutant",
+  note: "Mutant 'drop-tenant-filter' survived the last mutation run; no check caught it",
+};
 
 export const PROPOSAL_NEEDS: readonly ProposalNeed[] = [
   "seed",
@@ -108,6 +127,10 @@ const REASON_NOTES: Readonly<Record<ProposalReason, readonly string[]>> = {
   bug_history: ["{n} bug fixes in the last 90 days", "Reopened twice after a release"],
   external_dependency: ["Calls the property management system", "Depends on the mail gateway"],
   user_visible: ["Shown on the front desk dashboard", "The first thing a guest sees"],
+  recent_failure: ["Scenarios failed in {n} of the last 10 runs", "Failed in the last run"],
+  flaky: ["Flaky in {n} consecutive runs", "Quarantined after repeated disagreement"],
+  surviving_mutant: ["A deliberate fault in this feature went unnoticed"],
+  no_scenario: ["{n} coverage cells have no scenario", "No scenario exists for this feature"],
 };
 
 const EVIDENCE_PATHS: readonly string[] = [
@@ -176,10 +199,10 @@ function pickReasons(feature: FeatureSeed, angle: number): ProposalItemReason[] 
   const chosen: ProposalReason[] = [];
   for (let attempt = 0; chosen.length < count && attempt < 40; attempt += 1) {
     const code =
-      PROPOSAL_REASONS[
+      REPOSITORY_REASONS[
         stableInt(
           0,
-          PROPOSAL_REASONS.length - 1,
+          REPOSITORY_REASONS.length - 1,
           "proposal_reason",
           feature.featureId,
           angle,
@@ -316,7 +339,10 @@ export function buildSeedItems(context: SeedContext): ProposalItemRecord[] {
       interface_id: interfaceId,
       kind,
       risk,
-      reasons: pickReasons(feature, round),
+      reasons:
+        index === MUTANT_ITEM_INDEX
+          ? [...pickReasons(feature, round), MUTANT_REASON]
+          : pickReasons(feature, round),
       needs: pickNeeds(feature, round, kind),
       depth: depthOf(risk),
       estimate: estimateOf(feature, round, risk),

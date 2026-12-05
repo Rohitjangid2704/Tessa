@@ -70,14 +70,15 @@ flowchart TB
 
 1. **Control flow is code.** Every pipeline is a Temporal workflow, and a model never decides what runs next.
 2. **Models are called only at named activities,** each with an input schema, an output schema, a budget and a timeout.
-3. **Every model output is validated** and dry-run (a scenario must pass twice on the seeded environment) before it changes state, and is accepted by a person while trust is being earned.
-4. **Every verdict carries a tier and a confidence.** "Uncertain" is a status, never a pass.
-5. **Every run is reproducible** from its config snapshot.
-6. **Budgets are hard.** Over budget, the run stops. It never silently degrades.
-7. **Tessa never holds a repo,** and holds secrets only encrypted, never returning them.
-8. **Every finding can be reproduced by a person** from its scenario, seed, clock, transcript and screencast.
-9. **The suite is measured,** with mutation score, judge-versus-human agreement (κ) and pass^k, not only pass rates.
-10. **Nothing is skipped silently.** A family whose service is down is skipped with a reason, never shown green.
+3. **Tessa's own models only judge.** Inside Tessa a model has three jobs: the judge, the tie-break judge and the embedding that groups findings. A model in Tessa never describes your app, decides what to test, writes a scenario, explains a failure or fixes code. Claude Code does that on your machine, and Tessa checks what comes back (rule 4).
+4. **Every model output is validated** and dry-run (a scenario must pass twice on the seeded environment) before it changes state, and is accepted by a person while trust is being earned.
+5. **Every verdict carries a tier and a confidence.** "Uncertain" is a status, never a pass.
+6. **Every run is reproducible** from its config snapshot.
+7. **Budgets are hard.** Over budget, the run stops. It never silently degrades.
+8. **Tessa never holds a repo,** and holds secrets only encrypted, never returning them.
+9. **Every finding can be reproduced by a person** from its scenario, seed, clock, transcript and screencast.
+10. **The suite is measured,** with mutation score, judge-versus-human agreement (κ) and pass^k, not only pass rates.
+11. **Nothing is skipped silently.** A family whose service is down is skipped with a reason, never shown green.
 
 ## Repository layout
 
@@ -87,7 +88,7 @@ flowchart TB
 | `api/alembic/` | database migrations |
 | `api/prompts/` | the versioned prompt templates Tessa gives to Claude Code, pinned by sha256 |
 | `worker/tessa_worker/` | `workflows/`, `activities/`, `adapters/` (http, sse, browser, websocket, graphql), `checks/` (Tier-0), `grading/`, `findings/`, `invariants/`, `fuzz/` (Schemathesis), `mutation/`, `reports/`, `lab/` |
-| `worker/tests/fake_target/` | a small fake app with a switchable known defect, used by the tests and the smoke run |
+| `demo/` | a small fake app with a switchable known defect and its bundle, shipped as the demo service and used by the tests and the smoke run |
 | `client/app/` | Next.js routes |
 | `client/features/` | one folder per domain (targets, runs, findings and so on) |
 | `client/mocks/` | the mock API for `npm run dev:mock` |

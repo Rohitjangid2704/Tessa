@@ -33,10 +33,7 @@ export const TOKEN_UNAVAILABLE_CODE = "token_unavailable";
 
 export const ROLE_REQUIRED_CODE = "role_required";
 
-export const TEAM_BUDGET_EXCEEDED_CODE = "team_budget_exceeded";
-
 const ROLE_DETAIL_KEY = "role";
-const TEAM_DETAIL_KEY = "team";
 const ROLE_NAMES: readonly UserRole[] = ["viewer", "member", "admin"];
 const ROLE_PATTERN = /\b(viewer|member|admin)\b/i;
 
@@ -142,18 +139,6 @@ export class ApiError extends Error {
     }
     const detail = this.details.find((entry) => entry.loc[0] === ROLE_DETAIL_KEY);
     return roleNamedIn(detail?.code) ?? roleNamedIn(detail?.message) ?? roleNamedIn(this.message);
-  }
-
-  get isTeamBudgetExceeded(): boolean {
-    return this.status === 409 && this.code === TEAM_BUDGET_EXCEEDED_CODE;
-  }
-
-  get budgetTeamName(): string | null {
-    if (!this.isTeamBudgetExceeded) {
-      return null;
-    }
-    const name = this.details.find((entry) => entry.loc[0] === TEAM_DETAIL_KEY)?.message.trim();
-    return name ? name : null;
   }
 
   get isNetworkError(): boolean {

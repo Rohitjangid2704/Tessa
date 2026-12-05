@@ -61,7 +61,7 @@ describe("TargetFrame header", () => {
 });
 
 describe("TargetFrame tabs", () => {
-  it("links Overview, Bundles, Environment and Proposal of this target", async () => {
+  it("links every section of this target", async () => {
     renderFrame(gracie);
 
     const nav = screen.getByRole("navigation", { name: "Target sections" });
@@ -71,12 +71,18 @@ describe("TargetFrame tabs", () => {
       "Bundles",
       "Environment",
       "Proposal",
+      "Traceability",
+      "Questions",
+      "Sessions",
     ]);
     expect(links.map((link) => link.getAttribute("href"))).toEqual([
       `/targets/${gracie}`,
       `/targets/${gracie}/bundles`,
       `/targets/${gracie}/environment`,
       `/targets/${gracie}/proposal`,
+      `/targets/${gracie}/traceability`,
+      `/targets/${gracie}/questions`,
+      `/targets/${gracie}/sessions`,
     ]);
     await screen.findByRole("heading", { level: 1, name: "Gracie" });
   });

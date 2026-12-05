@@ -33,6 +33,9 @@ function serveApi(stub: Stub, mode: FeedMode): void {
     json(response, 200, { items: [bundleSummary], next_cursor: null, total: null }),
   );
   stub.route(`GET /api/v1/targets/${IDS.target}/environment`, (_request, response) => json(response, 200, environment));
+  stub.route(`GET /api/v1/targets/${IDS.target}/setup`, (_request, response) =>
+    json(response, 200, { target_id: IDS.target, complete: true, items: [], in_flight: [] }),
+  );
   stub.route(`GET /api/v1/targets/${IDS.target}/proposal`, (_request, response) => json(response, 404, errorBody("not_found", "No proposal")));
   stub.route("GET /api/v1/coverage", (_request, response) =>
     json(response, 200, { target_id: IDS.target, totals: { empty: 0, generated: 0, covered: 0, needs_author: 0, blocked: 0 }, cells: [] }),

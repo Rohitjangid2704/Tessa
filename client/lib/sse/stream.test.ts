@@ -86,7 +86,7 @@ describe("EventStream request", () => {
   it("ignores unknown types and counts them, and counts invalid messages", async () => {
     const harness = createFeedHarness();
     const connection = await startLive(harness);
-    connection.push(sseFrame("scenario.changed", envelope("scenario.changed", null)));
+    connection.push(sseFrame("scenario.retried", envelope("scenario.retried", null)));
     connection.push("event: junk\ndata: {not json\n\n");
     connection.push(sseFrame("hello.tick", envelope("hello.tick", 1, { n: "x" })));
     connection.push("event: empty\n\n");

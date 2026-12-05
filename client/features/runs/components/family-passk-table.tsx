@@ -21,13 +21,7 @@ export function hasFinishedScenarios(family: FamilyStats): boolean {
   return family.scenarios > family.skipped;
 }
 
-function CountCell({
-  count,
-  kind,
-}: {
-  count: number;
-  kind: "flaky" | "uncertain" | "skipped";
-}) {
+function CountCell({ count, kind }: { count: number; kind: "flaky" | "uncertain" | "skipped" }) {
   return (
     <TableCell
       data-count={count}
@@ -35,7 +29,7 @@ function CountCell({
       className={cn("text-right tabular-nums", count === 0 && "text-muted-foreground")}
     >
       {count > 0 && kind === "uncertain" ? (
-        <span className="hatched inline-block min-w-6 rounded-md bg-verdict-flaky-bg px-1.5 font-medium text-verdict-flaky-fg">
+        <span className="inline-block min-w-6 rounded-md bg-verdict-flaky-bg hatched px-1.5 font-medium text-verdict-flaky-fg">
           {formatCount(count)}
         </span>
       ) : (

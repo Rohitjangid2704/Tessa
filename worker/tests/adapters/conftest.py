@@ -5,8 +5,8 @@ import pytest
 from fastapi import FastAPI
 
 from tessa_api.settings import Settings
+from tessa_demo.server import RunningTarget
 from tests.adapters.support import RegisteredTarget, register_fake_target
-from tests.fake_target.server import RunningTarget
 
 
 @pytest.fixture

@@ -71,8 +71,7 @@ class PlanPreview(BaseModel):
     warnings: list[str]
     effective_budget: Budget = Field(description="selection budget or the server defaults")
     estimated_cost_usd: float | None = Field(
-        description="cells times TESSA_PLAN_ESTIMATE_COST_PER_CELL_USD from Stage 6; null "
-        "before"
+        description="cells times TESSA_PLAN_ESTIMATE_COST_PER_CELL_USD from Stage 6; null before"
     )
 
 

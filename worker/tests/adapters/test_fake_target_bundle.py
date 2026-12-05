@@ -10,15 +10,15 @@ from fastapi import FastAPI
 from tessa_api.schemas.bundle import BundleManifest
 from tessa_api.schemas.enums import AdapterKind
 from tessa_api.settings import Settings
-from tessa_worker.checks.internal_ids import build_tier0_context
-from tests.adapters.support import RegisteredTarget
-from tests.fake_target.bundle import (
+from tessa_demo.bundle import (
     BUNDLE_ROOT,
     DEFAULT_TARGET_TOKEN,
     build_bundle_zip,
     read_bundle_files,
     retarget,
 )
+from tessa_worker.checks.internal_ids import build_tier0_context
+from tests.adapters.support import RegisteredTarget
 
 EXPECTED_FILES = {
     "manifest.yaml",
@@ -126,9 +126,7 @@ async def test_a_second_upload_of_the_same_bundle_is_the_same_version(
     ).json()
     again = await asgi_client.post(
         "/api/v1/bundles",
-        files={
-            "file": ("tessa.zip", build_bundle_zip(target["target_token"]), "application/zip")
-        },
+        files={"file": ("tessa.zip", build_bundle_zip(target["target_token"]), "application/zip")},
         headers={**registered.headers, "Idempotency-Key": str(uuid.uuid4())},
     )
     assert again.status_code == 200

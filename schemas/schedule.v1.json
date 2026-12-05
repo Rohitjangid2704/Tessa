@@ -26,6 +26,70 @@
       "title": "Budget",
       "type": "object"
     },
+    "FindingClass": {
+      "enum": [
+        "wrong_result",
+        "invariant_violation",
+        "server_error",
+        "security_boundary",
+        "safety_claim",
+        "performance",
+        "accessibility",
+        "flaky",
+        "contract",
+        "harness"
+      ],
+      "title": "FindingClass",
+      "type": "string"
+    },
+    "GatePolicy": {
+      "additionalProperties": false,
+      "description": "Which failing findings stop a release and which only advise.\n\nA failing finding blocks when its class is in `block_classes` and its severity is at least\n`block_min_severity`. Every other failing finding advises, including one whose class is in\nneither list.\n\nThe default policy maps the decided wording to these classes: \"wrong results\" is\n`wrong_result`, \"security boundaries\" is `security_boundary`, \"server errors\" is\n`server_error` and \"safety claims\" is `safety_claim`. Every other class advises:\n`invariant_violation`, `contract`, `flaky`, `performance`, `accessibility` and `harness`.\nSo a response that fails its schema check (`contract`), a leaked internal id or a write that\nis not idempotent (`invariant_violation`) and a flaky scenario only advise.\n\nAn uncertain verdict is outside this policy: `block_uncertain` decides whether it stops the\nrelease. A schedule may be stricter than the default.",
+      "properties": {
+        "block_classes": {
+          "description": "finding classes that block when a failing finding is at least block_min_severity",
+          "items": {
+            "$ref": "#/$defs/FindingClass"
+          },
+          "title": "Block Classes",
+          "type": "array"
+        },
+        "advise_classes": {
+          "description": "finding classes that are reported and never block; a class in neither list advises",
+          "items": {
+            "$ref": "#/$defs/FindingClass"
+          },
+          "title": "Advise Classes",
+          "type": "array"
+        },
+        "block_min_severity": {
+          "$ref": "#/$defs/Severity",
+          "default": "low",
+          "description": "a failing finding below this severity advises even when its class blocks",
+          "title": "block_min_severity"
+        },
+        "shadow_passes_required": {
+          "default": 3,
+          "description": "passes in a row before a scenario, invariant or target in shadow counts",
+          "maximum": 20,
+          "minimum": 1,
+          "title": "Shadow Passes Required",
+          "type": "integer"
+        },
+        "block_uncertain": {
+          "default": true,
+          "description": "when true an uncertain verdict stops the release",
+          "title": "Block Uncertain",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "block_classes",
+        "advise_classes"
+      ],
+      "title": "GatePolicy",
+      "type": "object"
+    },
     "ScheduleNotify": {
       "additionalProperties": false,
       "description": "Where a finished scheduled run is announced.",
@@ -53,6 +117,17 @@
         "weekly"
       ],
       "title": "ScheduleTier",
+      "type": "string"
+    },
+    "Severity": {
+      "enum": [
+        "critical",
+        "high",
+        "medium",
+        "low",
+        "info"
+      ],
+      "title": "Severity",
       "type": "string"
     }
   },
@@ -157,6 +232,25 @@
       "$ref": "#/$defs/ScheduleNotify",
       "description": "Where a finished run is announced.",
       "title": "Notify"
+    },
+    "policy": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/GatePolicy"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Which failing findings block the release and which only advise. Empty uses the default policy.",
+      "title": "Gate policy",
+      "x-ui": {
+        "group": "Gate",
+        "label": "Gate policy",
+        "order": 7,
+        "widget": "json"
+      }
     }
   },
   "required": [

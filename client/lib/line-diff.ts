@@ -30,22 +30,18 @@ function lengthTable(original: readonly string[], modified: readonly string[]): 
 
 function replaceAll(original: readonly string[], modified: readonly string[]): DiffLine[] {
   return [
-    ...original.map(
-      (text, index): DiffLine => ({
-        kind: "removed",
-        text,
-        originalLine: index + 1,
-        modifiedLine: null,
-      }),
-    ),
-    ...modified.map(
-      (text, index): DiffLine => ({
-        kind: "added",
-        text,
-        originalLine: null,
-        modifiedLine: index + 1,
-      }),
-    ),
+    ...original.map((text, index): DiffLine => ({
+      kind: "removed",
+      text,
+      originalLine: index + 1,
+      modifiedLine: null,
+    })),
+    ...modified.map((text, index): DiffLine => ({
+      kind: "added",
+      text,
+      originalLine: null,
+      modifiedLine: index + 1,
+    })),
   ];
 }
 

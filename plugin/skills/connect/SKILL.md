@@ -29,11 +29,13 @@ Argument: `$ARGUMENTS` (a target name, slug or id; empty means list the choices)
    - latest bundle version, validation status and completeness score, or "no bundle yet"
    - environment: how many variables, how many required ones still have no value (`has_value: false`), and the health status of those that have one. Names only, never values
    - proposal: item counts by status, or none
-5. Say what can come next, using only what the state supports:
-   - no bundle yet: `/tessa:discover`
-   - a bundle with missing environment values: `/tessa:discover` finishes the environment
-   - a valid bundle: `/tessa:run`
-   - open findings: `/tessa:explain <finding id>` (use `list_findings` through the run skill)
+   - the setup checklist from `setup.items`: one line each for the bundle, the environment, the health checks and the first run, marked done or not, with the `next_step` of the first one that is not done
+   - the work in flight from `setup.in_flight`, only the entries with a count above zero: findings in fix or verifying, scenarios waiting for review, proposal items selected but not authored
+5. Say what can come next, using only what `setup` supports. Start with the first checklist item that is not done and use its `next_step`. When the checklist is complete, pick up the work in flight:
+   - findings in fix or verifying: check the fix, then `/tessa:run` the scenario again (`list_findings` through the run skill)
+   - scenarios waiting for review: they need a person on the scenarios page
+   - proposal items selected but not authored: `/tessa:propose` authors them
+   - nothing in flight: `/tessa:run`, or `/tessa:explain <finding id>` for an open finding
 
 ## Rules
 

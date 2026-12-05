@@ -58,6 +58,7 @@ class RunRow(Base):
     spent_usd: Mapped[Decimal] = mapped_column(MONEY, server_default=ZERO)
     counters: Mapped[dict[str, Any]] = mapped_column()
     stats: Mapped[dict[str, Any] | None] = mapped_column(default=None)
+    environment_overlay: Mapped[dict[str, Any] | None] = mapped_column(default=None)
     workflow_id: Mapped[str] = mapped_column(Text, unique=True)
     event_head_seq: Mapped[int] = mapped_column(BigInteger, server_default=ZERO)
     created_by: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"))

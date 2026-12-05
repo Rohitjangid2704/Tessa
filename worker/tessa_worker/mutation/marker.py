@@ -55,7 +55,7 @@ async def check_deployed_marker(
                 return MarkerCheck(
                     False,
                     f"the marker route {marker.path} answered HTTP {response.status_code}, so "
-                    "the mutant is not the build that is deployed",
+                    "the expected build is not the one that is deployed",
                 )
             body = await read_limited_body(response)
     except httpx.HTTPError as error:
@@ -65,7 +65,7 @@ async def check_deployed_marker(
     if marker.expected_text not in body:
         return MarkerCheck(
             False,
-            f"the marker route {marker.path} does not contain the expected text, so the mutant "
-            "is not the build that is deployed",
+            f"the marker route {marker.path} does not contain the expected text, so the "
+            "expected build is not the one that is deployed",
         )
     return MarkerCheck(True, None)

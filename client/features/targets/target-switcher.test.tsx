@@ -49,10 +49,28 @@ describe("TargetSwitcher", () => {
     ]);
   });
 
-  it("shows a placeholder when no target is chosen yet", async () => {
+  it("opens the list from the combobox, says so, and closes it after a pick", async () => {
+    const user = userEvent.setup();
+    renderWithProviders(<TargetSwitcher />);
+    const combobox = await trigger();
+    expect(combobox).toHaveAttribute("aria-expanded", "false");
+
+    await user.click(combobox);
+
+    expect(combobox).toHaveAttribute("aria-expanded", "true");
+    expect(await screen.findByRole("listbox", { name: "Targets" })).toBeInTheDocument();
+
+    await user.click(await screen.findByRole("option", { name: "Gracie" }));
+
+    expect(combobox).toHaveAttribute("aria-expanded", "false");
+    expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
+  });
+
+  it("shows the oldest active target when none is chosen yet", async () => {
     renderWithProviders(<TargetSwitcher />);
 
-    expect(await trigger()).toHaveTextContent("Select a target");
+    expect(await trigger()).toHaveTextContent("Gracie");
+    expect(window.localStorage.getItem(CURRENT_TARGET_STORAGE_KEY)).toBeNull();
   });
 
   it("shows the current target from the URL with a loud production badge", async () => {
@@ -117,12 +135,12 @@ describe("TargetSwitcher", () => {
     expect(router.replace).not.toHaveBeenCalled();
   });
 
-  it("forgets a remembered target that no longer exists", async () => {
+  it("forgets a remembered target that no longer exists and falls back to the default", async () => {
     window.localStorage.setItem(CURRENT_TARGET_STORAGE_KEY, "0198f6f2-4c2a-7d10-9c1e-6a4f0d3b9999");
     renderWithProviders(<TargetSwitcher />);
 
     await waitFor(() => expect(window.localStorage.getItem(CURRENT_TARGET_STORAGE_KEY)).toBeNull());
-    expect(await trigger()).toHaveTextContent("Select a target");
+    await waitFor(async () => expect(await trigger()).toHaveTextContent("Gracie"));
   });
 
   it("offers a retry when the targets cannot be loaded", async () => {

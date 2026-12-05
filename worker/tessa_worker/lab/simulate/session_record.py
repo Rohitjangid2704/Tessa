@@ -21,9 +21,6 @@ from tessa_api.schemas.steps import StepTool
 from tessa_worker.lab.simulate.errors import SimulatorErrorType, permanent_simulator_error
 from tessa_worker.lab.simulate.transcripts import target_turn_count
 
-EXTERNAL_JUDGES_HINT = "external_judges"
-DEFAULT_JUDGEMENT_ADAPTER = AdapterKind.sse
-
 
 @dataclass(frozen=True, slots=True)
 class TurnStep:
@@ -48,19 +45,10 @@ class SessionRecord:
     criteria: Sequence[str]
     transcript: Sequence[SimTurn]
     turn_steps: Sequence[TurnStep]
-    judges_allowed: bool
 
     @property
     def target_turns(self) -> int:
         return target_turn_count(self.transcript)
-
-    @property
-    def judgement_adapter(self) -> AdapterKind:
-        return self.turn_steps[0].adapter if self.turn_steps else DEFAULT_JUDGEMENT_ADAPTER
-
-
-def external_judges_allowed(hints: dict[str, Any]) -> bool:
-    return hints.get(EXTERNAL_JUDGES_HINT) is not False
 
 
 def first_failure_message(tier0: dict[str, Any]) -> str | None:
@@ -132,5 +120,4 @@ async def load_session_record(
             criteria=list(goal.success_criteria),
             transcript=transcript,
             turn_steps=[to_turn_step(row) for row in steps],
-            judges_allowed=external_judges_allowed(target.hints),
         )

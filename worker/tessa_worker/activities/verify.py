@@ -4,11 +4,10 @@ import uuid
 from collections.abc import Mapping
 from dataclasses import dataclass
 
-from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from temporalio import activity
 
-from tessa_api.db.models import RunRow, RunScenarioRow, StepRow
+from tessa_api.db.models import RunRow, RunScenarioRow
 from tessa_api.db.session import SessionFactory
 from tessa_api.schemas.common import Verdict
 from tessa_api.schemas.enums import (
@@ -69,9 +68,10 @@ from tessa_worker.lab.explore.finding import VerifiedCandidate, build_finding_ca
 from tessa_worker.lab.explore.replay import (
     RecordedAction,
     ReplayRun,
-    recorded_actions,
+    load_recorded_actions,
     replay_recorded,
 )
+from tessa_worker.lab.live.caps import REPLAY_SECONDS_PER_ACTION
 from tessa_worker.settings import WorkerSettings
 from tessa_worker.verdicts import (
     ATTEMPT_ERRORED,
@@ -244,14 +244,7 @@ class VerifyActivities:
     async def load_actions(
         self, db: AsyncSession, candidate: CandidateView
     ) -> list[RecordedAction]:
-        rows = await db.execute(
-            select(StepRow.index, StepRow.label, StepRow.request).where(
-                StepRow.run_scenario_id == candidate.run_scenario_id, StepRow.attempt == 0
-            )
-        )
-        return recorded_actions(
-            [(index, label, request) for index, label, request in rows], candidate.to_index
-        )
+        return await load_recorded_actions(db, candidate.run_scenario_id, candidate.to_index)
 
     async def verify(
         self, context: VerificationContext, progress: dict[str, int]
@@ -315,8 +308,12 @@ class VerifyActivities:
     async def replay_in(
         self, session: ExplorerSession, context: VerificationContext
     ) -> AttemptOutcome:
+        limit = max(
+            self.settings.scenario_timeout_seconds,
+            REPLAY_SECONDS_PER_ACTION * len(context.actions),
+        )
         try:
-            async with asyncio.timeout(self.settings.scenario_timeout_seconds):
+            async with asyncio.timeout(limit):
                 run = await replay_recorded(session, context.actions, context.candidate.assertion)
         except TimeoutError:
             return errored_outcome("the replay exceeded the scenario timeout")

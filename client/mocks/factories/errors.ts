@@ -58,15 +58,6 @@ export function roleRequired(
   ]);
 }
 
-export function teamBudgetExceeded(
-  teamName: string,
-  message = `Team ${teamName} would pass its monthly budget`,
-): MockApiError {
-  return new MockApiError(409, "team_budget_exceeded", message, [
-    { loc: ["team"], code: "team_budget_exceeded", message: teamName },
-  ]);
-}
-
 export function notFound(message = "Resource not found"): MockApiError {
   return new MockApiError(404, "not_found", message);
 }

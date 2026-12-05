@@ -89,7 +89,9 @@ export function applyAuthoredImport(
   }
   const dataset = coverageStore.datasetFor(target, record);
   const baseline = ensureBaselinePlan(store, target, record, dataset.cells.length);
-  const filled = dataset.cells.filter((cell) => cell.status === "needs_author").slice(0, IMPORT_LIMIT);
+  const filled = dataset.cells
+    .filter((cell) => cell.status === "needs_author")
+    .slice(0, IMPORT_LIMIT);
   const importedAt = nowIso();
   filled.forEach((cell, ordinal) => {
     const scenario = buildCellScenario({

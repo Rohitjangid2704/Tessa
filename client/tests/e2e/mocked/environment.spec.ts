@@ -386,8 +386,8 @@ test.describe("health checks", () => {
     await expect(healthRow(page, "events_sse")).toContainText(
       "Connection refused or host unreachable",
     );
-    await expect(healthRow(page, "ops_webhook")).toHaveAttribute("data-status", "skipped");
-    await expect(healthRow(page, "ops_webhook")).toContainText("is not checked yet");
+    await expect(healthRow(page, "ops_events")).toHaveAttribute("data-status", "skipped");
+    await expect(healthRow(page, "ops_events")).toContainText("is not checked yet");
     await expect(page.locator("[data-slot=health-strip]")).toContainText("Last checked");
   });
 
@@ -406,7 +406,7 @@ test.describe("health checks", () => {
     await expect(page.getByRole("progressbar")).toHaveCount(0, { timeout: SETTLE_TIMEOUT_MS });
     await expect(healthRow(page, "truth:gracie_db")).toHaveAttribute("data-status", "ok");
     await expect(healthRow(page, "events_sse")).toHaveAttribute("data-status", "failed");
-    await expect(healthRow(page, "ops_webhook")).toHaveAttribute("data-status", "skipped");
+    await expect(healthRow(page, "ops_events")).toHaveAttribute("data-status", "skipped");
     await expect(
       variable(page, "GRACIE_EVENTS_URL").getByText("Failed", { exact: true }),
     ).toBeVisible();

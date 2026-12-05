@@ -1,11 +1,10 @@
-import type { InterimSchemas } from "@/lib/api/interim";
 import type { components } from "@/lib/api/schema";
 import { newId } from "./ids";
 import { nowIso } from "./targets";
 
 type Schemas = components["schemas"];
 
-export type Bundle = Schemas["Bundle"] & Partial<InterimSchemas["BundleSourceFields"]>;
+export type Bundle = Schemas["Bundle"];
 export type BundleSummary = Schemas["BundleSummary"];
 export type BundleSummaryPage = Schemas["BundleSummaryPage"];
 export type BundleUploadResult = Schemas["BundleUploadResult"];

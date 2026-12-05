@@ -13,7 +13,6 @@ from tessa_api.schemas.temporal import (
 )
 from tessa_worker.activities.drive import heartbeating
 from tessa_worker.activities.drive_ports import AdapterOpener
-from tessa_worker.activities.judge import JudgeActivities
 from tessa_worker.checks.tier0 import evaluate_tier0
 from tessa_worker.event_client import EventClient
 from tessa_worker.lab.simulate.checker import (
@@ -54,18 +53,15 @@ def default_simulation_activities(
     adapters: AdapterOpener,
     checks: StepChecks,
     evaluate_invariants: EvaluateInvariants,
-    judge: JudgeActivities,
 ) -> SimulationActivities:
     return SimulationActivities(
         TargetTurnSender(settings, session_factory, events, adapters, evaluate_tier0),
         SimulationChecker(
             CheckerDependencies(
-                settings=settings,
                 session_factory=session_factory,
                 events=events,
                 checks=checks,
                 evaluate_invariants=evaluate_invariants,
-                judge_runner=judge.runner,
             )
         ),
     )

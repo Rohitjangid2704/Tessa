@@ -1,8 +1,15 @@
 import re
+from dataclasses import dataclass
 from urllib.parse import urlsplit
 
+from tessa_api.schemas.enums import StepFailureCode
 from tessa_api.schemas.scenario import BrowserStep, BrowserTarget
-from tessa_api.schemas.steps import BrowserRequestAction, ConsoleMessage
+from tessa_api.schemas.steps import (
+    BrowserRequestAction,
+    ConsoleMessage,
+    DomStateObservation,
+    ElementState,
+)
 
 ABSOLUTE_PREFIXES = ("http://", "https://")
 ROLE_PATTERN = re.compile(r"^[a-z]+$")
@@ -23,6 +30,31 @@ REQUEST_ACTIONS: dict[str, BrowserRequestAction] = {
 
 class StepFailure(Exception):
     pass
+
+
+@dataclass(frozen=True, slots=True)
+class FailureNote:
+    code: StepFailureCode
+    target: str | None
+
+
+def failure_code_for(state: ElementState) -> StepFailureCode:
+    if state == "missing":
+        return StepFailureCode.element_missing
+    if state == "hidden":
+        return StepFailureCode.element_not_visible
+    return StepFailureCode.other
+
+
+def expectation_failure(step: BrowserStep, observed: DomStateObservation | None) -> FailureNote:
+    expectation = step.expect.dom_state
+    if expectation is None or observed is None:
+        return FailureNote(StepFailureCode.other, None)
+    for target in expectation.visible:
+        state = observed.elements.get(target.key())
+        if state is not None and state != "visible":
+            return FailureNote(failure_code_for(state), target.key())
+    return FailureNote(StepFailureCode.other, None)
 
 
 def request_action(step: BrowserStep) -> BrowserRequestAction:

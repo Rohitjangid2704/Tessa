@@ -1,6 +1,6 @@
 import { MutationCache, QueryCache, QueryClient, environmentManager } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { toastRoleRequired, toastTeamBudgetExceeded } from "./error-toasts";
+import { toastRoleRequired } from "./error-toasts";
 import { describeApiError, isApiError } from "./errors";
 import { qk } from "./query-keys";
 
@@ -9,7 +9,6 @@ export const MAX_QUERY_RETRIES = 2;
 
 export interface ApiErrorMeta extends Record<string, unknown> {
   errorToast?: boolean;
-  budgetToast?: boolean;
 }
 
 export const INLINE_ERROR_META: ApiErrorMeta = { errorToast: false };
@@ -34,10 +33,6 @@ export function refreshCurrentUser(client: QueryClient): Promise<void> {
 
 export function notifyApiError(error: unknown, meta?: ApiErrorMeta): void {
   if (!isApiError(error)) {
-    return;
-  }
-  if (error.isTeamBudgetExceeded && meta?.budgetToast !== false) {
-    toastTeamBudgetExceeded(error);
     return;
   }
   if (meta?.errorToast === false) {

@@ -63,6 +63,18 @@ const DISCOVERY_V1_LINES = [
 
 const DISCOVERY_HINTS_LINES = ["", "App-specific instructions:", "{{APP_KIND_HINTS}}"];
 
+const REMOVED_ADAPTER_WORDING: ReadonlyArray<readonly [string, string]> = [
+  ["(HTTP, streams, webhooks, a real browser)", "(HTTP, SSE, WebSocket, GraphQL, a real browser)"],
+  ["browser, webhook, cli), base path", "browser), base path"],
+];
+
+function withoutRemovedAdapters(line: string): string {
+  return REMOVED_ADAPTER_WORDING.reduce(
+    (current, [removed, replacement]) => current.replace(removed, replacement),
+    line,
+  );
+}
+
 const DISCOVERY_V2_EXTRA_LINES = [
   "",
   "Format conventions:",
@@ -76,22 +88,6 @@ const DISCOVERY_V2_EXTRA_LINES = [
 ];
 
 const FIXUP_V1_LINES = [
-  "You are fixing the Tessa bundle in the folder `tessa/` of this repository. Tessa",
-  "validated version {{BUNDLE_VERSION}} of the bundle (schema {{SCHEMA_URL}}, target_token",
-  "{{TARGET_TOKEN}}) and scored its completeness {{COMPLETENESS_SCORE}} out of 100; the bar is",
-  "{{COMPLETENESS_BAR}}. The open items are listed below.",
-  "",
-  "Fix exactly what is listed and keep everything that is already correct. Do not modify",
-  "application code. Keep the existing ids, `schema` and `target_token` unchanged.",
-  "",
-  "## Open items",
-  "",
-  "{{FIXUP_ITEMS}}",
-  "",
-  "When you finish, list what you changed and what you could not determine from the code.",
-];
-
-const FIXUP_V2_LINES = [
   "You are fixing the Tessa bundle in the folder `tessa/` of this repository. Tessa,",
   "a QA harness that tests the RUNNING app from outside (HTTP, streams, webhooks, a real",
   "browser), validated version {{BUNDLE_VERSION}} of the bundle (schema {{SCHEMA_URL}}, target_token",
@@ -115,6 +111,65 @@ const FIXUP_V2_LINES = [
   "Finish with a short list of what you changed and what you still could not determine from the",
   "code. The folder will be zipped and uploaded again; Tessa validates it and compares it",
   "with version {{BUNDLE_VERSION}}.",
+];
+
+const AUTHOR_V1_LINES = [
+  "You are adding test scenarios to the Tessa bundle in the folder `tessa/` of this repository.",
+  "Tessa, a QA harness that tests the RUNNING app from outside (HTTP, streams, a real browser),",
+  "has no good scenario for the cells below yet. Read the code and the existing bundle; do not",
+  "guess. Never write a real secret: placeholders only. Do not modify application code.",
+  "",
+  "Bundle version {{BUNDLE_VERSION}} of target_token {{TARGET_TOKEN}}. This prompt is issue",
+  "{{PROMPT_ISSUE_ID}}.",
+  "",
+  "## Cells to author ({{CELL_COUNT}})",
+  "",
+  "{{CELLS}}",
+  "",
+  "## What to create",
+  "",
+  "Write at least one scenario for every cell, one file per scenario, at",
+  "`tessa/scenarios/<feature_id>/<slug>.yaml`. The JSON Schema at {{SCENARIO_SCHEMA_URL}} is the",
+  "authority; a key it does not know is an error.",
+  "",
+  "## Vocabulary",
+  "",
+  "{{VOCABULARY}}",
+  "",
+  "When you finish, list what you wrote and what you could not determine from the code.",
+];
+
+const PROPOSE_V1_LINES = [
+  "You are working out what Tessa should test in the repository of the current folder. Tessa, a",
+  "QA harness that tests the RUNNING app from outside (HTTP, streams, a real browser), never sees",
+  "this repository, so it cannot tell which parts are risky; you can, because you can read the",
+  "code, the history and the tests. Read them; do not guess. Never write a real secret:",
+  "placeholders only. Do not modify application code.",
+  "",
+  "Bundle version {{BUNDLE_VERSION}} of target_token {{TARGET_TOKEN}}. This prompt is issue",
+  "{{PROMPT_ISSUE_ID}}.",
+  "",
+  "## What to write",
+  "",
+  "Write one file, `tessa/proposal.yaml`, that lists what is worth testing, riskiest first. It is a",
+  "proposal only: the team reads it in Tessa and ticks the items that should become tests. The",
+  "JSON Schema at {{PROPOSAL_SCHEMA_URL}} is the authority; a key it does not know is an error.",
+  "",
+  "## Where the risk is",
+  "",
+  "{{SINCE}}",
+  "",
+  "{{FOCUS}}",
+  "",
+  "## Catalog",
+  "",
+  "{{AREAS}}",
+  "",
+  "{{PREVIOUS}}",
+  "",
+  "## Vocabulary",
+  "",
+  "{{VOCABULARY}}",
 ];
 
 const EXPLAIN_V1_LINES = [
@@ -190,8 +245,14 @@ export const DISCOVERY_V2_TEXT = [
   ...DISCOVERY_V2_EXTRA_LINES,
   ...DISCOVERY_HINTS_LINES,
 ].join("\n");
+export const DISCOVERY_V3_TEXT = [
+  ...DISCOVERY_V1_LINES.map(withoutRemovedAdapters),
+  ...DISCOVERY_V2_EXTRA_LINES,
+  ...DISCOVERY_HINTS_LINES,
+].join("\n");
 export const FIXUP_V1_TEXT = FIXUP_V1_LINES.join("\n");
-export const FIXUP_V2_TEXT = FIXUP_V2_LINES.join("\n");
+export const AUTHOR_V1_TEXT = AUTHOR_V1_LINES.join("\n");
+export const PROPOSE_V1_TEXT = PROPOSE_V1_LINES.join("\n");
 export const EXPLAIN_V1_TEXT = EXPLAIN_V1_LINES.join("\n");
 export const MUTANTS_V1_TEXT = MUTANTS_V1_LINES.join("\n");
 export const HOOKS_V1_TEXT = HOOKS_V1_LINES.join("\n");
@@ -204,6 +265,28 @@ const FIXUP_VARIABLES = [
   "COMPLETENESS_SCORE",
   "COMPLETENESS_BAR",
   "FIXUP_ITEMS",
+];
+
+const AUTHOR_VARIABLES = [
+  "BUNDLE_VERSION",
+  "TARGET_TOKEN",
+  "PROMPT_ISSUE_ID",
+  "CELL_COUNT",
+  "CELLS",
+  "SCENARIO_SCHEMA_URL",
+  "VOCABULARY",
+];
+
+const PROPOSE_VARIABLES = [
+  "BUNDLE_VERSION",
+  "TARGET_TOKEN",
+  "PROMPT_ISSUE_ID",
+  "PROPOSAL_SCHEMA_URL",
+  "SINCE",
+  "FOCUS",
+  "AREAS",
+  "PREVIOUS",
+  "VOCABULARY",
 ];
 
 const EXPLAIN_VARIABLES = [
@@ -238,6 +321,14 @@ export const PROMPT_TEMPLATES: readonly PromptTemplateRecord[] = [
     text: DISCOVERY_V2_TEXT,
     variables: DISCOVERY_VARIABLES,
     created_at: "2026-09-20T09:00:00.000Z",
+    is_current: false,
+  },
+  {
+    name: "discovery",
+    version: 3,
+    text: DISCOVERY_V3_TEXT,
+    variables: DISCOVERY_VARIABLES,
+    created_at: "2026-11-10T09:00:00.000Z",
     is_current: true,
   },
   {
@@ -246,14 +337,6 @@ export const PROMPT_TEMPLATES: readonly PromptTemplateRecord[] = [
     text: FIXUP_V1_TEXT,
     variables: FIXUP_VARIABLES,
     created_at: "2026-09-01T09:00:00.000Z",
-    is_current: false,
-  },
-  {
-    name: "fixup",
-    version: 2,
-    text: FIXUP_V2_TEXT,
-    variables: FIXUP_VARIABLES,
-    created_at: "2026-09-20T09:00:00.000Z",
     is_current: true,
   },
   {
@@ -262,6 +345,14 @@ export const PROMPT_TEMPLATES: readonly PromptTemplateRecord[] = [
     text: EXPLAIN_V1_TEXT,
     variables: EXPLAIN_VARIABLES,
     created_at: "2026-10-01T09:00:00.000Z",
+    is_current: true,
+  },
+  {
+    name: "author",
+    version: 1,
+    text: AUTHOR_V1_TEXT,
+    variables: AUTHOR_VARIABLES,
+    created_at: "2026-10-02T09:00:00.000Z",
     is_current: true,
   },
   {
@@ -278,6 +369,14 @@ export const PROMPT_TEMPLATES: readonly PromptTemplateRecord[] = [
     text: HOOKS_V1_TEXT,
     variables: HOOKS_VARIABLES,
     created_at: "2026-10-04T09:00:00.000Z",
+    is_current: true,
+  },
+  {
+    name: "propose",
+    version: 1,
+    text: PROPOSE_V1_TEXT,
+    variables: PROPOSE_VARIABLES,
+    created_at: "2026-11-02T09:00:00.000Z",
     is_current: true,
   },
 ];

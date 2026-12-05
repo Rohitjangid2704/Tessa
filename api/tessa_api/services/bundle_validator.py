@@ -17,6 +17,7 @@ from tessa_api.schemas.bundle import (
 from tessa_api.schemas.bundle_files import Flow, OracleSidecar
 from tessa_api.schemas.bundle_references import PLACEHOLDER_PATTERN, ManifestProblem
 from tessa_api.schemas.bundles import BundleValidationError
+from tessa_api.schemas.cases import DEFAULT_MAX_CASES, MAX_CASE_FILE_BYTES
 from tessa_api.schemas.enums import AdapterKind, EnvVarKind
 from tessa_api.services.env_template import (
     ParsedEnvTemplate,
@@ -24,7 +25,7 @@ from tessa_api.services.env_template import (
     example_has_path,
     parse_env_template,
 )
-from tessa_api.services.flow_lint import lint_flow
+from tessa_api.services.flow_lint import lint_flow, lint_flow_selectors
 from tessa_api.services.manifest_loader import (
     MANIFEST_FILE,
     LoadedDocument,
@@ -40,6 +41,13 @@ from tessa_api.services.oracle_lint import (
     lint_python_oracle,
     lint_sql_oracle,
 )
+from tessa_api.services.scenario_cases import (
+    CASES_KEY,
+    CaseTable,
+    CaseTableError,
+    case_references,
+    parse_case_table,
+)
 
 Severity = Literal["error", "warning"]
 
@@ -48,6 +56,8 @@ README_FILE = "README.md"
 OPENAPI_FILE = "openapi.json"
 ORACLE_FOLDER = "oracle"
 FLOWS_FOLDER = "flows"
+SCENARIOS_FOLDER = "scenarios/"
+PROVES_KEY = "proves"
 YAML_SUFFIXES = (".yaml", ".yml")
 SOURCE_SUFFIXES = {SQL_LANGUAGE: ".sql", PYTHON_LANGUAGE: ".py"}
 URL_KINDS_NEEDING_VARIABLE = frozenset(
@@ -96,6 +106,14 @@ class BundleAnalysis:
 
 
 @dataclass(frozen=True)
+class ScenarioClaim:
+    file: str
+    proves: tuple[str, ...]
+    pointers: PointerMap
+    document: Mapping[str, Any] = field(default_factory=dict)
+
+
+@dataclass(frozen=True)
 class ManifestView:
     feature_ids: frozenset[str]
     role_ids: frozenset[str]
@@ -104,15 +122,20 @@ class ManifestView:
     cited_oracles: Mapping[str, list[tuple[str, tuple[str | int, ...]]]]
     features: Sequence[Feature]
     interfaces: Sequence[Interface]
+    criteria: Sequence[tuple[str, tuple[str | int, ...]]] = ()
 
 
 def build_view(manifest: BundleManifest) -> ManifestView:
     cited: dict[str, list[tuple[str, tuple[str | int, ...]]]] = defaultdict(list)
+    criteria: list[tuple[str, tuple[str | int, ...]]] = []
     for feature_index, feature in enumerate(manifest.features):
         for example_index, example in enumerate(feature.examples):
             if example.oracle:
                 loc = ("features", feature_index, "examples", example_index, "oracle")
                 cited[example.oracle].append((feature.id, loc))
+        for criterion_index, criterion in enumerate(feature.criteria):
+            criterion_loc = ("features", feature_index, "criteria", criterion_index)
+            criteria.append((criterion.id, criterion_loc))
     return ManifestView(
         feature_ids=frozenset(feature.id for feature in manifest.features),
         role_ids=frozenset(role.id for role in manifest.roles),
@@ -121,6 +144,7 @@ def build_view(manifest: BundleManifest) -> ManifestView:
         cited_oracles=cited,
         features=manifest.features,
         interfaces=manifest.interfaces,
+        criteria=criteria,
     )
 
 
@@ -591,6 +615,39 @@ def check_oracles(
     return analyses
 
 
+def check_invariant_oracles(
+    reporter: Reporter,
+    manifest: BundleManifest,
+    file_paths: frozenset[str],
+    manifest_pointers: PointerMap,
+) -> None:
+    available = {name for name, paths in oracle_names_in(file_paths).items() if "sidecar" in paths}
+    for index, invariant in enumerate(manifest.invariants):
+        if invariant.oracle is None:
+            continue
+        loc = ("invariants", index, "oracle")
+        if invariant.check != "oracle":
+            reporter.add_at(
+                "warning",
+                "invariant_oracle_ignored",
+                f"Invariant {invariant.id!r} names oracle {invariant.oracle!r} but its check is "
+                f"{invariant.check}; only the check oracle runs an oracle",
+                MANIFEST_FILE,
+                manifest_pointers,
+                loc,
+            )
+        elif invariant.oracle not in available:
+            reporter.add_at(
+                "error",
+                "invariant_oracle_unknown",
+                f"Invariant {invariant.id!r} names oracle {invariant.oracle!r} but the bundle has "
+                f"no {ORACLE_FOLDER}/{invariant.oracle}.yaml",
+                MANIFEST_FILE,
+                manifest_pointers,
+                loc,
+            )
+
+
 def check_flows(
     reporter: Reporter,
     files: Mapping[str, bytes],
@@ -618,6 +675,8 @@ def check_flows(
         except ValidationError as error:
             report_validation_error(reporter, error, path, document.pointers)
             continue
+        for problem in lint_flow_selectors(flow):
+            reporter.add_problem("warning", problem, path, document.pointers)
         if view is None:
             continue
         for problem in lint_flow(
@@ -625,6 +684,77 @@ def check_flows(
         ):
             reporter.add_problem("error", problem, path, document.pointers)
     return count
+
+
+def cited_criteria(value: Any) -> tuple[str, ...]:
+    if not isinstance(value, list):
+        return ()
+    return tuple(item for item in value if isinstance(item, str))
+
+
+def read_scenario_claims(
+    reporter: Reporter, files: Mapping[str, bytes], file_paths: frozenset[str]
+) -> tuple[list[ScenarioClaim], bool]:
+    claims: list[ScenarioClaim] = []
+    complete = True
+    budget = reporter.budget
+    for path in sorted(file_paths):
+        if not path.startswith(SCENARIOS_FOLDER) or not path.lower().endswith(YAML_SUFFIXES):
+            continue
+        size = len(files[path])
+        if size > budget.per_file_bytes or size > budget.remaining_bytes:
+            complete = False
+            continue
+        budget.remaining_bytes -= size
+        document = load_yaml_document(files[path].decode("utf-8-sig", errors="replace"), path)
+        if document.data is None:
+            complete = False
+            continue
+        cited = cited_criteria(document.data.get(PROVES_KEY))
+        claims.append(
+            ScenarioClaim(
+                file=path, proves=cited, pointers=document.pointers, document=document.data
+            )
+        )
+    return claims, complete
+
+
+def check_criteria(
+    reporter: Reporter,
+    claims: Sequence[ScenarioClaim],
+    complete: bool,
+    view: ManifestView,
+    manifest_pointers: PointerMap,
+) -> None:
+    known = {criterion_id for criterion_id, _ in view.criteria}
+    proven: set[str] = set()
+    for claim in claims:
+        for position, criterion_id in enumerate(claim.proves):
+            if criterion_id in known:
+                proven.add(criterion_id)
+                continue
+            reporter.add_at(
+                "error",
+                "unknown_criterion",
+                f"The scenario proves criterion {criterion_id!r}, which no feature of the "
+                "manifest declares in criteria",
+                claim.file,
+                claim.pointers,
+                (PROVES_KEY, position),
+            )
+    if not complete:
+        return
+    for criterion_id, loc in view.criteria:
+        if criterion_id not in proven:
+            reporter.add_at(
+                "warning",
+                "criterion_without_scenario",
+                f"Criterion {criterion_id!r} is not proven by any scenario of the bundle; add a "
+                "scenario that lists it in proves",
+                MANIFEST_FILE,
+                manifest_pointers,
+                loc,
+            )
 
 
 def check_placeholders(
@@ -670,6 +800,97 @@ def check_placeholders(
                             line=number,
                             column=match.start() + 1,
                         )
+
+
+def read_case_table(
+    reporter: Reporter, claim: ScenarioClaim, files: Mapping[str, bytes], path: str
+) -> CaseTable | None:
+    loc = (CASES_KEY, "from", "seed_file")
+    if path not in files:
+        reporter.add_at(
+            "error",
+            "cases_file_missing",
+            f"The scenario takes its cases from {path}, which is not in the bundle",
+            claim.file,
+            claim.pointers,
+            loc,
+        )
+        return None
+    if len(files[path]) > MAX_CASE_FILE_BYTES:
+        reporter.add_at(
+            "error",
+            "cases_file_too_large",
+            f"{path} is {len(files[path])} bytes; a table of cases may hold "
+            f"{MAX_CASE_FILE_BYTES} bytes at most",
+            claim.file,
+            claim.pointers,
+            loc,
+        )
+        return None
+    try:
+        return parse_case_table(files[path].decode("utf-8-sig", errors="replace"), 0)
+    except CaseTableError as error:
+        reporter.add_at(
+            "error",
+            "cases_file_invalid",
+            f"{path}: {error}",
+            claim.file,
+            claim.pointers,
+            loc,
+        )
+        return None
+
+
+def check_case_tables(
+    reporter: Reporter, claims: Sequence[ScenarioClaim], files: Mapping[str, bytes]
+) -> None:
+    tables: dict[str, CaseTable | None] = {}
+    for claim in claims:
+        cases = claim.document.get(CASES_KEY)
+        source = cases.get("from") if isinstance(cases, Mapping) else None
+        path = source.get("seed_file") if isinstance(source, Mapping) else None
+        if not isinstance(cases, Mapping) or not isinstance(path, str):
+            continue
+        if path not in tables:
+            tables[path] = read_case_table(reporter, claim, files, path)
+        table = tables[path]
+        if table is None:
+            continue
+        loc = (CASES_KEY, "from", "seed_file")
+        wanted = cases.get("max", DEFAULT_MAX_CASES)
+        if table.total_rows == 0:
+            reporter.add_at(
+                "warning",
+                "cases_file_empty",
+                f"{path} has no rows, so the scenario measures nothing and is uncertain",
+                claim.file,
+                claim.pointers,
+                loc,
+            )
+        elif isinstance(wanted, int) and table.total_rows > wanted:
+            reporter.add_at(
+                "warning",
+                "cases_over_max",
+                f"{path} has {table.total_rows} rows but max is {wanted}; only the first "
+                f"{wanted} run",
+                claim.file,
+                claim.pointers,
+                (CASES_KEY, "max"),
+            )
+        reported: set[str] = set()
+        for reference_loc, column in case_references(claim.document.get("steps"), ("steps",)):
+            if column in table.columns or column in reported:
+                continue
+            reported.add(column)
+            reporter.add_at(
+                "warning",
+                "case_column_unknown",
+                f"${{case.{column}}} names a column that {path} does not have; its columns "
+                f"are {', '.join(table.columns)}",
+                claim.file,
+                claim.pointers,
+                reference_loc,
+            )
 
 
 def check_auxiliary_files(reporter: Reporter, files: Mapping[str, bytes]) -> None:
@@ -726,7 +947,11 @@ def validate_bundle(
         check_auxiliary_files(reporter, files)
         if manifest is not None and view is not None:
             check_seed_files(reporter, manifest, file_paths)
+            check_invariant_oracles(reporter, manifest, file_paths, loaded.pointers)
             check_placeholders(reporter, files, view, analysis.env_template)
+            claims, complete = read_scenario_claims(reporter, files, file_paths)
+            check_criteria(reporter, claims, complete, view, loaded.pointers)
+            check_case_tables(reporter, claims, files)
     if view is not None:
         check_interface_variables(reporter, view)
     analysis.errors = reporter.errors[:MAX_REPORTED_PROBLEMS]

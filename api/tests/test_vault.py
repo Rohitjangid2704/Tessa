@@ -113,3 +113,33 @@ def run_gen_secrets() -> list[str]:
     )
     assert result.returncode == 0, result.stderr
     return result.stdout.splitlines()
+
+
+def test_gen_secrets_writes_the_stack_file_once(tmp_path: Path) -> None:
+    target = tmp_path / "nested" / "tessa.env"
+    for attempt in range(2):
+        result = subprocess.run(
+            [sys.executable, "scripts/gen_secrets.py", "--write", str(target), "--if-missing"],
+            cwd=API_ROOT,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        assert result.returncode == 0, result.stderr
+        if attempt == 0:
+            first = target.read_text(encoding="utf-8")
+    assert target.read_text(encoding="utf-8") == first
+    values = dict(line.split("=", 1) for line in first.splitlines())
+    assert list(values) == [
+        "TESSA_VAULT_KEY",
+        "TESSA_API_JWT_SECRET",
+        "TESSA_SIGNING_KEY",
+        "TESSA_SERVICE_KEY",
+        "API_JWT_SECRET",
+        "API_SERVICE_KEY",
+        "AUTH_SECRET",
+    ]
+    assert values["API_JWT_SECRET"] == values["TESSA_API_JWT_SECRET"]
+    assert values["API_SERVICE_KEY"] == values["TESSA_SERVICE_KEY"]
+    assert values["AUTH_SECRET"] not in (values["API_JWT_SECRET"], values["API_SERVICE_KEY"])
+    assert len(values["AUTH_SECRET"]) >= 32

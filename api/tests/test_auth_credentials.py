@@ -253,9 +253,7 @@ async def test_bootstrap_admin_can_log_in(database: None) -> None:
 
 
 async def test_database_outage_is_a_503_not_a_500() -> None:
-    broken = settings_with(
-        database_url="postgresql+asyncpg://tessa:x@127.0.0.1:1/tessa_test"
-    )
+    broken = settings_with(database_url="postgresql+asyncpg://tessa:x@127.0.0.1:1/tessa_test")
     app = create_app(broken)
     async with app.router.lifespan_context(app):
         transport = httpx.ASGITransport(app=app)

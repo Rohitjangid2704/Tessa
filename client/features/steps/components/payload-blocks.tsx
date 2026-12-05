@@ -28,7 +28,11 @@ export function HeadersBlock({ headers }: { headers: Readonly<Record<string, str
       ) : (
         <FactList
           keys="code"
-          facts={entries.map(([name, value]) => ({ label: name, value: String(value), mono: true }))}
+          facts={entries.map(([name, value]) => ({
+            label: name,
+            value: String(value),
+            mono: true,
+          }))}
         />
       )}
     </Subsection>

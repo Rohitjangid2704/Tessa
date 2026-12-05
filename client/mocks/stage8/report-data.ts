@@ -27,6 +27,17 @@ export function buildRunReport(context: ApiContext, entry: RunEntry): RunReport 
     findings,
     diff: against === undefined ? null : buildRunDiff(current, sideOf(context, against)),
     config_snapshot: run.config_snapshot,
+    trust: {
+      suite_power: null,
+      mutants: 0,
+      mutation_measured_at: null,
+      judge_agreement: null,
+      judge_labels: 0,
+      verdicts_by_tier: { code: 0, laya: 0, judge: 0, human: 0 },
+      uncertain: 0,
+      pass_hat_k: null,
+      flaky_rate: null,
+    },
     generated_at: new Date().toISOString(),
   };
 }

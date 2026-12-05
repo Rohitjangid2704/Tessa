@@ -76,6 +76,45 @@ export const knownGapReasonSchema = z
   )
   .max(KNOWN_GAP_REASON_MAX_LENGTH, `Use at most ${KNOWN_GAP_REASON_MAX_LENGTH} characters`);
 
+export const WAIVER_DEFAULT_DAYS = 90;
+export const WAIVER_MAX_DAYS = 365;
+const DAY_MS = 86_400_000;
+const WAIVER_DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
+
+export function waiverDateAhead(days: number, now: number = Date.now()): string {
+  return new Date(now + days * DAY_MS).toISOString().slice(0, 10);
+}
+
+export function waiverDateOf(timestamp: string): string {
+  return timestamp.slice(0, 10);
+}
+
+export function waiverTimestamp(date: string): string {
+  return `${date}T23:59:59.000Z`;
+}
+
+export function waiverDateProblem(date: string, now: number = Date.now()): string | null {
+  const earliest = waiverDateAhead(1, now);
+  const latest = waiverDateAhead(WAIVER_MAX_DAYS - 1, now);
+  if (!WAIVER_DATE_PATTERN.test(date) || date < earliest || date > latest) {
+    return "Pick a date from tomorrow to a year ahead";
+  }
+  return null;
+}
+
+export function formatWaiverDate(timestamp: string): string {
+  return new Date(timestamp).toLocaleDateString("en-GB", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    timeZone: "UTC",
+  });
+}
+
+export function waiverHasExpired(timestamp: string | null | undefined, now: number): boolean {
+  return timestamp === null || timestamp === undefined || Date.parse(timestamp) <= now;
+}
+
 export const ticketUrlSchema = z
   .string()
   .trim()
@@ -146,13 +185,50 @@ export function applyFindingChanges(finding: Finding, changes: FindingChanges): 
   const severity = severityValueSchema.safeParse(changes.severity?.to);
   const ticketUrl = nullableTextSchema.safeParse(changes.ticket_url?.to);
   const knownGapReason = nullableTextSchema.safeParse(changes.known_gap_reason?.to);
+  const waiverExpiresAt = nullableTextSchema.safeParse(changes.waiver_expires_at?.to);
+  const verifiedCommit = nullableTextSchema.safeParse(changes.verified_commit?.to);
+  const verifiedAt = nullableTextSchema.safeParse(changes.verified_at?.to);
+  const verifiedUrl = nullableTextSchema.safeParse(changes.verified_url?.to);
   return {
     ...finding,
     status: status.success ? status.data : finding.status,
     severity: severity.success ? severity.data : finding.severity,
     ticket_url: ticketUrl.success ? ticketUrl.data : finding.ticket_url,
     known_gap_reason: knownGapReason.success ? knownGapReason.data : finding.known_gap_reason,
+    waiver_expires_at: waiverExpiresAt.success ? waiverExpiresAt.data : finding.waiver_expires_at,
+    verified_commit: verifiedCommit.success ? verifiedCommit.data : finding.verified_commit,
+    verified_at: verifiedAt.success ? verifiedAt.data : finding.verified_at,
+    verified_url: verifiedUrl.success ? verifiedUrl.data : finding.verified_url,
   };
+}
+
+export const SHORT_COMMIT_LENGTH = 7;
+
+export interface Verification {
+  commit: string | null;
+  at: string;
+  url: string | null;
+  host: string | null;
+}
+
+export function shortCommit(commit: string): string {
+  return commit.slice(0, SHORT_COMMIT_LENGTH);
+}
+
+export function previewHost(url: string | null): string | null {
+  const safe = safeHttpUrl(url);
+  return safe === null ? null : new URL(safe).host;
+}
+
+export function readVerification(
+  finding: Pick<Finding, "status" | "verified_commit" | "verified_at" | "verified_url">,
+): Verification | null {
+  const at = finding.verified_at ?? null;
+  if (finding.status !== "verifying" || at === null) {
+    return null;
+  }
+  const url = finding.verified_url ?? null;
+  return { commit: finding.verified_commit ?? null, at, url, host: previewHost(url) };
 }
 
 export function describeSystemMove(move: StatusMove): string {
@@ -173,8 +249,13 @@ export function describeSystemMove(move: StatusMove): string {
 export function buildStatusUpdate(
   status: FindingStatus,
   knownGapReason: string | null = null,
+  waiverExpiresAt: string | null = null,
 ): FindingUpdate {
-  return knownGapReason === null ? { status } : { status, known_gap_reason: knownGapReason.trim() };
+  if (knownGapReason === null) {
+    return { status };
+  }
+  const update: FindingUpdate = { status, known_gap_reason: knownGapReason.trim() };
+  return waiverExpiresAt === null ? update : { ...update, waiver_expires_at: waiverExpiresAt };
 }
 
 const duplicateIdSchema = z.guid();

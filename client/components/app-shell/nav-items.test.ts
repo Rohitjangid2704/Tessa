@@ -8,25 +8,27 @@ const oracle = NAV_ITEMS.find((item) => item.id === "oracle");
 const planItems = NAV_ITEMS.filter((item) => item.group !== "truth");
 
 describe("NAV_ITEMS", () => {
-  it("lists the eight pages in the contract order after Home", () => {
+  it("lists the nine pages outside the Truth group in display order after Home", () => {
     expect(planItems.map((item) => item.label)).toEqual([
       "Targets",
       "Catalog",
+      "Coverage",
       "Scenarios",
       "Runs",
       "Findings",
       "Labels",
-      "Explore",
+      "Mutation",
       "Settings",
     ]);
     expect(planItems.map((item) => item.href)).toEqual([
       "/targets",
       "/catalog",
+      "/coverage",
       "/scenarios",
       "/runs",
       "/findings",
       "/labels",
-      "/explore",
+      "/mutation",
       "/settings",
     ]);
   });
@@ -49,7 +51,7 @@ describe("NAV_ITEMS", () => {
 describe("NAV_GROUPS", () => {
   it("splits the items into workspace, a labelled Truth group and system, in display order", () => {
     expect(NAV_GROUPS.map((group) => [group.id, group.label, group.items.length])).toEqual([
-      ["workspace", null, 7],
+      ["workspace", null, 8],
       ["truth", "Truth", 2],
       ["system", null, 1],
     ]);

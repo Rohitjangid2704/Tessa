@@ -11,7 +11,7 @@ import { Badge } from "@/components/ui/badge";
 import { TargetName } from "@/features/targets/components/target-name";
 import { formatDuration } from "@/lib/format-duration";
 import type { RunSummary } from "@/lib/api/types";
-import { runGroupRoutes, runRoutes } from "@/lib/routes";
+import { runRoutes } from "@/lib/routes";
 import { isProvisionalBudget } from "../apply-feed-event";
 import { RUN_KIND_LABELS } from "../labels";
 import { shortRunId } from "../run-status";
@@ -35,11 +35,6 @@ const RUN_COLUMNS = helper.columns([
             <span className="font-mono text-xs">{shortRunId(run.id)}</span>
           </Link>
           {run.read_only ? <Badge variant="outline">Read-only</Badge> : null}
-          {run.run_group_id === null ? null : (
-            <Badge variant="outline" asChild>
-              <Link href={runGroupRoutes.detail(run.run_group_id)}>Run group</Link>
-            </Badge>
-          )}
         </span>
       );
     },

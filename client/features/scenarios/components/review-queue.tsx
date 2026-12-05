@@ -28,18 +28,21 @@ import { useHydrated } from "@/lib/use-hydrated";
 import { SCENARIO_ORIGIN_LABELS, SCENARIO_ORIGINS } from "../labels";
 import { reviewQueueFilters, scenariosListQuery } from "../queries";
 import { REVIEW_HOTKEYS, useReviewShortcuts, type ReviewShortcut } from "../review-shortcuts";
+import { repairedFromOf, repairedItems } from "../repair";
 import { reviewFiltersCodec } from "../schemas";
 import { isReviewConflict, useReviewScenario } from "../use-review-scenario";
 import { RejectDialog } from "./reject-dialog";
+import { RepairedChip } from "./repaired-chip";
 import { ReviewDetail } from "./review-detail";
 
-const FILTER_FIELDS: readonly FilterField<"origin">[] = [
+const FILTER_FIELDS: readonly FilterField<"origin" | "repaired">[] = [
   {
     type: "multi",
     key: "origin",
     label: "Origin",
     options: filterOptions(SCENARIO_ORIGINS, SCENARIO_ORIGIN_LABELS),
   },
+  { type: "toggle", key: "repaired", label: "Repaired only" },
 ];
 
 const SKELETON_ROWS = 5;
@@ -58,9 +61,7 @@ function ReviewList({ items, selectedId, onSelect }: ReviewListProps) {
   const listRef = useRef<HTMLOListElement | null>(null);
 
   useEffect(() => {
-    listRef.current
-      ?.querySelector('[aria-current="true"]')
-      ?.scrollIntoView({ block: "nearest" });
+    listRef.current?.querySelector('[aria-current="true"]')?.scrollIntoView({ block: "nearest" });
   }, [selectedId]);
 
   return (
@@ -76,13 +77,14 @@ function ReviewList({ items, selectedId, onSelect }: ReviewListProps) {
               aria-current={selected ? "true" : undefined}
               onClick={() => onSelect(item.id)}
               className={cn(
-                "flex w-full flex-col gap-1 rounded-lg border px-3 py-2 text-left text-sm outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring/50",
+                "flex w-full flex-col gap-1 rounded-lg border px-3 py-2 text-left text-sm transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
                 selected ? "border-foreground bg-muted" : "border-transparent hover:bg-muted/60",
               )}
             >
               <span className="font-medium wrap-break-word">{item.title}</span>
               <span className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
                 <Badge variant="outline">{SCENARIO_ORIGIN_LABELS[item.origin]}</Badge>
+                {repairedFromOf(item.provenance) === null ? null : <RepairedChip />}
                 <code className="font-mono">{item.family}</code>
                 {warnings > 0 ? (
                   <span>
@@ -113,9 +115,12 @@ function ReviewListSkeleton() {
 export function ReviewQueue() {
   const hydrated = useHydrated();
   const canReview = useCan("scenarios.review");
-  const { values, setFilters, resetFilters, activeCount: urlKeyCount } = useUrlFilters(
-    reviewFiltersCodec,
-  );
+  const {
+    values,
+    setFilters,
+    resetFilters,
+    activeCount: urlKeyCount,
+  } = useUrlFilters(reviewFiltersCodec);
   const activeCount = urlKeyCount - (values.scenario === undefined ? 0 : 1);
   const query = useInfiniteQuery(
     scenariosListQuery(reviewQueueFilters(values.target_id, values.origin, values.replay_id)),
@@ -123,9 +128,13 @@ export function ReviewQueue() {
   const review = useReviewScenario();
   const [rejecting, setRejecting] = useState<ScenarioSummary | null>(null);
   const [conflictTitle, setConflictTitle] = useState<string | null>(null);
+  const [mark, setMark] = useState<{ scenarioId: string; note: string } | null>(null);
 
   const items = hydrated
-    ? (query.data?.items ?? []).filter((item) => item.status === "in_review")
+    ? repairedItems(
+        (query.data?.items ?? []).filter((item) => item.status === "in_review"),
+        values.repaired,
+      )
     : [];
   const selected = items.find((item) => item.id === values.scenario) ?? items[0];
   const selectedIndex = selected === undefined ? -1 : items.indexOf(selected);
@@ -149,12 +158,20 @@ export function ReviewQueue() {
     }
     const index = items.indexOf(item);
     const neighbour = items[index + 1] ?? items[index - 1];
+    const itemMark = decision === "accept" && mark?.scenarioId === item.id ? mark : null;
+    const markNote = itemMark === null ? "" : itemMark.note.trim();
+    if (itemMark !== null && markNote === "") {
+      return;
+    }
     setConflictTitle(null);
     review.mutate(
-      { scenarioId: item.id, decision, note },
+      itemMark === null
+        ? { scenarioId: item.id, decision, note }
+        : { scenarioId: item.id, decision, note: markNote, brokenRequirement: true },
       {
         onSuccess: () => {
           setRejecting(null);
+          setMark(null);
           select(neighbour?.id);
           toast.success(
             decision === "accept" ? `Accepted "${item.title}"` : `Rejected "${item.title}"`,
@@ -258,6 +275,12 @@ export function ReviewQueue() {
               canReview={canReview}
               pendingDecision={pendingDecision}
               error={decisionError}
+              brokenRequirement={mark?.scenarioId === selected.id}
+              markNote={mark?.scenarioId === selected.id ? mark.note : ""}
+              onBrokenRequirementChange={(checked) =>
+                setMark(checked ? { scenarioId: selected.id, note: "" } : null)
+              }
+              onMarkNoteChange={(note) => setMark({ scenarioId: selected.id, note })}
               onAccept={() => decide(selected, "accept")}
               onReject={() => openReject(selected)}
             />

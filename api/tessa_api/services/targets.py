@@ -73,6 +73,8 @@ def to_target(target: TargetRow, latest_bundle_id: uuid.UUID | None) -> target_s
         app_kind=target.app_kind,
         tier=target.tier,
         allow_production=target.allow_production,
+        allow_push=target.allow_push,
+        in_shadow=target.in_shadow,
         target_token=target.target_token,
         hints=target.hints,
         latest_bundle_id=latest_bundle_id,
@@ -207,9 +209,21 @@ class AdminFields:
 
 def validate_update(user: UserRow, target: TargetRow, body: target_schemas.TargetUpdate) -> None:
     changed = body.model_fields_set
-    for field_name in ("name", "app_kind", "tier", "allow_production", "hints"):
+    for field_name in (
+        "name",
+        "app_kind",
+        "tier",
+        "allow_production",
+        "allow_push",
+        "in_shadow",
+        "hints",
+    ):
         if field_name in changed and getattr(body, field_name) is None:
             raise null_not_allowed(field_name)
+    if "allow_push" in changed and body.allow_push != target.allow_push:
+        require_admin_for_production(user, "Only an admin can change allow_push")
+    if "in_shadow" in changed and body.in_shadow != target.in_shadow:
+        require_admin_for_production(user, "Only an admin can change in_shadow")
     if "allow_production" in changed and body.allow_production != target.allow_production:
         require_admin_for_production(user, "Only an admin can change allow_production")
     tier_changes = "tier" in changed and body.tier != target.tier
@@ -255,6 +269,12 @@ async def update_target(
         target.tier = body.tier
     if "allow_production" in changed and body.allow_production is not None:
         target.allow_production = body.allow_production
+    if "allow_push" in changed and body.allow_push is not None:
+        target.allow_push = body.allow_push
+    if "in_shadow" in changed and body.in_shadow is not None:
+        if body.in_shadow != target.in_shadow:
+            target.shadow_passes = 0
+        target.in_shadow = body.in_shadow
     if "hints" in changed and body.hints is not None:
         target.hints = body.hints
     await audit_admin_field_changes(session, actor_id, target, before)

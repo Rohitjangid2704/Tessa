@@ -145,9 +145,7 @@ function buildJudge(step: Step): { judge: JudgeResult; evidence: EvidenceBlock }
   return { judge, evidence };
 }
 
-export function escalationOf(
-  step: Pick<Step, "probes" | "judge" | "verdict">,
-): VerdictTier | null {
+export function escalationOf(step: Pick<Step, "probes" | "judge" | "verdict">): VerdictTier | null {
   if (step.verdict?.tier === "human") {
     return "human";
   }

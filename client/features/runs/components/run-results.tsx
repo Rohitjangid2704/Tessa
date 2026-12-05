@@ -19,8 +19,10 @@ import { formatCount, formatPercent } from "../results-format";
 import { runStatsQuery } from "../stats-queries";
 import { useRunStreamState } from "../use-run-stream";
 import { FamilyPasskTable } from "./family-passk-table";
+import { GateCard } from "./gate-card";
 import { InvariantPanel } from "./invariant-panel";
 import { PercentileTiles } from "./percentile-tiles";
+import { TrustBlock } from "@/features/trust/components/trust-block";
 import { TierMixBar } from "./tier-mix-bar";
 
 function ResultsSkeleton() {
@@ -112,8 +114,8 @@ function ResultsNotice({ status, updatedAt }: ResultsNoticeProps) {
         <TriangleAlert aria-hidden="true" />
         <AlertTitle>{status === "failed" ? "Run failed" : "Run canceled"}</AlertTitle>
         <AlertDescription>
-          These results cover only what finished before the run ended. Scenarios that did not
-          finish are not counted as passes.
+          These results cover only what finished before the run ended. Scenarios that did not finish
+          are not counted as passes.
         </AlertDescription>
       </Alert>
     );
@@ -197,6 +199,8 @@ export function RunResults({ runId }: { runId: string }) {
         </div>
       ) : null}
       <RunSummary stats={stats} run={run} />
+      <GateCard runId={runId} finished={isTerminal} />
+      <TrustBlock scope={{ runId }} />
       <section aria-labelledby="families-heading" className="flex flex-col gap-2">
         <h3 id="families-heading" className="text-sm font-semibold">
           Families

@@ -1,14 +1,19 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiError } from "@/lib/api/errors";
 import { MEMBER_USER } from "@/mocks/factories/users";
 import { signInAs } from "@/tests/utils/api-session";
-import { makeRun } from "@/tests/utils/run-detail-fixtures";
+import { makeBrowserSession, makeRun, serveRun } from "@/tests/utils/run-detail-fixtures";
 import { renderWithStream } from "@/tests/utils/run-stream-harness";
-import { screen, userEvent } from "@/tests/utils/render";
+import { screen, userEvent, within } from "@/tests/utils/render";
 
 vi.hoisted(() => {
   process.env.NEXT_PUBLIC_API_URL = "http://localhost:8000";
 });
+
+vi.mock("next/navigation", async () => ({
+  ...(await import("@/tests/utils/fake-navigation")),
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
+}));
 
 const { RunScreen } = await import("./run-screen");
 
@@ -16,6 +21,10 @@ const RUN_ID = "0198f6f2-4c2a-7d10-9c1e-6a4f0d3b8e11";
 
 beforeEach(async () => {
   await signInAs(MEMBER_USER);
+});
+
+afterEach(() => {
+  vi.restoreAllMocks();
 });
 
 describe("RunScreen phases", () => {
@@ -64,14 +73,22 @@ describe("RunScreen phases", () => {
     expect(retry).toHaveBeenCalledTimes(1);
   });
 
-  it("renders the header and the body once ready", () => {
+  it("renders the header and the body once ready", async () => {
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
+    serveRun({ sessions: [makeBrowserSession()] });
     renderWithStream(<RunScreen runId={RUN_ID} />, { state: { run: makeRun() } });
 
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Suite run");
-    expect(screen.getByRole("tablist", { name: "Run sections" })).toBeInTheDocument();
-    expect(screen.getByRole("region", { name: "Live tiles", hidden: true })).toBeInTheDocument();
+    const tabs = screen.getByRole("tablist", { name: "Run sections" });
+    expect(
+      within(tabs)
+        .getAllByRole("tab")
+        .map((tab) => tab.textContent),
+    ).toEqual(["Live", "Scenarios", "Results"]);
+    expect(screen.getByRole("tab", { name: "Live" })).toHaveAttribute("aria-selected", "true");
+    expect(await screen.findByRole("region", { name: "Live tiles" })).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "Event log" })).toBeInTheDocument();
     expect(screen.getByRole("region", { name: "Scenarios", hidden: true })).toBeInTheDocument();
-    expect(screen.getByRole("region", { name: "Event log", hidden: true })).toBeInTheDocument();
   });
 
   it("never renders its own main landmark because the shell owns it", () => {

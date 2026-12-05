@@ -7,7 +7,7 @@ import yaml
 from tests.support import API_ROOT
 
 REPO_ROOT = API_ROOT.parent
-COMPOSE_PATH = REPO_ROOT / "deploy" / "docker-compose.yml"
+COMPOSE_PATH = REPO_ROOT / "compose.yaml"
 SERVICE_ENV_EXAMPLES = {
     "api": API_ROOT / ".env.example",
     "worker": REPO_ROOT / "worker" / ".env.example",
@@ -43,7 +43,7 @@ def test_compose_points_the_data_dir_at_the_shared_volume(service: str) -> None:
 @pytest.mark.parametrize("service", ["api", "worker"])
 def test_compose_services_load_their_env_file(service: str) -> None:
     env_files = compose_services()[service]["env_file"]
-    assert any(entry["path"] == f"../{service}/.env" for entry in env_files)
+    assert any(entry["path"] == f"./{service}/.env" for entry in env_files)
 
 
 def test_api_and_worker_share_one_vault_key_and_data_volume_in_the_examples() -> None:

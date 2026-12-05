@@ -33,7 +33,6 @@ const OVERRIDDEN_SEED: ReadonlyArray<readonly [string, LeafValue]> = [
   ["models.judge.effort", "high"],
   ["models.judge.max_usd", 0.1],
   ["thresholds.probe_confidence", 0.8],
-  ["endpoints.jev_url", "https://jev.qa.example.test"],
   ["budgets.default_max_usd", 10],
 ];
 
@@ -47,7 +46,6 @@ function seededSecrets(seed: SettingsSeed): Map<SecretName, SecretRecord> {
   }
   records.set("openai_api_key", { envProvided: true, stored: null });
   records.set("anthropic_api_key", { envProvided: false, stored });
-  records.set("smtp_password", { envProvided: false, stored });
   return records;
 }
 
@@ -67,7 +65,7 @@ export class SettingsStore {
   }
 
   read(): SettingsRead {
-    const { thresholds, endpoints, budgets, notifications, policies } = this.defaults;
+    const { thresholds, endpoints, budgets, policies } = this.defaults;
     return {
       models: Object.fromEntries(MODEL_ROLES.map((role) => [role, this.readModel(role)])),
       thresholds: {
@@ -86,7 +84,6 @@ export class SettingsStore {
       },
       endpoints: {
         laya_url: this.stringLeaf("endpoints.laya_url", endpoints.laya_url),
-        jev_url: this.nullableStringLeaf("endpoints.jev_url", endpoints.jev_url),
       },
       budgets: {
         default_max_usd: this.numberLeaf("budgets.default_max_usd", budgets.default_max_usd),
@@ -97,8 +94,10 @@ export class SettingsStore {
         max_concurrency: this.numberLeaf("budgets.max_concurrency", budgets.max_concurrency),
       },
       notifications: {
-        slack_enabled: this.booleanLeaf("notifications.slack_enabled", notifications.slack_enabled),
-        email_to: this.emailsLeaf("notifications.email_to", notifications.email_to),
+        slack_enabled: this.booleanLeaf(
+          "notifications.slack_enabled",
+          this.hasSecret("slack_webhook_url"),
+        ),
       },
       policies: {
         flaky_quarantine_after: this.numberLeaf(
@@ -183,16 +182,6 @@ export class SettingsStore {
   private booleanLeaf(path: string, fallback: boolean): boolean {
     const value = this.overrides.get(path);
     return typeof value === "boolean" ? value : fallback;
-  }
-
-  private emailsLeaf(path: string, fallback: readonly string[]): string[] {
-    const value = this.overrides.get(path);
-    return Array.isArray(value) ? [...value] : [...fallback];
-  }
-
-  private nullableStringLeaf(path: string, fallback: string | null): string | null {
-    const value = this.overrides.get(path);
-    return typeof value === "string" ? value : fallback;
   }
 
   private effortLeaf(path: string, fallback: ModelDefaults["effort"]): ModelDefaults["effort"] {

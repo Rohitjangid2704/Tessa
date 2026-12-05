@@ -1,7 +1,6 @@
 import type { Budget, ScheduleNotify, ScheduleTier } from "@/lib/api/types";
 import { validationFailed } from "../factories/errors";
 import { BodyReader, type Source } from "../stage1/body";
-import { EMAIL_MAX_ITEMS, EMAIL_MAX_LENGTH, EMAIL_PATTERN } from "../stage4/settings-spec";
 import type { ErrorDetail } from "../types";
 import { isValidTimeZone, validateCron } from "./cron";
 import type { NewSchedule } from "./schedules-store";
@@ -123,23 +122,13 @@ function readNotify(
   }
   const reader = new BodyReader(raw, ["body", "notify"]);
   const slack = reader.boolean("slack", {});
-  const email = reader.stringList("email", { maxItems: EMAIL_MAX_ITEMS });
   for (const key of Object.keys(raw)) {
-    if (key !== "slack" && key !== "email") {
+    if (key !== "slack") {
       reader.issue(key, "extra_forbidden", "Extra inputs are not permitted");
     }
   }
   details.push(...reader.details);
-  (email ?? []).forEach((address, index) => {
-    if (address.length > EMAIL_MAX_LENGTH || !EMAIL_PATTERN.test(address)) {
-      details.push({
-        loc: ["body", "notify", "email", index],
-        code: "value_error",
-        message: "Enter a valid email address",
-      });
-    }
-  });
-  return { slack: slack ?? false, email: email ?? [] };
+  return { slack: slack ?? false };
 }
 
 function readTimezone(

@@ -25,6 +25,16 @@ class TargetUpdate(BaseModel):
     app_kind: AppKind | None = None
     tier: TargetTier | None = None
     allow_production: bool | None = None
+    allow_push: bool | None = Field(
+        default=None,
+        description="admin only; true lets the fix loop push a fix branch and open a draft pull "
+        "request, never to the default branch",
+    )
+    in_shadow: bool | None = Field(
+        default=None,
+        description="admin only; true puts the whole target in shadow so it does not count for "
+        "the gate until its recent suite runs are clean",
+    )
     hints: dict[str, Any] | None = None
 
 
@@ -35,6 +45,11 @@ class Target(BaseModel):
     app_kind: AppKind
     tier: TargetTier
     allow_production: bool
+    allow_push: bool = Field(
+        description="true when the fix loop may push a fix branch and open a draft pull request; "
+        "off by default"
+    )
+    in_shadow: bool = Field(description="true while the whole target does not count for the gate")
     target_token: str
     hints: dict[str, Any]
     latest_bundle_id: UUID | None = None

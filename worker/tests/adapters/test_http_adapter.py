@@ -10,17 +10,17 @@ import pytest
 from tessa_api.schemas.enums import AdapterKind, HealthCheckStatus
 from tessa_api.schemas.scenario import HttpStep, SseStep
 from tessa_api.schemas.steps import HttpStepRequest, HttpStepResponse
-from tessa_worker.adapters.base import Adapter, StepRecord
-from tessa_worker.adapters.context import AdapterContext
-from tessa_worker.adapters.http import HttpAdapter
-from tests.adapters.support import RegisteredTarget, local_context
-from tests.fake_target.dataset import (
+from tessa_demo.dataset import (
     ADMIN_TOKEN,
     MANAGER_TOKEN,
     STAFF_EMAIL,
     STAFF_PASSWORD,
 )
-from tests.fake_target.server import RunningTarget
+from tessa_demo.server import RunningTarget
+from tessa_worker.adapters.base import Adapter, StepRecord
+from tessa_worker.adapters.context import AdapterContext
+from tessa_worker.adapters.http import HttpAdapter
+from tests.adapters.support import RegisteredTarget, local_context
 
 LOGIN = "POST /api/auth/login with ${STAFF_EMAIL} and ${STAFF_PASSWORD}"
 BEARER_AUTH: dict[str, Any] = {

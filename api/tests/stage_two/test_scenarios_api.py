@@ -146,7 +146,8 @@ async def test_a_scenario_is_read_with_its_yaml_parsed_form_and_provenance(
     validation = scenario["validation"]
     assert (validation["valid"], validation["errors"]) == (True, [])
     assert [(item["code"], item["pointer"]) for item in validation["warnings"]] == [
-        ("write_without_cleanup", "/feature_id")
+        ("write_without_cleanup", "/feature_id"),
+        ("scenario_without_source", "/proves"),
     ]
     assert scenario["cell_id"] is not None
     assert scenario["created_at"].endswith("Z")

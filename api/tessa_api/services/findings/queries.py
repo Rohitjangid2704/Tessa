@@ -21,6 +21,7 @@ from tessa_api.schemas.findings import (
 )
 from tessa_api.services.findings.severity import SEVERITY_RANK
 from tessa_api.services.pagination import PageQuery, SortableColumn, paginate, sortable
+from tessa_api.services.question_answers import user_names
 from tessa_api.services.scenario_library import SEARCH_ESCAPE, escape_like
 
 SEVERITY_RANK_EXPRESSION = case(
@@ -87,7 +88,15 @@ def finding_conditions(filters: FindingFilters) -> list[ColumnElement[bool]]:
     return conditions
 
 
-def to_summary(row: FindingRow) -> FindingSummary:
+def waiver_name(row: FindingRow, names: Mapping[uuid.UUID, str]) -> str | None:
+    return None if row.waiver_by is None else names.get(row.waiver_by)
+
+
+def waiver_user_ids(rows: Sequence[FindingRow]) -> set[uuid.UUID]:
+    return {row.waiver_by for row in rows if row.waiver_by is not None}
+
+
+def to_summary(row: FindingRow, names: Mapping[uuid.UUID, str] | None = None) -> FindingSummary:
     return FindingSummary(
         id=row.id,
         target_id=row.target_id,
@@ -103,7 +112,12 @@ def to_summary(row: FindingRow) -> FindingSummary:
         occurrence_count=row.occurrence_count,
         ticket_url=row.ticket_url,
         known_gap_reason=row.known_gap_reason,
+        waiver_expires_at=row.waiver_expires_at,
+        waiver_by_name=waiver_name(row, names or {}),
         promoted_scenario_id=row.promoted_scenario_id,
+        verified_commit=row.verified_commit,
+        verified_at=row.verified_at,
+        verified_url=row.verified_url,
     )
 
 
@@ -172,8 +186,9 @@ async def latest_explanation(session: AsyncSession, finding_id: uuid.UUID) -> Ex
 
 async def to_finding(session: AsyncSession, row: FindingRow) -> Finding:
     evidence = await latest_evidence(session, row.id)
+    names = await user_names(session, waiver_user_ids([row]))
     return Finding(
-        **to_summary(row).model_dump(),
+        **to_summary(row, names).model_dump(),
         first_seen_run_id=row.first_seen_run_id,
         last_seen_run_id=row.last_seen_run_id,
         latest_explanation=await latest_explanation(session, row.id),
@@ -194,8 +209,10 @@ async def list_findings(
     if conditions:
         statement = statement.where(and_(*conditions))
     page = await paginate(session, statement, FINDING_SORT_COLUMNS, FINDING_ID_COLUMN, query)
+    rows: list[FindingRow] = [item[0] for item in page.rows]
+    names = await user_names(session, waiver_user_ids(rows))
     return FindingPage(
-        items=[to_summary(row[0]) for row in page.rows],
+        items=[to_summary(row, names) for row in rows],
         next_cursor=page.next_cursor,
         total=page.total,
     )

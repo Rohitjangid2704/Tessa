@@ -84,7 +84,9 @@ function ResetScript({ seed, plain }: ResetScriptProps) {
             {missing
               ? `${seed.reset_script_path} is not in the bundle of this seed version.`
               : describeApiError(file.error)}
-            {readRequestId(file.error) === null ? null : ` Request ID: ${readRequestId(file.error)}`}
+            {readRequestId(file.error) === null
+              ? null
+              : ` Request ID: ${readRequestId(file.error)}`}
           </p>
           {missing ? null : (
             <Button
@@ -150,19 +152,17 @@ export function ScriptPreview({ seed, variant = "editor", className }: ScriptPre
             {NO_RESET_SCRIPT_REASON}
           </p>
         ) : (
-          <ResetScript seed={{ ...seed, reset_script_path: seed.reset_script_path }} plain={plain} />
+          <ResetScript
+            seed={{ ...seed, reset_script_path: seed.reset_script_path }}
+            plain={plain}
+          />
         )}
       </div>
       <div className="flex min-w-0 flex-col gap-2">
         <div className="flex flex-wrap items-center gap-2">
           <h3 className="text-sm font-semibold">Hash command</h3>
           {seed.hash_command === null ? null : (
-            <CopyButton
-              text={seed.hash_command}
-              subject="hash command"
-              variant="ghost"
-              size="xs"
-            />
+            <CopyButton text={seed.hash_command} subject="hash command" variant="ghost" size="xs" />
           )}
         </div>
         {seed.hash_command === null || !seed.has_hash_command ? (

@@ -10,9 +10,9 @@ Permission names are `mcp__plugin_tessa_tessa__<tool>`. Read tools are pre-appro
 
 | Tool | Kind | Needs role |
 |---|---|---|
-| `whoami`, `list_targets`, `get_target`, `get_bundle`, `get_environment`, `wait_run`, `get_run`, `get_step`, `run_diff`, `list_findings`, `get_finding`, `get_proposal`, `get_coverage`, `list_scenarios`, `validate_scenario`, `inbox` | read | viewer |
+| `whoami`, `list_targets`, `get_target`, `get_bundle`, `get_environment`, `wait_run`, `get_run`, `get_step`, `run_diff`, `list_findings`, `get_finding`, `get_proposal`, `get_coverage`, `list_scenarios`, `list_questions`, `validate_scenario`, `inbox` | read | viewer |
 | `validate_bundle` | read (stores nothing) | member |
-| `issue_prompt`, `upload_bundle`, `set_environment`, `run_health_checks`, `start_run`, `cancel_run`, `add_explanation`, `move_finding`, `put_proposal`, `update_proposal_item`, `plan_from_proposal` | write | member |
+| `issue_prompt`, `upload_bundle`, `set_environment`, `run_health_checks`, `start_run`, `cancel_run`, `add_explanation`, `move_finding`, `put_proposal`, `update_proposal_item`, `plan_from_proposal`, `refresh_mutant_items`, `post_question` | write | member |
 
 A viewer token can use the viewer tools; `validate_bundle` and every write tool answer 403 for it. A member or admin token can use them all.
 

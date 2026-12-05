@@ -499,6 +499,98 @@
       "title": "BudgetUpdatedEvent",
       "type": "object"
     },
+    "CaseFailure": {
+      "properties": {
+        "index": {
+          "description": "position of the case in its table, from 0",
+          "minimum": 0,
+          "title": "Index",
+          "type": "integer"
+        },
+        "case": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "the columns of the case, as text, cut when long",
+          "title": "Case",
+          "type": "object"
+        },
+        "reason": {
+          "description": "why the case did not pass, in one sentence",
+          "title": "Reason",
+          "type": "string"
+        }
+      },
+      "required": [
+        "index",
+        "case",
+        "reason"
+      ],
+      "title": "CaseFailure",
+      "type": "object"
+    },
+    "CaseMeasure": {
+      "description": "What a scenario over a table of cases measured.",
+      "properties": {
+        "total": {
+          "description": "cases that ran",
+          "minimum": 0,
+          "title": "Total",
+          "type": "integer"
+        },
+        "passed": {
+          "description": "cases that passed",
+          "minimum": 0,
+          "title": "Passed",
+          "type": "integer"
+        },
+        "rate": {
+          "description": "passed divided by total; 0 when none ran",
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Rate",
+          "type": "number"
+        },
+        "min_rate": {
+          "anyOf": [
+            {
+              "maximum": 1,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "the pass threshold of the scenario, when it has one",
+          "title": "Min Rate"
+        },
+        "failing": {
+          "description": "the first 20 failing cases",
+          "items": {
+            "$ref": "#/$defs/CaseFailure"
+          },
+          "title": "Failing",
+          "type": "array"
+        },
+        "failing_total": {
+          "description": "all failing cases, including those not listed",
+          "minimum": 0,
+          "title": "Failing Total",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "total",
+        "passed",
+        "rate",
+        "min_rate",
+        "failing",
+        "failing_total"
+      ],
+      "title": "CaseMeasure",
+      "type": "object"
+    },
     "CoverageUpdateReason": {
       "enum": [
         "generated",
@@ -4082,6 +4174,18 @@
             }
           ],
           "description": "set exactly when status is skipped"
+        },
+        "measure": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/CaseMeasure"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "the measured rate and failing cases of a scenario over a table of cases"
         }
       },
       "required": [

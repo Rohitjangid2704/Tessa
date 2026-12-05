@@ -28,13 +28,7 @@ export const TICKET_URL = "https://tracker.example.test/GRACIE-142";
 type ProvenanceDetails = Partial<
   Pick<
     ScenarioProvenance,
-    | "cell_id"
-    | "finding_id"
-    | "ticket_url"
-    | "prompt_issue_id"
-    | "replay_id"
-    | "generator"
-    | "dry_runs"
+    "cell_id" | "finding_id" | "ticket_url" | "prompt_issue_id" | "generator" | "dry_runs"
   >
 >;
 
@@ -224,7 +218,11 @@ function toScenario(spec: ReviewSpec, context: LibraryContext, index: number): S
     steps: spec.steps,
   };
   const id = reviewId(context.targetId, spec.key);
-  const cellId = stableId("cell", context.targetId, cellKey(spec.featureId, spec.role, spec.interfaceId));
+  const cellId = stableId(
+    "cell",
+    context.targetId,
+    cellKey(spec.featureId, spec.role, spec.interfaceId),
+  );
   seededProvenance.set(id, {
     cell_id: cellId,
     generator: spec.generator ?? null,
@@ -232,7 +230,6 @@ function toScenario(spec: ReviewSpec, context: LibraryContext, index: number): S
     prompt_issue_id: spec.promptIssue ? stableId("prompt_issue", "author", spec.key) : null,
     finding_id: spec.findingKey ? stableId("finding", spec.findingKey) : null,
     ticket_url: spec.findingKey ? TICKET_URL : null,
-    replay_id: spec.replayKey ? stableId("replay", spec.replayKey) : null,
   });
   return {
     id,
@@ -248,6 +245,9 @@ function toScenario(spec: ReviewSpec, context: LibraryContext, index: number): S
     yaml: renderScenarioYaml(doc),
     parsed: JSON.parse(JSON.stringify(doc)) as Record<string, unknown>,
     synthetic: false,
+    broken_requirement: false,
+    in_shadow: false,
+    shadow_passes: 0,
     validation: { valid: true, errors: [], warnings: spec.warnings ?? [] },
     provenance: { source: spec.origin, bundle_version: context.bundleVersion },
     created_at: createdAt,
@@ -256,7 +256,10 @@ function toScenario(spec: ReviewSpec, context: LibraryContext, index: number): S
 }
 
 export function buildReviewQueueScenarios(context: LibraryContext): ScenarioRecord[] {
-  return SPECS.map((spec, index) => ({ scenario: toScenario(spec, context, index), cellKey: null }));
+  return SPECS.map((spec, index) => ({
+    scenario: toScenario(spec, context, index),
+    cellKey: null,
+  }));
 }
 
 export function seededProvenanceOf(scenarioId: string): ProvenanceDetails | undefined {

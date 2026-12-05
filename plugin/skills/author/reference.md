@@ -11,7 +11,7 @@ tessa/
   flows/<id>.yaml                      only for a new key UI path a browser scenario needs
 ```
 
-The format of every file, and the closed vocabulary of names (features, roles, interfaces, oracles, tools, environment variables), comes from the text `issue_prompt` returns; the JSON Schema it names is the authority. Existing files other than scenario files are not edited. If a scenario needs an oracle that does not exist and you can write one, add it as a new file and say so in the report.
+The format of every file, and the closed vocabulary of names (features, roles, interfaces, oracles, tools, environment variables), comes from the text `issue_prompt` returns; the JSON Schema it names is the authority. Existing files other than scenario files are not edited, with one exception: the `criteria` list of a feature in `manifest.yaml`, for the answers described below. If a scenario needs an oracle that does not exist and you can write one, add it as a new file and say so in the report.
 
 Scenario header, in this order: `schema_version: 1`, `id`, `title`, `feature_id`, `family`, `role`, `interface_id`, `timeout_seconds` (optional), `authored_from` (the prompt id), `steps`. The `id` is `<feature_id>.<slug>` and never changes when you edit the file later: an existing file is edited in place and keeps its `id`, so Tessa records a new version instead of a duplicate.
 
@@ -23,6 +23,28 @@ Scenario header, in this order: `schema_version: 1`, `id`, `title`, `feature_id`
 | Cells that need authoring | `get_coverage` with `status: "needs_author"` | pass the cell `id` values as `cell_ids` |
 
 Send exactly one of the two lists, at most 50 ids. An item maps to coverage cells (`cell_count`); the prompt covers those cells and says why each item matters. An item becomes `authored` when an imported scenario file answers the prompt for it and fits its feature and interface.
+
+## Answers of reviewers
+
+`list_questions` with `status: "answered"` returns what reviewers decided about a feature: `choice`, `text` and `answered_by_name`. An answer is the expected behaviour, so it becomes a criterion of that feature and the scenario proves it:
+
+```yaml
+# tessa/manifest.yaml, under the feature
+criteria:
+  - id: ans-0192f3c4-7a1e-7c3b-9d2e-5f6a7b8c9d0e
+    statement: A manager sees only the rooms of their own property.
+    origin:
+      kind: answer
+      ref: 0192f3c4-7a1e-7c3b-9d2e-5f6a7b8c9d0e
+      by: A. Reviewer
+```
+
+```yaml
+# the scenario file
+proves: [ans-0192f3c4-7a1e-7c3b-9d2e-5f6a7b8c9d0e]
+```
+
+Add the criterion only when the manifest has none with that `ref` yet, and touch nothing else in the manifest. When the cell cannot be authored because the expected behaviour is unclear, post one question with `post_question` (two to four options, free text allowed) and skip the cell. Never wait for the answer. The API allows three rounds of questions per bundle version.
 
 ## Errors of the prompt call
 
@@ -59,6 +81,19 @@ If a check cannot run, the final report says "not run locally: <check>, <reason>
 You never accept, reject or retire a scenario. There is no tool for it by design.
 
 A dry run that failed on a scenario means the expectation was not true twice in a row, or the app does not behave the way the code suggested. Read the failing step with `get_step`, quote what was sent and what came back, fix the scenario, validate and upload again; a new upload is a new bundle version.
+
+## Interactive authoring
+
+A live session records a flow as you do it. `open_live_session` (the one approval) starts a browser session on a QA target as a role; `live_act` sends one action; `finish_live_session` with `save_as_scenario: true` and a `scenario_title` turns the recorded actions into a scenario in `in_review`.
+
+| Action | Shape |
+|---|---|
+| go to a url | `{ "kind": "navigate", "url": "http://app.test/rooms" }` |
+| click | `{ "kind": "click", "target": { "role": "button", "name": "Save" } }` |
+| type | `{ "kind": "type", "target": { "role": "textbox", "name": "Room" }, "text": "1204", "submit": false }` |
+| read | `{ "kind": "read" }` or `{ "kind": "read", "target": { "role": "heading", "name": "Rooms" } }` |
+
+Elements are named by accessibility role and accessible name; `index` picks among equal ones. A name that changes with the data, or a control with no name, makes a brittle step: say so and suggest `/tessa:hooks`. The caps (`max_actions` at most 100, `max_minutes` at most 30, `max_cost_usd`) are hard, and `actions_left` in each result says how many actions remain. Recording sends no claim and no assertion. The scenario's status is what `list_scenarios` shows, and a person accepts or rejects it on the Review page. You never do.
 
 ## Report shape
 

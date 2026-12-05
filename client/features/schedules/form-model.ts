@@ -1,5 +1,4 @@
 import { budgetToInput, resolveBudgetInput } from "@/features/plans/budget-input";
-import { describeEmailListProblem, formatEmailList, parseEmailList } from "@/lib/email-list";
 import type {
   Budget,
   Schedule,
@@ -26,7 +25,6 @@ export interface ScheduleFormFields {
   maxUsd: string;
   maxMinutes: string;
   slack: boolean;
-  emails: string;
 }
 
 export type ScheduleFieldErrors = Record<string, string>;
@@ -44,7 +42,7 @@ export function isScheduleTier(value: unknown): value is ScheduleTier {
 }
 
 export function emptyScheduleFields(planId: string): ScheduleFormFields {
-  return { planId, cron: "", maxUsd: "", maxMinutes: "", slack: false, emails: "" };
+  return { planId, cron: "", maxUsd: "", maxMinutes: "", slack: false };
 }
 
 export function fieldsOfSchedule(schedule: Schedule): ScheduleFormFields {
@@ -55,7 +53,6 @@ export function fieldsOfSchedule(schedule: Schedule): ScheduleFormFields {
     maxUsd: budget.maxUsd,
     maxMinutes: budget.maxMinutes,
     slack: schedule.notify.slack,
-    emails: formatEmailList(schedule.notify.email),
   };
 }
 
@@ -107,11 +104,6 @@ export function buildScheduleBody(
     errors.timezone = UNKNOWN_TIME_ZONE_MESSAGE;
   }
   const budget = budgetErrors(fields, errors);
-  const emails = parseEmailList(fields.emails);
-  const emailProblem = describeEmailListProblem(emails);
-  if (emailProblem !== null) {
-    errors["notify.email"] = emailProblem;
-  }
   if (!isScheduleTier(tier)) {
     return { body: null, errors };
   }
@@ -122,7 +114,7 @@ export function buildScheduleBody(
     timezone: timezone.trim(),
     enabled,
     budget,
-    notify: { slack: fields.slack, email: emails.emails },
+    notify: { slack: fields.slack },
   };
   if (isJsonObject(fullSchema)) {
     for (const [field, message] of Object.entries(validateAgainstSchema(fullSchema, body))) {
@@ -150,7 +142,6 @@ export function hasScheduleChanges(schedule: Schedule, body: ScheduleCreate): bo
     schedule.timezone !== body.timezone ||
     schedule.enabled !== body.enabled ||
     JSON.stringify(schedule.budget) !== JSON.stringify(body.budget ?? null) ||
-    schedule.notify.slack !== body.notify.slack ||
-    JSON.stringify(schedule.notify.email) !== JSON.stringify(body.notify.email)
+    schedule.notify.slack !== body.notify?.slack
   );
 }

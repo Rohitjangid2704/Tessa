@@ -86,6 +86,7 @@ def to_catalog_item(row: CatalogItemRow) -> CatalogItem:
         writes_to=row.raw.get("writes_to"),
         confirmation=row.raw.get("confirmation"),
         expect_db=row.raw.get("expect_db"),
+        code=string_list(row.raw.get("code")),
     )
 
 

@@ -14,7 +14,7 @@ from tessa_worker.activities.drive_ports import (
     AdapterOpenError,
     AdapterOpenRequest,
 )
-from tessa_worker.adapters.auth import ResolvedEnvironment, load_environment
+from tessa_worker.adapters.auth import ResolvedEnvironment, load_run_environment
 from tessa_worker.adapters.browser import BrowserAdapter
 from tessa_worker.adapters.browser_session.login import plan_login
 from tessa_worker.adapters.browser_session.session import (
@@ -84,7 +84,7 @@ class ExplorerSessions:
             if run.target_id is None or bundle.manifest is None:
                 raise SessionOpenError("the run has no target or the bundle has no manifest")
             manifest = BundleManifest.model_validate(bundle.manifest)
-            environment = await load_environment(session, self.vault, run.target_id)
+            environment = await load_run_environment(session, self.vault, run.target_id, run.id)
         flows = await load_bundle_flows(self.bundles, bundle)
         login = plan_login(flows, run_scenario.role)
         if login.missing_for(run_scenario.role):

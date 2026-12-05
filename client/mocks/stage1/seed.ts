@@ -89,6 +89,7 @@ function toRecord(seed: TargetSeed): TargetRecord {
     appKind: seed.appKind,
     tier: seed.tier,
     allowProduction: false,
+    allowPush: false,
     targetToken: fixedToken(seed.tokenLabel),
     previousTargetToken: null,
     hints: {},

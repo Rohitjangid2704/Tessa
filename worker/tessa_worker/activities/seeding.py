@@ -22,7 +22,6 @@ from tessa_api.schemas.temporal import (
     ExecuteResetScriptResult,
     LoadSeedMaterialInput,
     LoadSeedMaterialResult,
-    RunHashCommandInput,
     RunHashCommandResult,
 )
 from tessa_api.services.storage import BundleStore
@@ -33,8 +32,9 @@ from tessa_worker.activities.seeding_models import (
     OpenSeedRunResult,
     RecordSeedOutcomeInput,
     RecordSeedOutcomeResult,
+    RunScopedHashCommandInput,
 )
-from tessa_worker.adapters.auth import load_environment
+from tessa_worker.adapters.auth import load_run_environment
 from tessa_worker.settings import WorkerSettings
 from tessa_worker.truth.environment import SeedEnvironment, seed_environment
 from tessa_worker.truth.errors import SeedFailure
@@ -101,7 +101,7 @@ class SeedingActivities:
         self.runner = SeedRunner(settings.seed_script_timeout_seconds)
         self.hashes = HashCommandRunner(settings.seed_script_timeout_seconds)
 
-    async def load_seed(self, seed_id: UUID) -> LoadedSeed:
+    async def load_seed(self, seed_id: UUID, run_id: UUID | None = None) -> LoadedSeed:
         async with self.session_factory() as session:
             seed = await require_seed(session, seed_id)
             bundle = await session.get(BundleRow, seed.bundle_id)
@@ -110,7 +110,7 @@ class SeedingActivities:
                     f"the bundle of seed {seed_id} has no manifest", BUNDLE_UNREADABLE
                 )
             manifest = BundleManifest.model_validate(bundle.manifest)
-            resolved = await load_environment(session, self.vault, seed.target_id)
+            resolved = await load_run_environment(session, self.vault, seed.target_id, run_id)
         files = await read_seed_files(self.bundles, bundle)
         return LoadedSeed(
             files=SeedFiles(
@@ -155,7 +155,7 @@ class SeedingActivities:
         self, request: ExecuteResetScriptInput
     ) -> ExecuteResetScriptResult:
         try:
-            loaded = await self.load_seed(request.seed_id)
+            loaded = await self.load_seed(request.seed_id, request.run_id)
             async with heartbeating():
                 outcome = await self.runner.reset(loaded.files, loaded.environment)
         except SeedFailure as failure:
@@ -165,9 +165,9 @@ class SeedingActivities:
         )
 
     @activity.defn(name=RUN_HASH_COMMAND_ACTIVITY)
-    async def run_hash_command(self, request: RunHashCommandInput) -> RunHashCommandResult:
+    async def run_hash_command(self, request: RunScopedHashCommandInput) -> RunHashCommandResult:
         try:
-            loaded = await self.load_seed(request.seed_id)
+            loaded = await self.load_seed(request.seed_id, request.run_id)
             async with heartbeating():
                 observed = await self.hashes.run(loaded.files, loaded.environment)
         except SeedFailure as failure:

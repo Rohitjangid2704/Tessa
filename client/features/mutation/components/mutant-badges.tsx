@@ -43,7 +43,9 @@ export function MutationOutcomeBadge({
   ...props
 }: { outcome: MutationOutcome | null } & BadgeProps) {
   if (outcome === null) {
-    return <StatusBadge tone="hollow" icon={Minus} label="Not run" data-outcome="none" {...props} />;
+    return (
+      <StatusBadge tone="hollow" icon={Minus} label="Not run" data-outcome="none" {...props} />
+    );
   }
   return (
     <StatusBadge

@@ -8,7 +8,6 @@ import { SCENARIO_ORIGINS, SCENARIO_STATUSES, stageTwo } from "../stage2/support
 import type { ScenarioRecord } from "../stage2/types";
 import { toScenario, toScenarioSummary } from "../stage2/views";
 import { ensureCellScenarios } from "../stage6/cell-scenarios";
-import { scenarioEdits } from "../stage6/scenario-edit-store";
 import type { ScenarioSummary } from "@/lib/api/types";
 import { api, jsonResponse, requireUser, type ApiContext } from "./api";
 
@@ -58,7 +57,6 @@ async function listScenarios(context: ApiContext): Promise<Response> {
   const planId = query.uuid("plan_id");
   const text = query.text("q", { max: SEARCH_MAX })?.trim().toLowerCase();
   const includeSynthetic = query.boolean("include_synthetic", false);
-  const replayId = query.uuid("replay_id");
   const paginate = readPage(query, SCENARIO_PAGE);
   query.finish();
   if (cellId !== undefined) {
@@ -71,8 +69,6 @@ async function listScenarios(context: ApiContext): Promise<Response> {
     const { scenario } = entry;
     return (
       (includeSynthetic || !scenario.synthetic) &&
-      (replayId === undefined ||
-        scenarioEdits(context.state).provenanceOf(entry).replay_id === replayId.toLowerCase()) &&
       (targetId === undefined || scenario.target_id === targetId.toLowerCase()) &&
       (statuses === undefined || statuses.includes(scenario.status)) &&
       (origins === undefined || origins.includes(scenario.origin)) &&

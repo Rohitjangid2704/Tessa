@@ -16,13 +16,13 @@ $repositoryRoot = Split-Path $deployDirectory -Parent
 $dataDirectory = Join-Path $deployDirectory "data"
 $localTemporal = Join-Path $deployDirectory "bin\temporal.exe"
 $layaScript = Join-Path $deployDirectory "laya\start.ps1"
-$composeFile = Join-Path $deployDirectory "docker-compose.yml"
-$deployEnvironmentFile = Join-Path $deployDirectory ".env"
+$composeFile = Join-Path $repositoryRoot "compose.yaml"
+$deployEnvironmentFile = Join-Path $repositoryRoot ".env"
 
 function Read-DeployValue([string]$Key, [string]$Fallback) {
     $source = $deployEnvironmentFile
     if (-not (Test-Path $source)) {
-        $source = Join-Path $deployDirectory ".env.example"
+        $source = Join-Path $repositoryRoot ".env.example"
     }
     $line = Get-Content $source | Where-Object { $_ -match "^$Key=" } | Select-Object -First 1
     if ($null -eq $line) {
@@ -171,7 +171,7 @@ function Start-PostgresComponent {
 
 function Initialize-DeployEnvironment {
     if (-not (Test-Path $deployEnvironmentFile)) {
-        Copy-Item (Join-Path $deployDirectory ".env.example") $deployEnvironmentFile
+        Copy-Item (Join-Path $repositoryRoot ".env.example") $deployEnvironmentFile
         Write-Host "created $deployEnvironmentFile from .env.example"
     }
 }

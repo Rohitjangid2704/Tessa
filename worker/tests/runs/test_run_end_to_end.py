@@ -8,8 +8,8 @@ import httpx
 import pytest
 from temporalio.testing import WorkflowEnvironment
 
-from tests.fake_target.app import TOKEN_DELAY_SECONDS
-from tests.fake_target.dataset import MANAGER_TOKEN
+from tessa_demo.app import TOKEN_DELAY_SECONDS
+from tessa_demo.dataset import MANAGER_TOKEN
 from tests.runs.e2e_stack import (
     POLL_SECONDS,
     WAIT_SECONDS,

@@ -84,7 +84,11 @@ export function ScheduleList({ targetId }: ScheduleListProps) {
           icon={CalendarClock}
           action={
             canEdit ? (
-              <Button type="button" variant="outline" onClick={() => setEditing({ schedule: null })}>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setEditing({ schedule: null })}
+              >
                 <Plus aria-hidden="true" data-icon="inline-start" />
                 New schedule
               </Button>
@@ -117,11 +121,7 @@ export function ScheduleList({ targetId }: ScheduleListProps) {
   }
 
   return (
-    <section
-      data-slot="schedules"
-      aria-labelledby={headingId}
-      className="flex flex-col gap-4"
-    >
+    <section data-slot="schedules" aria-labelledby={headingId} className="flex flex-col gap-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex min-w-0 flex-col gap-1">
           <h2 id={headingId} className="text-lg font-semibold tracking-tight">

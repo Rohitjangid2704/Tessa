@@ -19,6 +19,7 @@ from tessa_api.schemas.proposals import (
     ProposalPlanCreate,
     ProposalPut,
 )
+from tessa_api.services import proposal_mutants as mutant_service
 from tessa_api.services import proposals as proposal_service
 from tessa_api.services.vault import VaultDep
 from tessa_api.streams.dependencies import HubDep
@@ -55,6 +56,24 @@ async def put_proposal(
     hub: HubDep,
 ) -> Proposal:
     return await proposal_service.put_proposal(session, settings, hub, user.id, target_id, body)
+
+
+@router.post(
+    "/targets/{target_id}/proposal/mutants",
+    response_model=Proposal,
+    summary="Add or refresh one item per surviving mutant in the current proposal, creating the "
+    "proposal when the target has none; items that people ticked, declined or authored are not "
+    "changed",
+    responses=error_responses(401, 403, 404, 409),
+)
+async def refresh_mutant_items(
+    target_id: UUID,
+    user: MemberUser,
+    session: SessionDep,
+    settings: SettingsDep,
+    hub: HubDep,
+) -> Proposal:
+    return await mutant_service.refresh_mutant_items(session, settings, hub, user.id, target_id)
 
 
 @router.patch(

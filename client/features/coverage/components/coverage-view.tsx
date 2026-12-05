@@ -1,7 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { ShieldAlert, TriangleAlert } from "lucide-react";
+import { TriangleAlert } from "lucide-react";
 import { useReducer, useState } from "react";
 import { readRequestId } from "@/components/states/request-id";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -10,7 +10,6 @@ import { bundleDetailQuery } from "@/features/bundles/queries";
 import { pluralize } from "@/features/bundles/format";
 import { planQuery } from "@/features/plans/queries";
 import { CurrentTargetGate } from "@/features/targets/current-target-gate";
-import { useTarget } from "@/features/targets/queries";
 import { describeApiError } from "@/lib/api/errors";
 import { useCan } from "@/lib/auth/can";
 import { useUrlFilters } from "@/lib/url-state";
@@ -29,7 +28,7 @@ import {
   selectionReducer,
   summarizeSelection,
 } from "../selection";
-import type { CellStatus, CoverageCell, CoverageMap, RunHandle } from "../types";
+import type { CellStatus, CoverageCell, CoverageMap } from "../types";
 import { useAuthorPrompt } from "../use-author-prompt";
 import { useCoverageFeed } from "../use-coverage-feed";
 import { AuthorPromptDialog } from "./author-prompt-dialog";
@@ -37,19 +36,12 @@ import { CellSheet } from "./cell-sheet";
 import { CoverageError, NoFeatures, NoMatches } from "./coverage-states";
 import { CoverageSkeleton } from "./coverage-skeleton";
 import { CoverageToolbar } from "./coverage-toolbar";
-import { GenerateDialog } from "./generate-dialog";
-import { GenerationBanner } from "./generation-banner";
 import { HeatmapGrid } from "./heatmap-grid";
 import { Legend } from "./legend";
 import { SelectionBar } from "./selection-bar";
 
 const ANNOUNCE_INTERVAL_MS = 2000;
 const UNNAMED_PLAN = "Untitled plan";
-
-interface GenerateState {
-  open: boolean;
-  cells: readonly CoverageCell[];
-}
 
 function PlanLine({ map }: { map: CoverageMap }) {
   const plan = useQuery(planQuery(map.plan_id));
@@ -85,11 +77,8 @@ function CoverageContent({ targetId, onRestartFeed }: CoverageContentProps) {
   const planId = values.plan_id ?? null;
   const statusFilter = values.status ?? [];
   const areaFilter = values.area ?? [];
-  const canGenerate = useCan("coverage.generate");
   const canAuthor = useCan("prompts.issue");
-  const target = useTarget(targetId);
-  const productionTarget = target.data?.tier === "production";
-  const access: CoverageAccess = { canGenerate, canAuthor, productionTarget };
+  const access: CoverageAccess = { canAuthor };
   const query = useQuery(coverageQuery({ targetId, planId }));
   const { stream, activity } = useCoverageFeed(targetId);
   const authorPrompt = useAuthorPrompt(targetId);
@@ -100,8 +89,6 @@ function CoverageContent({ targetId, onRestartFeed }: CoverageContentProps) {
   );
   const [activeCellId, setActiveCellId] = useState<string | null>(null);
   const [sheetCellId, setSheetCellId] = useState<string | null>(null);
-  const [generate, setGenerate] = useState<GenerateState>({ open: false, cells: [] });
-  const [trackedRunIds, setTrackedRunIds] = useState<readonly string[]>([]);
   const updateAnnouncement = useThrottledValue(
     activity.batches === 0 ? "" : `${pluralize(activity.lastBatchSize, "cell")} updated`,
     ANNOUNCE_INTERVAL_MS,
@@ -157,24 +144,6 @@ function CoverageContent({ targetId, onRestartFeed }: CoverageContentProps) {
     setSheetCellId(cell.id);
   }
 
-  function openGenerate(cells: readonly CoverageCell[]): void {
-    if (cells.length > 0) {
-      setGenerate({ open: true, cells });
-    }
-  }
-
-  function handleStarted(handle: RunHandle): void {
-    setTrackedRunIds((previous) =>
-      previous.includes(handle.run_id) ? previous : [...previous, handle.run_id],
-    );
-    dispatchSelection({ type: "clear" });
-  }
-
-  function generateFromSheet(cell: CoverageCell): void {
-    setSheetCellId(null);
-    openGenerate([cell]);
-  }
-
   function authorFromSheet(cell: CoverageCell): void {
     setSheetCellId(null);
     authorPrompt.request([cell.id], proposalItemIdsOf(cell));
@@ -206,7 +175,6 @@ function CoverageContent({ targetId, onRestartFeed }: CoverageContentProps) {
             </AlertDescription>
           </Alert>
         ) : null}
-        <GenerationBanner targetId={targetId} trackedRunIds={trackedRunIds} />
         <Legend
           totals={current.totals}
           active={statusFilter}
@@ -239,7 +207,6 @@ function CoverageContent({ targetId, onRestartFeed }: CoverageContentProps) {
           <SelectionBar
             summary={summary}
             access={access}
-            onGenerate={() => openGenerate(summary.generatable)}
             onAuthor={() =>
               authorPrompt.request(
                 summary.authorable.map((cell) => cell.id),
@@ -260,16 +227,7 @@ function CoverageContent({ targetId, onRestartFeed }: CoverageContentProps) {
             }
           }}
           access={access}
-          onGenerate={generateFromSheet}
           onAuthor={authorFromSheet}
-        />
-        <GenerateDialog
-          open={generate.open}
-          onOpenChange={(open) => setGenerate((previous) => ({ ...previous, open }))}
-          planId={current.plan_id}
-          cells={generate.cells}
-          access={access}
-          onStarted={handleStarted}
         />
       </>
     );
@@ -277,16 +235,6 @@ function CoverageContent({ targetId, onRestartFeed }: CoverageContentProps) {
 
   return (
     <div data-slot="coverage-view" className="flex flex-col gap-4">
-      {productionTarget ? (
-        <Alert role="status" data-slot="coverage-production">
-          <ShieldAlert aria-hidden="true" />
-          <AlertTitle>This is a production target</AlertTitle>
-          <AlertDescription>
-            Generate is disabled here because generated scenarios are never created against
-            production. Copy the Author prompt to fill cells with Claude Code instead.
-          </AlertDescription>
-        </Alert>
-      ) : null}
       <CoverageToolbar
         targetId={targetId}
         planId={planId}

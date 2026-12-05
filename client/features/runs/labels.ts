@@ -9,11 +9,7 @@ export const RUN_KINDS = [
   "explore",
   "simulate",
   "redteam",
-  "replay",
   "mutation",
-  "contract",
-  "import",
-  "calibration",
   "hello",
 ] as const satisfies readonly RunKind[];
 
@@ -24,11 +20,7 @@ export const RUN_KIND_LABELS = {
   explore: "Explore",
   simulate: "Simulate",
   redteam: "Red team",
-  replay: "Replay",
   mutation: "Mutation",
-  contract: "Contract",
-  import: "Import",
-  calibration: "Calibration",
   hello: "Hello",
 } as const satisfies Record<RunKind, string>;
 

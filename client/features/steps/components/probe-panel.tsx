@@ -18,7 +18,7 @@ import { ProbeLegend } from "./probe-legend";
 import { ProbeStatusChip } from "./probe-status-chip";
 import { StepSection } from "./step-section";
 
-const ENGINE_LABELS: Record<ProbeEngine, string> = { laya: "Laya", jev: "Jev" };
+const ENGINE_LABELS: Record<ProbeEngine, string> = { laya: "Laya" };
 
 interface ProbeRowProps {
   step: Step;

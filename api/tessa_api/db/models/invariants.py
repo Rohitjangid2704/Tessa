@@ -1,7 +1,9 @@
 import uuid
 from datetime import datetime
+from typing import Any
 
 from sqlalchemy import Float, ForeignKey, Index, Integer, Text, func
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
 from tessa_api.db.base import Base
@@ -35,4 +37,5 @@ class InvariantResultRow(Base):
     confidence: Mapped[float | None] = mapped_column(Float, default=None)
     message: Mapped[str] = mapped_column(Text)
     skip_reason: Mapped[SkipReason | None] = mapped_column(StrEnumType(SkipReason), default=None)
+    evidence: Mapped[dict[str, Any] | None] = mapped_column(JSONB, default=None)
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())

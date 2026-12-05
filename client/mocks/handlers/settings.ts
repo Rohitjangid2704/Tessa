@@ -17,20 +17,16 @@ const SERVICE_LATENCY_MS: Record<ServiceTestName, number> = {
   laya: 12,
   openai: 184,
   anthropic: 212,
-  jev: 95,
   temporal: 6,
   slack: 143,
-  smtp: 268,
 };
 
 const SERVICE_FAILURE_MESSAGE: Record<ServiceTestName, string> = {
   laya: "Connection refused by Laya",
   openai: "The provider answered 401 Unauthorized",
   anthropic: "The provider answered 401 Unauthorized",
-  jev: "Connection refused by Jev",
   temporal: "Temporal did not answer within 5 s",
   slack: "Slack answered 404 no_service: the webhook was revoked",
-  smtp: "The mail server refused the login (535 authentication failed)",
 };
 
 const NOT_CONFIGURED = "not configured";
@@ -177,17 +173,9 @@ function probeService(
       return store.hasSecret("anthropic_api_key")
         ? { ok: true, latency_ms: SERVICE_LATENCY_MS.anthropic, message: null }
         : unconfigured;
-    case "jev":
-      return store.read().endpoints.jev_url !== null && store.hasSecret("jev_api_key")
-        ? { ok: true, latency_ms: SERVICE_LATENCY_MS.jev, message: null }
-        : unconfigured;
     case "slack":
       return store.hasSecret("slack_webhook_url")
         ? { ok: true, latency_ms: SERVICE_LATENCY_MS.slack, message: null }
-        : unconfigured;
-    case "smtp":
-      return store.hasSecret("smtp_password")
-        ? { ok: true, latency_ms: SERVICE_LATENCY_MS.smtp, message: null }
         : unconfigured;
   }
 }

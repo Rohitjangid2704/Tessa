@@ -136,7 +136,9 @@ describe("SettingsView models", () => {
     renderWithProviders(<SettingsView />);
     await loaded();
 
-    expect(document.querySelectorAll("[data-role]")).toHaveLength(7);
+    expect(
+      Array.from(document.querySelectorAll("[data-role]"), (row) => row.getAttribute("data-role")),
+    ).toEqual(["judge", "judge_tiebreak"]);
     const judge = modelRow("judge");
     expect(within(judge).getByLabelText("Judge model")).toHaveValue("gpt-5-mini");
     expect(within(judge).getByLabelText("Judge max USD")).toHaveValue("0.05");
@@ -168,7 +170,7 @@ describe("SettingsView models", () => {
       { models: { judge: { model: "gpt-5.2-judge", effort: "high", max_usd: 0.1 } } },
     ]);
     expect(modelRow("judge")).toHaveAttribute("data-source", "db");
-    expect(modelRow("generate")).toHaveAttribute("data-source", "env");
+    expect(modelRow("judge_tiebreak")).toHaveAttribute("data-source", "env");
     expect(within(modelRow("judge")).getByLabelText("Judge model")).toHaveValue("gpt-5.2-judge");
     expect(within(modelRow("judge")).getByLabelText("Judge timeout in seconds")).toHaveValue("60");
     expect(within(models).getByText("No unsaved changes")).toBeInTheDocument();
@@ -206,8 +208,8 @@ describe("SettingsView models", () => {
     const user = userEvent.setup();
     renderWithProviders(<SettingsView />);
     await loaded();
-    const generate = modelRow("generate");
-    const model = within(generate).getByLabelText("Generate model");
+    const tiebreak = modelRow("judge_tiebreak");
+    const model = within(tiebreak).getByLabelText("Judge tie-break model");
 
     await replaceText(user, model, "bad model!");
     await user.click(
@@ -215,16 +217,16 @@ describe("SettingsView models", () => {
     );
 
     expect(
-      await within(generate).findByText(/Model names use letters, digits, dot/),
+      await within(tiebreak).findByText(/Model names use letters, digits, dot/),
     ).toBeInTheDocument();
     expect(model).toHaveValue("bad model!");
     expect(model).toHaveAttribute("aria-invalid", "true");
-    expect(generate).toHaveAttribute("data-source", "env");
+    expect(tiebreak).toHaveAttribute("data-source", "env");
 
     await user.type(model, "x");
 
     await waitFor(() =>
-      expect(within(generate).queryByText(/Model names use letters/)).not.toBeInTheDocument(),
+      expect(within(tiebreak).queryByText(/Model names use letters/)).not.toBeInTheDocument(),
     );
   });
 
@@ -246,7 +248,7 @@ describe("SettingsView models", () => {
       within(judge).queryByRole("button", { name: "Reset to default for Judge model" }),
     ).not.toBeInTheDocument();
     expect(
-      screen.queryByRole("button", { name: /Reset to default for Generate/ }),
+      screen.queryByRole("button", { name: /Reset to default for Judge tie-break/ }),
     ).not.toBeInTheDocument();
 
     await user.click(
@@ -342,30 +344,6 @@ describe("SettingsView thresholds, endpoints and budgets", () => {
 
     expect(await within(thresholds).findByText("Enter a number from 0 to 1")).toBeInTheDocument();
     expect(recorded).toEqual([]);
-  });
-
-  it("sets the Jev URL and removes it again by emptying the field", async () => {
-    const user = userEvent.setup();
-    renderWithProviders(<SettingsView />);
-    await loaded();
-    const endpoints = section("Endpoints");
-    const jev = within(endpoints).getByLabelText("Jev URL");
-    expect(jev).toHaveValue("");
-
-    await user.type(jev, "https://jev.qa.example.test");
-    await user.click(within(endpoints).getByRole("button", { name: "Save changes" }));
-    expect(await within(endpoints).findByText("1 setting saved.")).toBeInTheDocument();
-    expect(within(endpoints).getByLabelText("Jev URL")).toHaveValue("https://jev.qa.example.test");
-
-    await user.clear(within(endpoints).getByLabelText("Jev URL"));
-    await user.click(within(endpoints).getByRole("button", { name: "Save changes" }));
-
-    expect(await within(endpoints).findByText("1 setting reset to default.")).toBeInTheDocument();
-    expect(patches()).toEqual([
-      { endpoints: { jev_url: "https://jev.qa.example.test" } },
-      { endpoints: { jev_url: null } },
-    ]);
-    expect(within(endpoints).getByLabelText("Jev URL")).toHaveValue("");
   });
 
   it("rejects a Laya URL that is not http or https", async () => {
@@ -527,8 +505,8 @@ describe("SettingsView without the admin role", () => {
       within(section("Connectivity tests")).getByText(/Only admins can run them/),
     ).toBeInTheDocument();
     const secrets = section("Secrets");
-    expect(within(secrets).getAllByText("Set", { exact: true })).toHaveLength(3);
-    expect(within(secrets).getAllByText("Not set", { exact: true })).toHaveLength(2);
+    expect(within(secrets).getAllByText("Set", { exact: true })).toHaveLength(2);
+    expect(within(secrets).getAllByText("Not set", { exact: true })).toHaveLength(1);
   });
 
   it("shows the db source and the override badges to a viewer without any reset control", async () => {

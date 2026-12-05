@@ -204,11 +204,11 @@ export function StartFormShell({
   }
 
   const hasError = error !== null && error !== undefined;
-  const errorView = hasError ? (
-    (describeError?.(error) ?? (
-      <StartErrorAlert problem={classifyStartError(error, productionPolicy)} error={error} />
-    ))
-  ) : null;
+  const errorView = hasError
+    ? (describeError?.(error) ?? (
+        <StartErrorAlert problem={classifyStartError(error, productionPolicy)} error={error} />
+      ))
+    : null;
 
   return (
     <div data-slot="start-form-shell" className="flex flex-col gap-4">

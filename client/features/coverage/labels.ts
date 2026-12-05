@@ -25,7 +25,7 @@ export const CELL_STATUS_SHORT_LABELS = {
 } as const satisfies Record<CellStatus, string>;
 
 export const CELL_STATUS_DESCRIPTIONS = {
-  empty: "No scenario yet. Generate can fill it.",
+  empty: "No scenario yet. Copy the Author prompt to write one with Claude Code.",
   generated: "Scenarios exist and wait for review or a run.",
   covered: "A run has produced a verdict for this cell.",
   needs_author: "Needs a scenario written with Claude Code.",

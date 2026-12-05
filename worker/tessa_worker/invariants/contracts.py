@@ -18,6 +18,7 @@ from tessa_api.schemas.grading import ProbeBatchResult
 from tessa_api.schemas.oracles import DbCheck, GoldPoint
 from tessa_api.schemas.steps import StepRequestUnion, StepResponseUnion, StepTool, Tier0Result
 from tessa_api.schemas.temporal import RunLayaProbesInput
+from tessa_api.services.invariants.oracle_evidence import OracleEvidence
 from tessa_worker.activities.grading_models import ProbePolarity
 
 
@@ -91,6 +92,9 @@ class InvariantOutcome(BaseModel):
     step_id: UUID | None = Field(description="step the outcome concerns; null for a whole attempt")
     signal: str | None = Field(
         description="normalised failing signal that the finding fingerprint is built from"
+    )
+    evidence: OracleEvidence | None = Field(
+        default=None, description="redacted rows an oracle rule returned; set only by oracle rules"
     )
 
     @model_validator(mode="after")

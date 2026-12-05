@@ -1,6 +1,6 @@
 "use client";
 
-import { ClipboardCopy, Sparkles } from "lucide-react";
+import { ClipboardCopy } from "lucide-react";
 import Link from "next/link";
 import { useId } from "react";
 import { Button } from "@/components/ui/button";
@@ -13,11 +13,7 @@ import {
 } from "@/components/ui/sheet";
 import { describeSkipReason } from "@/features/runs/skip-reasons";
 import { scenarioRoutes } from "@/lib/routes";
-import {
-  authorBlockedReason,
-  generateBlockedReason,
-  type CoverageAccess,
-} from "../access";
+import { authorBlockedReason, type CoverageAccess } from "../access";
 import { CELL_STATUS_DESCRIPTIONS } from "../labels";
 import { proposalItemIdsOf } from "../selection";
 import type { CoverageCell } from "../types";
@@ -32,7 +28,6 @@ export interface CellSheetProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   access: CoverageAccess;
-  onGenerate: (cell: CoverageCell) => void;
   onAuthor: (cell: CoverageCell) => void;
 }
 
@@ -74,30 +69,18 @@ function ActionNote({ id, reason }: { id: string; reason: string | null }) {
 function CellActions({
   cell,
   access,
-  onGenerate,
   onAuthor,
-}: Pick<CellSheetProps, "access" | "onGenerate" | "onAuthor"> & { cell: CoverageCell }) {
+}: Pick<CellSheetProps, "access" | "onAuthor"> & { cell: CoverageCell }) {
   const noteId = useId();
-  const generateReason = generateBlockedReason(access);
   const authorReason = authorBlockedReason(access);
   const describedBy = (reason: string | null) => (reason === null ? undefined : noteId);
 
   if (cell.status === "empty") {
     return (
       <div className="flex flex-col gap-2" data-slot="cell-actions">
-        <div className="flex flex-wrap gap-2">
+        <div>
           <Button
             type="button"
-            disabled={generateReason !== null}
-            aria-describedby={describedBy(generateReason)}
-            onClick={() => onGenerate(cell)}
-          >
-            <Sparkles aria-hidden="true" data-icon="inline-start" />
-            Generate here
-          </Button>
-          <Button
-            type="button"
-            variant="outline"
             disabled={authorReason !== null}
             aria-describedby={describedBy(authorReason)}
             onClick={() => onAuthor(cell)}
@@ -106,7 +89,7 @@ function CellActions({
             Copy Author prompt
           </Button>
         </div>
-        <ActionNote id={noteId} reason={generateReason ?? authorReason} />
+        <ActionNote id={noteId} reason={authorReason} />
       </div>
     );
   }
@@ -147,7 +130,6 @@ export function CellSheet({
   open,
   onOpenChange,
   access,
-  onGenerate,
   onAuthor,
 }: CellSheetProps) {
   return (
@@ -171,12 +153,7 @@ export function CellSheet({
                 </span>
               </div>
               <CellReason cell={cell} />
-              <CellActions
-                cell={cell}
-                access={access}
-                onGenerate={onGenerate}
-                onAuthor={onAuthor}
-              />
+              <CellActions cell={cell} access={access} onAuthor={onAuthor} />
               <CellProposalItems
                 key={`proposal:${cell.id}`}
                 targetId={targetId}

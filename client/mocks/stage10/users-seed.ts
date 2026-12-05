@@ -1,7 +1,7 @@
 import { validationFailed } from "../factories/errors";
 import type { MockState } from "../state";
 import { registerStageTenSeeder, type StageTenSeed, type StageTenVariants } from "./seeding";
-import { SEEDED_USER_IDS, STAGE_TEN_TEAM_IDS } from "./users-data";
+import { SEEDED_USER_IDS } from "./users-data";
 import { USERS_VARIANTS, usersStore, type UsersVariant } from "./users-store";
 
 const SEEDER_NAME = "users";
@@ -31,7 +31,6 @@ export function seedUsers(_seed: StageTenSeed, state: MockState, variants: Stage
     variant,
     count: state.users.length,
     seeded_ids: SEEDED_USER_IDS,
-    team_ids: STAGE_TEN_TEAM_IDS,
   };
 }
 

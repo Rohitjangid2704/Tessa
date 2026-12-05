@@ -118,7 +118,7 @@ export const getProposal = defineTool({
   name: "get_proposal",
   title: "Get proposal",
   description:
-    "Read. The current test proposal of a target, or { proposal: null } when it has none. Returns generated_at, commit and branch, source (bundle or put), stale (a newer valid bundle exists), counts per status and risk, and the items: id, key, title, area, kind, risk, status (proposed, selected, declined, authored or covered), reasons, needs, estimate, cell_count and scenario_count. Filter by status or area; keys_only returns just id, key, title, area, risk and status for all items. Keep the keys of earlier items when you propose again.",
+    "Read. The current test proposal of a target, or { proposal: null } when it has none. Returns generated_at, commit and branch, source (bundle, put or history), stale (a newer valid bundle exists), counts per status and risk, and the items: id, key, title, area, kind, risk, status (proposed, selected, declined, authored or covered), reasons, needs, estimate, cell_count and scenario_count. Filter by status or area; keys_only returns just id, key, title, area, risk and status for all items. Keep the keys of earlier items when you propose again.",
   access: "read",
   input: {
     target_id: z.string().uuid(),
@@ -200,6 +200,36 @@ export const planFromProposal = defineTool({
         effective_budget: plan.effective_budget,
         created_at: plan.created_at,
       },
+    };
+  },
+});
+
+const MUTANT_KEY_PREFIX = "mutant.";
+
+export const refreshMutantItems = defineTool({
+  name: "refresh_mutant_items",
+  title: "Refresh mutant items",
+  description:
+    "Write (free). Adds or refreshes one item per surviving mutant of the target in the current proposal, with the key mutant.<name>, the reason surviving_mutant and the catalog features whose checks should have caught it. Creates the proposal when the target has none. Items that people ticked, declined or authored are not changed; an item whose mutant is caught later becomes covered. Tessa does this by itself when a mutation run is scored, so call it only to catch up. A 404 means the target has no proposal and no surviving mutant maps to a feature of the catalog.",
+  access: "write",
+  idempotent: true,
+  input: {
+    target_id: z.string().uuid().optional().describe("Defaults to the target selected with get_target"),
+  },
+  async handler(context, args) {
+    const targetId = args.target_id ?? context.session.state.targetId;
+    if (targetId === undefined) {
+      throw localError("target_required", "Pass target_id or call get_target first so the session has a target");
+    }
+    const proposal = await unwrap(
+      context.api.client.POST("/api/v1/targets/{target_id}/proposal/mutants", {
+        params: { path: { target_id: targetId } },
+      }),
+    );
+    const mutantItems = proposal.items.filter((item) => item.key.startsWith(MUTANT_KEY_PREFIX));
+    return {
+      proposal: summariseProposal(proposal, { keysOnly: true }),
+      mutant_items: fitItems(mutantItems, false),
     };
   },
 });

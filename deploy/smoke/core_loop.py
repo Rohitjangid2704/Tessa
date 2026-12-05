@@ -15,23 +15,29 @@ from typing import Any
 import httpx
 
 REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
-DEFAULT_BUNDLE = Path(__file__).resolve().parent / "bundle" / "tessa"
+DEFAULT_BUNDLE = REPOSITORY_ROOT / "demo" / "bundle" / "tessa"
 API_PREFIX = "/api/v1"
 TOKEN_LINE = re.compile(r"^target_token:.*$", re.MULTILINE)
 TERMINAL_RUN_STATUSES = frozenset(
     {"completed", "failed", "canceled", "budget_exceeded"}
 )
 DEFECT = "dirty_filter_ignored"
-FAILING_SCENARIO_KEY = "smoke-dirty-filter"
-WRITE_SCENARIO_KEY = "smoke-create-issue"
-JUDGED_SCENARIO_KEY = "smoke-open-issues-chat"
-BROWSER_SCENARIO_KEY = "smoke-browser-login"
+FAILING_SCENARIO_KEY = "demo-dirty-filter"
+WRITE_SCENARIO_KEY = "demo-create-issue"
+CHAT_SCENARIO_KEY = "demo-open-issues-chat"
+BROWSER_SCENARIO_KEY = "demo-browser-login"
+RATE_SCENARIO_KEY = "demo-room-rate"
+CASES_SCENARIO_KEY = "demo-dirty-cases"
 AUTHORED_KEYS = (
     FAILING_SCENARIO_KEY,
     WRITE_SCENARIO_KEY,
-    JUDGED_SCENARIO_KEY,
+    CHAT_SCENARIO_KEY,
     BROWSER_SCENARIO_KEY,
+    RATE_SCENARIO_KEY,
+    CASES_SCENARIO_KEY,
 )
+CATALOG_FEATURE_COUNT = 5
+ORACLE_TEMPLATE_COUNT = 6
 STATUS_POLL_SECONDS = 5.0
 ORACLE_POLL_SECONDS = 1.0
 ORACLE_TIMEOUT_SECONDS = 60.0
@@ -88,8 +94,8 @@ def parse_arguments(argv: list[str]) -> SmokeConfig:
     parser = argparse.ArgumentParser(
         description=(
             "Walk the Tessa 1.x core loop against a running stack and the fake target "
-            "(cd worker && uv run python -m tests.fake_target --port 8600 --database, with "
-            "FAKE_TARGET_DSN set to a write connection of the truth_fixture database). "
+            "(docker compose up demo, or cd demo && uv run python -m tessa_demo --port 8600 --database "
+            "--defect dirty_filter_ignored, with FAKE_TARGET_DSN set to a write connection of the truth_fixture database). "
             "Secrets are read from the environment and never printed."
         )
     )
@@ -343,8 +349,18 @@ class Smoke:
             f"{bundle['scenarios_imported']} scenarios imported"
         )
 
+    def described_environment(self) -> dict[str, str]:
+        try:
+            response = self.target.get("/qa/environment")
+        except httpx.HTTPError:
+            return {}
+        if response.status_code != 200:
+            return {}
+        values: dict[str, str] = response.json()
+        return values
+
     def set_environment(self) -> str:
-        body = {"set": dict(self.config.environment)}
+        body = {"set": {**self.config.environment, **self.described_environment()}}
         page = self.ok(
             self.client().patch(
                 f"/targets/{self.state.target_id}/environment", json=body
@@ -389,7 +405,7 @@ class Smoke:
         features = [
             item["feature_id"] for area in catalog["areas"] for item in area["items"]
         ]
-        self.expect(len(features) == 4, f"catalog features {features}")
+        self.expect(len(features) == CATALOG_FEATURE_COUNT, f"catalog features {features}")
         scenarios = self.ok(
             self.client().get(
                 "/scenarios", params={"target_id": self.state.target_id, "limit": 100}
@@ -417,7 +433,9 @@ class Smoke:
         templates = [
             item for item in page["items"] if item["bundle_id"] == self.state.bundle_id
         ]
-        self.expect(len(templates) == 4, f"{len(templates)} oracle templates")
+        self.expect(
+            len(templates) == ORACLE_TEMPLATE_COUNT, f"{len(templates)} oracle templates"
+        )
         sentences = []
         for template in templates:
             params = (
@@ -673,33 +691,12 @@ class Smoke:
         )
         return f"{len(checks)} database checks pass after the write"
 
-    def judged_step(self) -> str:
-        detail = self.run_scenario_of(self.state.suite_run_id, JUDGED_SCENARIO_KEY)
-        steps = self.steps_of(detail)
+    def chat_step(self) -> str:
+        detail = self.run_scenario_of(self.state.suite_run_id, CHAT_SCENARIO_KEY)
         verdict = detail["verdict"] or {}
-        judged = [step for step in steps if step.get("judge")]
-        probed = [step for step in steps if step.get("probes")]
-        if self.state.laya_reachable:
-            self.expect(
-                bool(judged or probed),
-                "the chat step was graded by neither Laya nor the judge",
-            )
-            self.expect(
-                verdict.get("status") != "pass" or verdict.get("tier") != "code",
-                f"free text passed at code tier: {verdict}",
-            )
-            return f"chat step graded with Laya up: {verdict.get('status')} at {verdict.get('tier')}"
-        self.expect(bool(judged), "Laya is down and the chat step has no judge result")
-        judge = judged[0]["judge"]
-        step_verdict = judged[0].get("verdict") or {}
         self.expect(
-            step_verdict.get("tier") == "judge"
-            and step_verdict.get("status") == "pass",
-            f"Laya is down, the judged step verdict is {step_verdict}",
-        )
-        self.expect(
-            verdict.get("status") in ("pass", "uncertain"),
-            f"Laya is down, the scenario verdict is {verdict}",
+            verdict.get("status") == "pass" and verdict.get("tier") == "code",
+            f"the chat scenario should pass at code tier, got {verdict}",
         )
         probe_only = [
             item
@@ -711,15 +708,13 @@ class Smoke:
             for item in probe_only
             if (item.get("verdict") or {}).get("status") == "pass"
         ]
-        self.expect(bool(probe_only), "the run has no probe-only invariant scenario")
-        self.expect(
-            not passed, f"without Laya these passed with no reference: {passed}"
-        )
+        if not self.state.laya_reachable:
+            self.expect(
+                not passed, f"without Laya these passed with no reference: {passed}"
+            )
         return (
-            f"step graded by judge {judge.get('model')}: {step_verdict.get('status')}; scenario "
-            f"{verdict.get('status')} at {verdict.get('tier')} ({verdict.get('reason')}); "
-            f"{len(probe_only)} probe-only invariant scenarios fell through to "
-            f"{sorted({(item.get('verdict') or {}).get('status') for item in probe_only})}, none passed"
+            f"chat scenario passed at code tier; {len(probe_only)} probe-only invariant "
+            f"scenarios, {len(passed)} passed"
         )
 
     def browser_scenario(self) -> str:
@@ -781,7 +776,7 @@ class Smoke:
                 "opinion": "app_bug",
                 "root_cause": "GET /api/rooms drops the status filter when dirty_filter_ignored is on",
                 "confidence": "high",
-                "files": [{"path": "worker/tests/fake_target/app.py"}],
+                "files": [{"path": "demo/tessa_demo/app.py"}],
             },
         }
         response = self.client().post(
@@ -910,7 +905,7 @@ class Smoke:
             ("seed gate", self.seed_gate),
             ("oracle gold point", self.oracle_gold_point),
             ("expect_db", self.expect_db_check),
-            ("judged step", self.judged_step),
+            ("chat step", self.chat_step),
             ("browser scenario", self.browser_scenario),
             ("finding and repro", self.finding_with_repro),
             ("explanation", self.post_explanation),

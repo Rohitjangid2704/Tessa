@@ -38,7 +38,13 @@ interface PromoteFormProps {
   onClose: () => void;
 }
 
-function PromoteForm({ findingTitle, promote, onTitleEdited, onSubmit, onClose }: PromoteFormProps) {
+function PromoteForm({
+  findingTitle,
+  promote,
+  onTitleEdited,
+  onSubmit,
+  onClose,
+}: PromoteFormProps) {
   const titleId = useId();
   const hintId = useId();
   const errorId = useId();

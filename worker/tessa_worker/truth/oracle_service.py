@@ -19,7 +19,7 @@ from tessa_api.schemas.oracles import GoldPoint
 from tessa_api.schemas.temporal import ExecuteOracleQueryResult, RenderExpectedSentenceResult
 from tessa_api.services.oracle_params import validate_oracle_params
 from tessa_api.services.vault import Vault
-from tessa_worker.adapters.auth import ResolvedEnvironment, load_environment
+from tessa_worker.adapters.auth import ResolvedEnvironment, load_run_environment
 from tessa_worker.adapters.errors import AdapterError
 from tessa_worker.adapters.redact import Redactor
 from tessa_worker.settings import WorkerSettings
@@ -146,14 +146,18 @@ class OracleService:
             )
         )
 
-    async def load_subject(self, template: OracleTemplateRow) -> OracleSubject:
+    async def load_subject(
+        self, template: OracleTemplateRow, run_id: uuid.UUID | None = None
+    ) -> OracleSubject:
         async with self.session_factory() as session:
             bundle = await session.get(BundleRow, template.bundle_id)
             if bundle is None or bundle.manifest is None:
                 raise OracleExecutionError(
                     OracleFailureCode.not_found, "the bundle of the oracle has no readable manifest"
                 )
-            environment = await load_environment(session, self.vault, template.target_id)
+            environment = await load_run_environment(
+                session, self.vault, template.target_id, run_id
+            )
         return OracleSubject(template, BundleManifest.model_validate(bundle.manifest), environment)
 
     def prepare_request(
@@ -241,7 +245,7 @@ class OracleService:
     async def execute(self, oracle_result_id: uuid.UUID) -> ExecuteOracleQueryResult:
         result, template = await self.read_result(oracle_result_id)
         try:
-            subject = await self.load_subject(template)
+            subject = await self.load_subject(template, result.run_id)
         except OracleExecutionError as error:
             attempt = Attempt(None, clipped(error.message))
         else:
@@ -277,7 +281,7 @@ class OracleService:
             return RenderExpectedSentenceResult(sentence=None, error=result.error)
         redactor = Redactor()
         try:
-            subject = await self.load_subject(template)
+            subject = await self.load_subject(template, result.run_id)
             redactor = redactor_for(subject)
             params = resolved_params(subject, result.params)
             rendered = await asyncio.to_thread(
@@ -313,7 +317,8 @@ class OracleService:
         params: Mapping[str, JsonValue],
         outcome: OracleOutcome,
     ) -> list[GoldPoint]:
-        subject = await self.load_subject(template)
+        result, _ = await self.read_result(outcome.result_id)
+        subject = await self.load_subject(template, result.run_id)
         redactor = redactor_for(subject)
         points = await asyncio.to_thread(
             evaluate_gold_points,
@@ -354,7 +359,7 @@ class OracleService:
     ) -> OracleOutcome:
         result_id = await self.create_result(template.id, params, run_id)
         try:
-            subject = await self.load_subject(template)
+            subject = await self.load_subject(template, run_id)
         except OracleExecutionError as error:
             await self.persist_attempt(result_id, Attempt(None, clipped(error.message)))
             return await self.settled_outcome(result_id)

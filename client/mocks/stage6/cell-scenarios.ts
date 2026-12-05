@@ -98,6 +98,9 @@ export function buildCellScenario(input: CellScenarioInput): Scenario {
     yaml: renderScenarioYaml(doc),
     parsed: JSON.parse(JSON.stringify(doc)) as Record<string, unknown>,
     synthetic: false,
+    broken_requirement: false,
+    in_shadow: false,
+    shadow_passes: 0,
     validation: { valid: true, errors: [], warnings: [] },
     provenance: {
       source: origin,

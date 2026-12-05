@@ -1,4 +1,4 @@
-import { spawn } from "node:child_process";
+import { execFileSync, spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { mkdir, mkdtemp, readFile, rm, stat, writeFile } from "node:fs/promises";
@@ -88,12 +88,13 @@ function hookText(stdout: string): string {
 describe("hooks.json", () => {
   const config = JSON.parse(readFileSync(join(pluginRoot, "hooks", "hooks.json"), "utf8"));
 
-  it("registers the three events in exec form with a five second timeout", () => {
-    expect(Object.keys(config.hooks)).toEqual(["SessionStart", "UserPromptSubmit", "Stop"]);
+  it("registers the four events in exec form with a five second timeout", () => {
+    expect(Object.keys(config.hooks)).toEqual(["SessionStart", "UserPromptSubmit", "Stop", "PreToolUse"]);
     const expected: Record<string, string> = {
       SessionStart: "session-start.mjs",
       UserPromptSubmit: "inbox.mjs",
       Stop: "session-stop.mjs",
+      PreToolUse: "push-guard.mjs",
     };
     for (const [event, script] of Object.entries(expected)) {
       const [group] = config.hooks[event];
@@ -104,6 +105,7 @@ describe("hooks.json", () => {
       expect(hook.timeout).toBeLessThanOrEqual(5);
     }
     expect(config.hooks.SessionStart[0].matcher).toBe("startup|resume");
+    expect(config.hooks.PreToolUse[0].matcher).toBe("Bash");
   });
 
   it("never puts the token or a url in a hook definition", () => {
@@ -344,6 +346,208 @@ describe("stop hook", () => {
     expect(outcome.code).toBe(0);
     expect(target.requests).toHaveLength(0);
     await target.close();
+  });
+});
+
+type PushFacts = { currentBranch: string | null; defaultBranch: string | null };
+
+const pushRules = (await import(pathToFileURL(join(SCRIPTS, "push-rules.mjs")).href)) as {
+  checkCommand: (command: string, readFacts: (directory: string | null) => PushFacts) => string | null;
+};
+
+describe("push guard rules", () => {
+  const onFixBranch: PushFacts = { currentBranch: "fix/abc12345", defaultBranch: "trunk" };
+  const verdict = (command: string, facts: PushFacts = onFixBranch) => pushRules.checkCommand(command, () => facts);
+
+  it.each([
+    "git push origin main",
+    "git push origin master",
+    "git push origin trunk",
+    "git push origin refs/heads/main",
+    "git push origin HEAD:main",
+    "git push origin HEAD:refs/heads/trunk",
+    "git push origin fix/abc12345:main",
+    "git push origin :main",
+    "git push --delete origin main",
+    "git -C ../repo push origin main",
+    "git -c user.name=x push origin main",
+    "git commit -m done && git push origin main",
+    "git add . ; git push origin main",
+    "echo done | git push origin main",
+    "FOO=1 git push origin main",
+    "sudo git push origin main",
+    "/usr/bin/git push origin main",
+    'bash -c "git push origin main"',
+    "bash -lc 'git status && git push origin main'",
+    "eval 'git push origin main'",
+  ])("denies a push to the default branch: %s", (command) => {
+    expect(verdict(command)).toMatch(/default branch/);
+  });
+
+  it.each([
+    "git push --force origin fix/abc12345",
+    "git push -f origin fix/abc12345",
+    "git push -fu origin fix/abc12345",
+    "git push origin fix/abc12345 --force",
+    "git push --force-with-lease origin fix/abc12345",
+    "git push --force-with-lease=fix/abc12345:0123456 origin fix/abc12345",
+    "git push --force-if-includes origin fix/abc12345",
+    "git push origin +fix/abc12345",
+    "git push origin +HEAD:fix/abc12345",
+    "git add . && git push --force",
+    "eval 'git push --force'",
+  ])("denies a forced push: %s", (command) => {
+    expect(verdict(command)).toMatch(/forced push/);
+  });
+
+  it.each(["git push --all origin", "git push --mirror", "git push origin 'refs/heads/*:refs/heads/*'"])(
+    "denies a push of every branch: %s",
+    (command) => {
+      expect(verdict(command)).toMatch(/every branch/);
+    },
+  );
+
+  it.each([
+    "git push -u origin fix/abc12345",
+    "git push origin fix/abc12345",
+    "git push origin fix/abc12345:fix/abc12345",
+    "git push origin main:fix/abc12345",
+    "git push origin HEAD",
+    "git push origin",
+    "git push",
+    "git push --tags origin",
+    "git push -o ci.skip origin fix/abc12345",
+    "git push origin fix/abc12345 --follow-tags",
+    "git push --no-verify origin fix/abc12345",
+    "git status && git log --oneline",
+    "git commit -m 'git push --force origin main'",
+    "echo git push origin main",
+    "gh pr create --draft --base main --head fix/abc12345",
+    "git pull origin main",
+    "git fetch origin main",
+  ])("lets this through: %s", (command) => {
+    expect(verdict(command)).toBeNull();
+  });
+
+  it.each([
+    ["on main", { currentBranch: "main", defaultBranch: null }, "git push"],
+    ["on master", { currentBranch: "master", defaultBranch: null }, "git push origin"],
+    ["on the default branch from origin/HEAD", { currentBranch: "trunk", defaultBranch: "trunk" }, "git push -u origin"],
+    ["with HEAD on main", { currentBranch: "main", defaultBranch: "main" }, "git push origin HEAD"],
+  ] as Array<[string, PushFacts, string]>)("denies a push without a branch while %s", (_name, facts, command) => {
+    expect(verdict(command, facts)).toMatch(/default branch/);
+  });
+
+  it("lets a bare push through when the current branch is unknown", () => {
+    expect(verdict("git push", { currentBranch: null, defaultBranch: null })).toBeNull();
+  });
+
+  it("asks for the facts of the folder named by git -C", () => {
+    const asked: Array<string | null> = [];
+    pushRules.checkCommand("git push origin fix/abc12345 && git -C other push origin fix/abc12345", (directory) => {
+      asked.push(directory);
+      return onFixBranch;
+    });
+    expect(asked).toEqual([null, "other"]);
+  });
+});
+
+describe("push guard hook", () => {
+  const GUARD = "push-guard.mjs";
+
+  function guardInput(command: string, cwd: string, tool = "Bash"): string {
+    return JSON.stringify({
+      session_id: SESSION,
+      hook_event_name: "PreToolUse",
+      tool_name: tool,
+      tool_input: { command },
+      cwd,
+      permission_mode: "default",
+    });
+  }
+
+  function createRepository(branch: string, remoteHead?: string): string {
+    const folder = join(directory, "repo");
+    execFileSync("git", ["init", "-q", "-b", branch, folder]);
+    if (remoteHead !== undefined) {
+      const git = (...args: string[]) =>
+        execFileSync("git", ["-C", folder, "-c", "user.name=Tessa", "-c", "user.email=tessa@example.test", "-c", "commit.gpgsign=false", ...args]);
+      git("commit", "-q", "--allow-empty", "-m", "first");
+      git("update-ref", `refs/remotes/origin/${remoteHead}`, "HEAD");
+      git("symbolic-ref", "refs/remotes/origin/HEAD", `refs/remotes/origin/${remoteHead}`);
+      git("switch", "-q", "-c", "fix/abc12345");
+    }
+    return folder;
+  }
+
+  function denied(stdout: string): { hookEventName: string; permissionDecision: string; permissionDecisionReason: string } {
+    return JSON.parse(stdout).hookSpecificOutput;
+  }
+
+  it("denies a push to a default branch with a reason the model can act on", async () => {
+    const folder = createRepository("fix/abc12345");
+    const outcome = await runScript(GUARD, guardInput("git push origin main", folder), pluginEnv());
+    expect(outcome.code).toBe(0);
+    expect(outcome.stderr).toBe("");
+    expect(denied(outcome.stdout)).toEqual({
+      hookEventName: "PreToolUse",
+      permissionDecision: "deny",
+      permissionDecisionReason: expect.stringMatching(/default branch \(main\).*draft pull request/),
+    });
+  });
+
+  it("denies a forced push", async () => {
+    const folder = createRepository("fix/abc12345");
+    const outcome = await runScript(GUARD, guardInput("git push --force origin fix/abc12345", folder), pluginEnv());
+    expect(outcome.code).toBe(0);
+    expect(denied(outcome.stdout).permissionDecision).toBe("deny");
+    expect(denied(outcome.stdout).permissionDecisionReason).toMatch(/forced push/);
+  });
+
+  it("says nothing for a normal push of the fix branch, other tools and other commands", async () => {
+    const folder = createRepository("fix/abc12345");
+    for (const [command, tool] of [
+      ["git push -u origin fix/abc12345", "Bash"],
+      ["git push", "Bash"],
+      ["git status", "Bash"],
+      ["git push origin main", "Read"],
+    ]) {
+      const outcome = await runScript(GUARD, guardInput(command as string, folder, tool), pluginEnv());
+      expect(outcome.code, `${tool} ${command}`).toBe(0);
+      expect(outcome.stdout, `${tool} ${command}`).toBe("");
+      expect(outcome.stderr, `${tool} ${command}`).toBe("");
+    }
+  });
+
+  it("denies a push without a branch while the current branch is main", async () => {
+    const folder = createRepository("main");
+    const outcome = await runScript(GUARD, guardInput("git push", folder), pluginEnv());
+    expect(denied(outcome.stdout).permissionDecision).toBe("deny");
+    expect(denied(outcome.stdout).permissionDecisionReason).toMatch(/default branch \(main\)/);
+  });
+
+  it("reads the default branch from origin/HEAD", async () => {
+    const folder = createRepository("trunk", "trunk");
+    const toDefault = await runScript(GUARD, guardInput("git push origin trunk", folder), pluginEnv());
+    expect(denied(toDefault.stdout).permissionDecisionReason).toMatch(/default branch \(trunk\)/);
+    const toFix = await runScript(GUARD, guardInput("git push origin fix/abc12345", folder), pluginEnv());
+    expect(toFix.stdout).toBe("");
+  });
+
+  it("exits 0 with no output on malformed and empty stdin, and never prints the token", async () => {
+    for (const stdin of ["{broken", "", "[1]", "null", JSON.stringify({ tool_name: "Bash" }), JSON.stringify({ tool_name: "Bash", tool_input: "git push --force" })]) {
+      const outcome = await runScript(GUARD, stdin, pluginEnv());
+      expect(outcome.code, stdin).toBe(0);
+      expect(outcome.stdout, stdin).toBe("");
+      expect(outcome.stdout + outcome.stderr).not.toContain(TOKEN);
+    }
+  });
+
+  it("answers within the time budget even when the folder is not a repository", async () => {
+    const outcome = await runScript(GUARD, guardInput("git push origin fix/abc12345", join(directory, "missing")), pluginEnv());
+    expect(outcome.code).toBe(0);
+    expect(outcome.stdout).toBe("");
+    expect(outcome.milliseconds).toBeLessThan(5000);
   });
 });
 

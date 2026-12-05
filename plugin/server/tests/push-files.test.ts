@@ -24,9 +24,9 @@ describe("push configuration", () => {
     expect(mcp.mcpServers.tessa.env.TESSA_CHANNEL).toBe("${user_config.channel}");
   });
 
-  it("ships the three hook scripts and the shared helper, using only node built-ins", () => {
+  it("ships the four hook scripts, the push rules and the shared helper, using only node built-ins", () => {
     const scripts = readdirSync(join(pluginRoot, "scripts"));
-    for (const name of ["session-start.mjs", "inbox.mjs", "session-stop.mjs", "hook-common.mjs"]) {
+    for (const name of ["session-start.mjs", "inbox.mjs", "session-stop.mjs", "push-guard.mjs", "push-rules.mjs", "hook-common.mjs"]) {
       expect(scripts).toContain(name);
       const text = readFileSync(join(pluginRoot, "scripts", name), "utf8");
       for (const match of text.matchAll(/from "([^"]+)"/g)) {

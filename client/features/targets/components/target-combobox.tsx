@@ -2,11 +2,10 @@
 
 import { Check } from "lucide-react";
 import { useEffect, useId, useState, type KeyboardEvent } from "react";
-import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import type { TargetTier } from "../types";
-import { TierChip } from "./tier-chip";
+import { describeTargetOption } from "./target-select";
 
 export interface TargetComboboxOption {
   id: string;
@@ -69,7 +68,9 @@ export function TargetListbox({
 
   useEffect(() => {
     if (activeId !== null) {
-      document.getElementById(optionDomId(baseId, activeId))?.scrollIntoView?.({ block: "nearest" });
+      document
+        .getElementById(optionDomId(baseId, activeId))
+        ?.scrollIntoView?.({ block: "nearest" });
     }
   }, [activeId, baseId]);
 
@@ -175,9 +176,7 @@ export function TargetListbox({
                 >
                   {selected ? <Check className="size-3" /> : null}
                 </span>
-                <span className="min-w-0 flex-1 truncate">{option.name}</span>
-                {option.archived ? <Badge variant="outline">Archived</Badge> : null}
-                <TierChip tier={option.tier} />
+                <span className="min-w-0 flex-1 truncate">{describeTargetOption(option)}</span>
               </li>
             );
           })}

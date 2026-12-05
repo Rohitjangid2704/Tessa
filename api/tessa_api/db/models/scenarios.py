@@ -3,7 +3,7 @@ from datetime import datetime
 from typing import Any
 
 from pgvector.sqlalchemy import Vector
-from sqlalchemy import ForeignKey, Index, Integer, Text, func
+from sqlalchemy import Boolean, ForeignKey, Index, Integer, Text, func
 from sqlalchemy import text as sql_text
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -48,6 +48,11 @@ class ScenarioRow(Base):
     origin: Mapped[ScenarioOrigin] = mapped_column(StrEnumType(ScenarioOrigin))
     status: Mapped[ScenarioStatus] = mapped_column(StrEnumType(ScenarioStatus))
     version: Mapped[int] = mapped_column(Integer, server_default=sql_text("1"))
+    broken_requirement: Mapped[bool] = mapped_column(
+        Boolean, default=False, server_default=sql_text("false")
+    )
+    in_shadow: Mapped[bool] = mapped_column(Boolean, default=True, server_default=sql_text("true"))
+    shadow_passes: Mapped[int] = mapped_column(Integer, default=0, server_default=sql_text("0"))
     yaml: Mapped[str] = mapped_column(Text)
     parsed: Mapped[dict[str, Any]] = mapped_column()
     validation: Mapped[dict[str, Any]] = mapped_column()

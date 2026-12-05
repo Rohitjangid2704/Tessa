@@ -16,7 +16,7 @@ from tessa_api.schemas.runs import ClockSnapshot
 from tessa_api.schemas.scenario import ANONYMOUS_IDENTITY, HttpMethod, HttpStep, RequestSpec
 from tessa_api.schemas.steps import HttpStepResponse
 from tessa_api.services.vault import Vault
-from tessa_worker.adapters.auth import AccessResolver, ResolvedEnvironment, load_environment
+from tessa_worker.adapters.auth import AccessResolver, ResolvedEnvironment, load_run_environment
 from tessa_worker.adapters.base import Adapter, ClockPinning
 from tessa_worker.adapters.context import (
     AdapterContext,
@@ -187,6 +187,7 @@ class ClockResolver:
         target_id: uuid.UUID,
         bundle_id: uuid.UUID | None,
         base_url_override: str | None = None,
+        run_id: uuid.UUID | None = None,
     ) -> ClockSnapshot:
         at = self.now()
         async with self.session_factory() as session:
@@ -195,7 +196,7 @@ class ClockResolver:
             hook = pin_clock_hook(manifest) if manifest else None
             if manifest is None or hook is None:
                 return ClockSnapshot(mode="real", at=at)
-            environment = await load_environment(session, self.vault, target_id)
+            environment = await load_run_environment(session, self.vault, target_id, run_id)
         try:
             environment = override_environment(manifest, environment, base_url_override)
         except OverrideNotApplicableError as error:

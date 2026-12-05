@@ -146,6 +146,7 @@ def test_the_worker_compose_service_pins_stub_models_off_and_holds_no_provider_k
     text = COMPOSE_PATH.read_text(encoding="utf-8")
     environment = yaml.safe_load(text)["services"]["worker"]["environment"]
     assert environment["TESSA_STUB_MODELS"] == "false"
-    assert "API_KEY" not in text
+    key_lines = [line.strip() for line in text.splitlines() if "API_KEY" in line]
+    assert all(line.endswith(":-}") for line in key_lines)  # passed on from the root .env, no value
     dockerfile = (REPO_ROOT / "worker" / "Dockerfile").read_text(encoding="utf-8")
     assert "COPY --chown=tessa:tessa probes/ /app/probes/" in dockerfile

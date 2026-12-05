@@ -1,7 +1,6 @@
 import { NextResponse } from "next/server";
 import type { NextFetchEvent, NextMiddleware, NextRequest } from "next/server";
 import { auth } from "@/auth";
-import { resolveSsoConfig } from "@/lib/auth/sso-config";
 import { clientEnv } from "@/lib/env.client";
 import { getServerEnv } from "@/lib/env.server";
 import {
@@ -22,13 +21,11 @@ const withAuthGate = auth as unknown as AuthGateWrapper;
 
 function respondWithContentSecurityPolicy(request: NextRequest): NextResponse {
   const env = getServerEnv();
-  const sso = resolveSsoConfig(env);
   const nonce = createNonce();
   const policy = buildContentSecurityPolicy({
     nonce,
     isDevelopment: process.env.NODE_ENV === "development",
     apiOrigin: originOf(clientEnv.NEXT_PUBLIC_API_URL),
-    formActionOrigins: sso ? [originOf(sso.issuer)] : [],
   });
   const headerName = cspHeaderName(env.CSP_ENFORCE);
 

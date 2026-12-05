@@ -11,6 +11,7 @@ from tessa_api.schemas.enums import (
     VerdictStatus,
     VerdictTier,
 )
+from tessa_api.schemas.measure import CaseMeasure
 
 
 def to_utc(value: datetime) -> datetime:
@@ -81,6 +82,11 @@ class Verdict(BaseModel):
     reason_code: str | None = Field(description="stable machine readable reason")
     reason: str | None = Field(description="short human readable reason")
     skip_reason: SkipReason | None = Field(description="set exactly when status is skipped")
+    measure: CaseMeasure | None = Field(
+        default=None,
+        exclude_if=lambda value: value is None,
+        description="the measured rate and failing cases of a scenario over a table of cases",
+    )
 
 
 class Budget(BaseModel):

@@ -25,7 +25,8 @@ function earlierVersion(entry: ScenarioRecord, version: number): ScenarioVersion
   const { scenario } = entry;
   const stepsBack = scenario.version - version;
   const doc = cloneDoc(scenario.parsed);
-  const timeout = typeof doc.timeout_seconds === "number" ? doc.timeout_seconds : DEFAULT_TIMEOUT_SECONDS;
+  const timeout =
+    typeof doc.timeout_seconds === "number" ? doc.timeout_seconds : DEFAULT_TIMEOUT_SECONDS;
   doc.timeout_seconds = Math.max(MIN_TIMEOUT_SECONDS, timeout - stepsBack * TIMEOUT_STEP_SECONDS);
   const createdAt = plusSeconds(scenario.created_at, (version - 1) * VERSION_STEP_SECONDS);
   return {
@@ -180,8 +181,7 @@ export class ScenarioEditStore {
     const legacy = isRecord(scenario.provenance) ? scenario.provenance : null;
     const bundle = this.state.stageOne.findBundle(scenario.bundle_id)?.bundle;
     const bundleVersion =
-      bundle?.version ??
-      (typeof legacy?.bundle_version === "number" ? legacy.bundle_version : 1);
+      bundle?.version ?? (typeof legacy?.bundle_version === "number" ? legacy.bundle_version : 1);
     const base: ScenarioProvenance = {
       bundle_id: scenario.bundle_id,
       bundle_version: bundleVersion,
@@ -192,9 +192,6 @@ export class ScenarioEditStore {
       generator: generatorFromLegacy(entry, legacy),
       prompt_issue_id:
         scenario.origin === "authored" ? stableId("prompt_issue", "author", scenario.id) : null,
-      replay_id:
-        legacyPart(legacy, "replay_id") ??
-        (scenario.origin === "replay" ? stableId("replay", "provenance", scenario.id) : null),
       ticket_url: scenario.origin === "promoted_finding" ? TICKET_URL : null,
     };
     return { ...base, ...seededProvenanceOf(scenario.id) };

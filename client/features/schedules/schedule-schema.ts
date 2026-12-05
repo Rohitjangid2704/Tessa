@@ -35,8 +35,7 @@ function resolveReference(root: JsonObject, reference: string): JsonObject {
 }
 
 function flattenProperty(root: JsonObject, property: JsonObject): JsonObject {
-  const referenced =
-    typeof property.$ref === "string" ? resolveReference(root, property.$ref) : {};
+  const referenced = typeof property.$ref === "string" ? resolveReference(root, property.$ref) : {};
   const alternatives = Array.isArray(property.anyOf) ? property.anyOf : [];
   const concrete = alternatives.filter(
     (alternative): alternative is JsonObject =>

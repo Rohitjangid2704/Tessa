@@ -10,7 +10,10 @@ export type HeadlineProps = {
   className?: string;
 };
 
-function powerPercent(power: number): string {
+function powerPercent(power: number | null): string {
+  if (power === null) {
+    return "not measured";
+  }
   return `${Math.round(Math.min(1, Math.max(0, power)) * PERCENT)}%`;
 }
 
@@ -32,9 +35,7 @@ export function Headline({ summary, className }: HeadlineProps) {
       </div>
       <p className="text-lg font-semibold">{headline.text}</p>
       {headline.survivorNames.length === 0 ? null : (
-        <p className="text-sm text-muted-foreground">
-          {describeSurvivors(headline.survivorNames)}
-        </p>
+        <p className="text-sm text-muted-foreground">{describeSurvivors(headline.survivorNames)}</p>
       )}
     </div>
   );

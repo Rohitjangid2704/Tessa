@@ -21,6 +21,7 @@ from tessa_api.services.findings.events import (
     updated_event,
 )
 from tessa_api.services.findings.lifecycle import Changes, move_to, status_after_occurrence
+from tessa_api.services.findings.verification import clear_verification
 
 POSSIBLE_DUPLICATE_KEY = "possible_duplicate_of"
 DEDUPE_KEY = "dedupe"
@@ -200,14 +201,16 @@ class BatchUpsert:
         now = datetime.now(UTC)
         row.last_seen_run_id = self.run_id
         row.last_seen_at = now
+        changes: Changes = {}
         moved = status_after_occurrence(row.status)
-        if moved is row.status:
-            return
-        changes: Changes = {"status": (row.status.value, moved.value)}
-        move_to(row, moved, now)
-        self.events.append(updated_event(row.id, changes))
-        if moved is FindingStatus.new:
-            self.reopened.add(row.id)
+        if moved is not row.status:
+            changes["status"] = (row.status.value, moved.value)
+            move_to(row, moved, now)
+            if moved is FindingStatus.new:
+                self.reopened.add(row.id)
+        changes.update(clear_verification(row))
+        if changes:
+            self.events.append(updated_event(row.id, changes))
 
     async def refresh_counts(self) -> None:
         for finding_id, row in self.touched.items():

@@ -58,9 +58,7 @@ export function BundleDropZone({ intake, disabled = false }: BundleDropZoneProps
         description={
           <>
             <p>{limitText}</p>
-            <p>
-              manifest.yaml must be at the root of the zip or directly inside a Tessa folder.
-            </p>
+            <p>manifest.yaml must be at the root of the zip or directly inside a Tessa folder.</p>
           </>
         }
         extensions={ZIP_EXTENSIONS}

@@ -1,7 +1,7 @@
 import { Badge } from "@/components/ui/badge";
 import { renderAdapterRequest } from "@/features/steps/adapter-views/registry";
 import type {
-  AnyStepRequest,
+  StepRequest,
   BrowserStepRequest,
   HttpStepRequest,
   SseStepRequest,
@@ -66,7 +66,7 @@ function BrowserRequestDetails({ request }: { request: BrowserStepRequest }) {
   );
 }
 
-function RequestDetails({ request }: { request: AnyStepRequest }) {
+function RequestDetails({ request }: { request: StepRequest }) {
   switch (request.kind) {
     case "http":
     case "sse":

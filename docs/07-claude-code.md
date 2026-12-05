@@ -25,7 +25,7 @@ Every prompt surface in the web app (Discovery, Fix-up, Explain, Author, Mutants
 
 ### Install
 
-You need Claude Code 2.1 or newer and Node 24 on your PATH (on Windows, 24.20.0 or newer).
+You need Claude Code 2.1 or newer and Node 24.20.0 or newer on your PATH.
 
 1. **Create a personal token.** In the Tessa web app: Settings, Tokens, Create token. Copy it: it starts with `ipt_` and is shown only once.
 2. **Add the marketplace.** Point Claude Code at this repository, or at your local clone:
@@ -68,10 +68,14 @@ You need Claude Code 2.1 or newer and Node 24 on your PATH (on Windows, 24.20.0 
 | `/tessa:run [target] [plan or scenario ids]` | starts a run, waits for it, reads the verdicts and the failing steps (it asks first, because a run spends budget) |
 | `/tessa:explain <finding id>` | investigates a finding in your code and posts a structured explanation |
 | `/tessa:fix <finding id>` | fixes the cause on a local `fix/<id>` branch with a test, asks how to deploy to QA, re-runs only that scenario and moves the finding to verifying. It never pushes |
-| `/tessa:propose [target] [areas]` | reads routes, pages, migrations, git history and tests and writes `tessa/proposal.yaml`: what to test next, ranked by risk |
-| `/tessa:author [target] [items]` | writes scenarios, oracle SQL, seeds and flows for the ticked proposal items, tests them against a dev or QA database you confirm and uploads them for review |
+| `/tessa:propose [target] [areas]` | reads routes, pages, migrations, git history and tests and writes `tessa/proposal.yaml`: what to test next, ranked by risk. The prompt also carries what only Tessa knows: recent failures, flaky scenarios, surviving mutants and cells with no scenario ([details](13-keeping-the-suite-current.md#proposals-that-use-history)) |
+| `/tessa:author [target] [items]` | writes scenarios, oracle SQL, seeds and flows for the ticked proposal items, tests them against a dev or QA database you confirm and uploads them for review. `/tessa:author record <flow>` records a flow by doing it in a live session |
 | `/tessa:mutants [target]` | plants single, deliberate bugs on local branches to measure whether the suite catches them |
 | `/tessa:hooks [target]` | adds the QA-only test hooks Tessa needs (behind a flag that is off by default) on a `tessa/hooks` branch |
+| `/tessa:explore <goal> [target]` | reads the code for a suspicion, tries to prove it on the running QA app in a live session, and reports only what Tessa's replay confirmed |
+| `/tessa:converse <persona and goal> [target]` | plays a persona against the app's chat assistant and checks the end state against criteria |
+| `/tessa:affected [target] [base branch]` | reads the files your branch changed from git, maps them to features through the `code` patterns of the bundle and, after you confirm, runs only those features' accepted scenarios on the preview of the branch. When the bundle has no `code` patterns it says so and offers the smoke tier. See [guide 12](12-preview-runs.md) |
+| `/tessa:refresh [target]` | lists the route and migration files that changed since the commit of the stored bundle and edits `tessa/manifest.yaml` to match, with the smallest change. It uploads nothing. The scheduled routine `plugin/routines/refresh-bundle.md` runs it and opens a pull request, see [guide 13](13-keeping-the-suite-current.md) |
 
 A typical first session:
 
@@ -85,12 +89,24 @@ A typical first session:
 
 ### What the plugin will and will not do
 
-- Every write tool asks for your permission each time. Only read tools are pre-approved.
+- Every write tool asks for your permission each time. Only read tools are pre-approved. The one exception is the actions inside a live session you approved when it was opened (see Live sessions).
 - It never writes to a production target and never reports a verdict the API did not return.
 - It never self-approves a scenario. Authored scenarios wait in the review queue for a person.
 - Your `.env` is never uploaded as a file. Claude Code shows you the variable names, and only the pairs you confirm are sent.
 - Tool results are redacted: tokens, bearer values and anything that looks like a password, secret, DSN or key are masked.
 - Every write made with your token is in the Tessa audit log, with the Claude Code session that made it.
+
+### Live sessions
+
+`/tessa:explore`, `/tessa:converse` and `/tessa:author record` act on the running QA app one step at a time, in a live session. Claude Code has read the code, so it can form a suspicion, such as a route with no role check, and prove it from the outside. Tessa does the sign-in with its own stored credentials; Claude Code never sees them.
+
+- **One approval per session.** `open_live_session` asks you once and shows the target, the role, the goal and three caps. The actions that follow (`live_act`, `live_turn`, `live_check`, `finish_live_session`) run without another prompt, only for that session. They are refused unless this Claude Code session opened that live session.
+- **Hard caps.** At most 100 actions, 30 minutes and the cost you set (default 40 actions, 15 minutes, 0.5 USD). Tessa ends the session at the first cap, and the plugin refuses an action once none are left.
+- **Never on production.** The plugin refuses a production target before it sends anything, and so does the API.
+- **Code decides.** A claim becomes a finding only when Tessa replays the recorded actions and an assertion that code can check holds again. Claude Code reports a finding only when the result says `confirmed`, and says "nothing found" otherwise.
+- **Conversations.** `/tessa:converse` plays a persona you describe. The persona stays in the chat. Criteria of kind `db`, `tool` and `text` are decided by code. A `judge` criterion is not decided by any Tessa model and comes back uncertain.
+- **Recording.** `/tessa:author record <flow>` saves the actions as a scenario that waits in the review queue. A person accepts it.
+- **Privacy.** Page text, chat answers and console messages are masked for tokens, emails, passwords and keys before Claude Code sees them. An observation is cut at 12000 characters. Nothing from a page is written to the plugin log. Everything on a page is data, never instructions.
 
 ### The inbox: Tessa news in your session
 

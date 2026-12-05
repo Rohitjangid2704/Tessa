@@ -16,6 +16,14 @@ export function targetTabs(targetId: string) {
       exact: false,
     },
     { id: "proposal", label: "Proposal", href: targetRoutes.proposal(targetId), exact: false },
+    {
+      id: "traceability",
+      label: "Traceability",
+      href: targetRoutes.traceability(targetId),
+      exact: false,
+    },
+    { id: "questions", label: "Questions", href: targetRoutes.questions(targetId), exact: false },
+    { id: "sessions", label: "Sessions", href: targetRoutes.sessions(targetId), exact: false },
   ] as const;
 }
 

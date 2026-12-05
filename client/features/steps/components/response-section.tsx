@@ -2,8 +2,8 @@ import { TriangleAlert } from "lucide-react";
 import { renderAdapterResponse } from "@/features/steps/adapter-views/registry";
 import { describeSseClosedBy, formatCount } from "@/features/steps/format";
 import type {
-  AnyStepRequest,
-  AnyStepResponse,
+  StepRequest,
+  StepResponse,
   HttpStepResponse,
   SseStepResponse,
   Step,
@@ -28,7 +28,9 @@ function HttpBody({ body, bodyText }: { body: unknown; bodyText: string | null }
 function HttpResponseDetails({ response }: { response: HttpStepResponse }) {
   return (
     <div data-slot="http-response" className="flex flex-col gap-4">
-      <FactList facts={[{ label: "Status", value: <HttpStatusBadge status={response.status} /> }]} />
+      <FactList
+        facts={[{ label: "Status", value: <HttpStatusBadge status={response.status} /> }]}
+      />
       <HeadersBlock headers={response.headers} />
       <Subsection title="Body">
         <HttpBody body={response.body} bodyText={response.body_text} />
@@ -67,8 +69,8 @@ function SseResponseDetails({ response }: { response: SseStepResponse }) {
 }
 
 interface ResponseDetailsProps {
-  response: AnyStepResponse;
-  request: AnyStepRequest | null;
+  response: StepResponse;
+  request: StepRequest | null;
 }
 
 function ResponseDetails({ response, request }: ResponseDetailsProps) {

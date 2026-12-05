@@ -73,6 +73,7 @@ def document(**overrides: Any) -> str:
         "family": "smart-log",
         "role": "staff",
         "interface_id": "chat_sse",
+        "from_code": True,
         "steps": [
             {
                 "adapter": "sse",

@@ -168,7 +168,7 @@ describe("TargetSettingsCard production switch", () => {
 
     await user.click(toggle);
 
-    await waitFor(() => expect(screen.getByRole("switch")).toBeChecked());
+    await waitFor(() => expect(toggle).toBeChecked());
     expect(bodies).toEqual([{ allow_production: true }]);
   });
 
@@ -182,9 +182,61 @@ describe("TargetSettingsCard production switch", () => {
     const user = userEvent.setup();
     renderWithProviders(<LiveSettings id={STAGE_ONE_IDS.liveShop} />);
 
-    await user.click(await screen.findByRole("switch"));
+    const toggle = await screen.findByRole("switch", {
+      name: "Allow runs against this target while it is production",
+    });
+    await user.click(toggle);
 
     expect(await screen.findByText("Your role cannot change this setting.")).toBeInTheDocument();
-    expect(screen.getByRole("switch")).not.toBeChecked();
+    expect(toggle).not.toBeChecked();
+  });
+});
+
+describe("TargetSettingsCard push switch", () => {
+  const PUSH_LABEL = "Let the fix loop push a branch and open a draft pull request";
+
+  it("is hidden from a member", async () => {
+    renderWithProviders(<LiveSettings />);
+
+    await screen.findByLabelText("Name");
+    expect(screen.queryByRole("switch", { name: PUSH_LABEL })).not.toBeInTheDocument();
+  });
+
+  it("is off by default and lets an admin turn it on", async () => {
+    await signInAs(ADMIN_USER);
+    const bodies: unknown[] = [];
+    server.use(
+      http.patch("*/api/v1/targets/:target_id", async ({ request }) => {
+        bodies.push(await request.clone().json());
+        return undefined;
+      }),
+    );
+    const user = userEvent.setup();
+    renderWithProviders(<LiveSettings />);
+    const toggle = await screen.findByRole("switch", { name: PUSH_LABEL });
+    expect(toggle).not.toBeChecked();
+    expect(screen.getByText(/never the default branch/)).toBeInTheDocument();
+
+    await user.click(toggle);
+
+    await waitFor(() => expect(toggle).toBeChecked());
+    expect(bodies).toEqual([{ allow_push: true }]);
+  });
+
+  it("shows a failure to change the switch and leaves it off", async () => {
+    await signInAs(ADMIN_USER);
+    server.use(
+      http.patch("*/api/v1/targets/:target_id", () =>
+        HttpResponse.json(ERROR_BODY("role_required", "Admin only"), { status: 403 }),
+      ),
+    );
+    const user = userEvent.setup();
+    renderWithProviders(<LiveSettings />);
+    const toggle = await screen.findByRole("switch", { name: PUSH_LABEL });
+
+    await user.click(toggle);
+
+    expect(await screen.findByText("Your role cannot change this setting.")).toBeInTheDocument();
+    expect(toggle).not.toBeChecked();
   });
 });

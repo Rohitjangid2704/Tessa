@@ -1,6 +1,5 @@
-import type { DashboardSummaryExtended, LastNightly } from "@/lib/api/types";
+import type { DashboardSummary, LastNightly } from "@/lib/api/types";
 import type { ApiContext } from "../handlers/api";
-import { liveProbes } from "../stage10/live-probes-store";
 import { STAGE_ONE_IDS } from "../stage1/seed";
 import type { RunEntry } from "../stage2/store";
 import { stageTwo } from "../stage2/support";
@@ -42,7 +41,7 @@ function lastNightlyOf(context: ApiContext, candidates: readonly RunEntry[]): La
 export function buildDashboardSummary(
   context: ApiContext,
   targetId: string | undefined,
-): DashboardSummaryExtended {
+): DashboardSummary {
   const candidates = stageTwo(context).runs.filter(
     (entry) => targetId === undefined || entry.run.target_id === targetId,
   );
@@ -55,6 +54,5 @@ export function buildDashboardSummary(
     suite_power: mutation.total === 0 ? null : mutation.suite_power,
     kappa: stageEight.kappa,
     last_runs: [...candidates].sort(newestFirst).slice(0, DASHBOARD_LAST_RUNS).map(toRunSummary),
-    live_probes: liveProbes.read(),
   };
 }

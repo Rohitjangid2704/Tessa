@@ -157,7 +157,11 @@ export function StatusMenu({ scenario }: StatusMenuProps) {
               }}
             >
               {change.isPending ? (
-                <LoaderCircle aria-hidden="true" data-icon="inline-start" className="animate-spin" />
+                <LoaderCircle
+                  aria-hidden="true"
+                  data-icon="inline-start"
+                  className="animate-spin"
+                />
               ) : null}
               {pending?.label}
             </AlertDialogAction>

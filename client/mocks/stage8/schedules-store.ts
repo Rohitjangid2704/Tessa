@@ -44,7 +44,7 @@ function seededSchedules(): Schedule[] {
       timezone: "America/New_York",
       enabled: true,
       budget: { max_usd: 3, max_minutes: 20 },
-      notify: { slack: true, email: ["qa-lead@example.test"] },
+      notify: { slack: true },
       temporal_schedule_id: temporalScheduleIdOf(SCHEDULE_IDS.nightly),
       last_run_id: STAGE_TWO_IDS.runs.completed,
       next_run_at: null,
@@ -57,7 +57,7 @@ function seededSchedules(): Schedule[] {
       timezone: "Europe/Berlin",
       enabled: false,
       budget: null,
-      notify: { slack: false, email: [] },
+      notify: { slack: false },
       temporal_schedule_id: temporalScheduleIdOf(SCHEDULE_IDS.weekly),
       last_run_id: null,
       next_run_at: null,
@@ -70,7 +70,7 @@ function seededSchedules(): Schedule[] {
       timezone: "UTC",
       enabled: true,
       budget: null,
-      notify: { slack: true, email: [] },
+      notify: { slack: true },
       temporal_schedule_id: temporalScheduleIdOf(SCHEDULE_IDS.commit),
       last_run_id: null,
       next_run_at: null,
@@ -89,7 +89,7 @@ export function viewOfSchedule(schedule: Schedule, now: Date = new Date()): Sche
   return {
     ...schedule,
     budget: schedule.budget === null ? null : { ...schedule.budget },
-    notify: { slack: schedule.notify.slack, email: [...schedule.notify.email] },
+    notify: { slack: schedule.notify.slack },
     next_run_at: nextRunOf(schedule, now),
   };
 }

@@ -1,10 +1,15 @@
 import pytest
 
+from tessa_api.schemas.enums import StepFailureCode
 from tessa_api.schemas.scenario import BrowserStep, BrowserTarget
+from tessa_api.schemas.steps import DomStateObservation
 from tessa_worker.adapters.browser_steps import (
+    FailureNote,
     StepFailure,
     console_level,
     exact_selector,
+    expectation_failure,
+    failure_code_for,
     navigation_url,
     normalise_text,
     origin_of,
@@ -102,3 +107,35 @@ def test_page_text_is_compared_without_case_and_spacing() -> None:
     assert page_shows(page, "open issues: 3")
     assert page_shows(page, "ROOMS open")
     assert not page_shows(page, "closed issues")
+
+
+def test_an_element_state_maps_onto_a_failure_code() -> None:
+    assert failure_code_for("missing") is StepFailureCode.element_missing
+    assert failure_code_for("hidden") is StepFailureCode.element_not_visible
+    assert failure_code_for("visible") is StepFailureCode.other
+
+
+def wait_for_visible(*selectors: str) -> BrowserStep:
+    return browser_step(
+        "wait_for",
+        expect={"dom_state": {"visible": [{"selector": selector} for selector in selectors]}},
+    )
+
+
+def test_a_wait_for_names_the_first_expected_element_that_is_not_visible() -> None:
+    observed = DomStateObservation(
+        text_found={},
+        elements={"selector=#a": "visible", "selector=#b": "hidden", "selector=#c": "missing"},
+    )
+    note = expectation_failure(wait_for_visible("#a", "#b", "#c"), observed)
+    assert note == FailureNote(StepFailureCode.element_not_visible, "selector=#b")
+
+
+def test_a_wait_for_that_failed_on_text_names_no_element() -> None:
+    observed = DomStateObservation(text_found={"x": False}, elements={"selector=#a": "visible"})
+    assert expectation_failure(wait_for_visible("#a"), observed) == FailureNote(
+        StepFailureCode.other, None
+    )
+    assert expectation_failure(wait_for_visible("#a"), None) == FailureNote(
+        StepFailureCode.other, None
+    )

@@ -44,7 +44,6 @@ export const AUDIT_ACTION_LABELS: Record<AuditAction, string> = {
   secret_set: "Secret set",
   secret_deleted: "Secret deleted",
   allow_production_changed: "Production access changed",
-  allow_jev_changed: "Jev access changed",
   token_created: "Token created",
   token_revoked: "Token revoked",
   personal_token_write: "Write with a personal token",

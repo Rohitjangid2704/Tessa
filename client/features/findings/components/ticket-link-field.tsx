@@ -82,7 +82,13 @@ function TicketLinkEditor({ findingId, initialUrl, onClose }: TicketLinkEditorPr
           ) : null}
           Save link
         </Button>
-        <Button type="button" variant="outline" size="sm" disabled={update.isPending} onClick={onClose}>
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          disabled={update.isPending}
+          onClick={onClose}
+        >
           Cancel
         </Button>
         {initialUrl === "" ? null : (
@@ -130,14 +136,16 @@ export function TicketLinkField({ finding }: TicketLinkFieldProps) {
       ) : safeUrl === null ? (
         <p className="min-w-0 text-sm wrap-anywhere">
           {finding.ticket_url}
-          <span className="ml-1 text-muted-foreground">(not a web link, so it is not clickable)</span>
+          <span className="ml-1 text-muted-foreground">
+            (not a web link, so it is not clickable)
+          </span>
         </p>
       ) : (
         <a
           href={safeUrl}
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex min-w-0 items-center gap-1 text-sm font-medium text-primary underline underline-offset-4 wrap-anywhere"
+          className="inline-flex min-w-0 items-center gap-1 text-sm font-medium wrap-anywhere text-primary underline underline-offset-4"
         >
           {finding.ticket_url}
           <ExternalLink aria-hidden="true" className="size-3.5 shrink-0" />

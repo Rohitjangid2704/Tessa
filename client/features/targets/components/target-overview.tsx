@@ -8,6 +8,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useHydrated } from "@/lib/use-hydrated";
 import { targetQuery } from "../queries";
 import { LatestBundleCard } from "./latest-bundle-card";
+import { SetupChecklist } from "./setup-checklist";
 import { PromptHistory } from "./prompt-history";
 import { TargetDangerZone } from "./target-danger-zone";
 import { TargetSettingsCard } from "./target-settings-card";
@@ -36,6 +37,7 @@ export function TargetOverview({ targetId }: { targetId: string }) {
   return (
     <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start">
       <div className="flex min-w-0 flex-col gap-6">
+        <SetupChecklist targetId={targetId} />
         <DiscoveryPromptPanel
           key={current.id}
           target={current}

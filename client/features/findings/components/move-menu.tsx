@@ -58,9 +58,7 @@ export function MoveMenu({ finding, disabled = false, onMove }: MoveMenuProps) {
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="min-w-48">
-        <DropdownMenuLabel>
-          Move from {FINDING_STATUS_LABELS[finding.status]} to
-        </DropdownMenuLabel>
+        <DropdownMenuLabel>Move from {FINDING_STATUS_LABELS[finding.status]} to</DropdownMenuLabel>
         <DropdownMenuSeparator />
         {targets.map((status) => {
           const { icon: Icon } = findingStatusPresentation[status];

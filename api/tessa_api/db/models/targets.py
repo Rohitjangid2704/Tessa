@@ -23,6 +23,9 @@ class Target(Base):
         StrEnumType(TargetTier), default=TargetTier.qa, server_default=TargetTier.qa.value
     )
     allow_production: Mapped[bool] = mapped_column(server_default=false())
+    allow_push: Mapped[bool] = mapped_column(default=False, server_default=false())
+    in_shadow: Mapped[bool] = mapped_column(default=False, server_default=false())
+    shadow_passes: Mapped[int] = mapped_column(default=0, server_default=text("0"))
     target_token: Mapped[str] = mapped_column(Text, unique=True, default=new_target_token)
     hints: Mapped[dict[str, Any]] = mapped_column(server_default=text("'{}'::jsonb"))
     created_by: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"))

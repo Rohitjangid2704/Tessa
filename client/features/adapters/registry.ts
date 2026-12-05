@@ -1,18 +1,7 @@
-import {
-  AppWindow,
-  Braces,
-  Cable,
-  CircleHelp,
-  Globe,
-  Radio,
-  Terminal,
-  Webhook,
-  Workflow,
-  type LucideIcon,
-} from "lucide-react";
+import { AppWindow, Braces, Cable, CircleHelp, Globe, Radio, type LucideIcon } from "lucide-react";
 import type { AdapterKind } from "@/lib/api/types";
 
-export type PayloadKind = AdapterKind | "pipeline";
+export type PayloadKind = AdapterKind;
 
 export interface AdapterEntry {
   kind: string;
@@ -58,35 +47,9 @@ const ADAPTER_ENTRIES: Readonly<Record<PayloadKind, AdapterEntry>> = {
     summary: "Drives a real browser the way a person would and reads the page.",
     envHint: "Holds sign-in details or addresses that are typed into the page.",
   },
-  webhook: {
-    kind: "webhook",
-    label: "Webhook",
-    icon: Webhook,
-    summary:
-      "Sends a signed webhook to the app and records what the app calls back on a receiver Tessa runs for the run.",
-    envHint:
-      "Holds the signing secret or the address of the hook. The app must be able to reach the receiver, and the health check says when it cannot.",
-  },
-  cli: {
-    kind: "cli",
-    label: "Command line",
-    icon: Terminal,
-    summary: "Runs an allow-listed command and records its exit code and output.",
-    envHint:
-      "Holds values passed to the command. Steps record only the variable names, never the values, and only allow-listed commands run.",
-  },
-  pipeline: {
-    kind: "pipeline",
-    label: "Data pipeline",
-    icon: Workflow,
-    summary: "Ingests a fixture, then checks the index state and what each role can see.",
-    envHint: "Holds the addresses or credentials the pipeline checks use.",
-  },
 };
 
-const ENTRIES_BY_KIND: ReadonlyMap<string, AdapterEntry> = new Map(
-  Object.entries(ADAPTER_ENTRIES),
-);
+const ENTRIES_BY_KIND: ReadonlyMap<string, AdapterEntry> = new Map(Object.entries(ADAPTER_ENTRIES));
 
 export const ADAPTER_KINDS: readonly AdapterKind[] = [
   "http",
@@ -94,8 +57,6 @@ export const ADAPTER_KINDS: readonly AdapterKind[] = [
   "websocket",
   "graphql",
   "browser",
-  "webhook",
-  "cli",
 ];
 
 export function isKnownAdapterKind(kind: string): kind is PayloadKind {

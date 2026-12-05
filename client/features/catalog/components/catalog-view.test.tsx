@@ -2,6 +2,7 @@ import { http, HttpResponse } from "msw";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { rememberTarget } from "@/features/targets/current-target";
 import { buildCatalogItem, groupByArea } from "@/mocks/factories/catalog";
+import { buildTargetSummary } from "@/mocks/factories/targets";
 import { MEMBER_USER, VIEWER_USER } from "@/mocks/factories/users";
 import { STAGE_ONE_IDS } from "@/mocks/stage1/seed";
 import { signInAs } from "@/tests/utils/api-session";
@@ -353,13 +354,34 @@ describe("catalog without a catalog to show", () => {
     expect(screen.getAllByRole("article")).toHaveLength(15);
   });
 
-  it("asks for a target when none is selected", async () => {
+  it("asks for a target when none is selected and none is active", async () => {
+    server.use(
+      http.get("*/api/v1/targets", () =>
+        HttpResponse.json({
+          items: [
+            buildTargetSummary({ name: "Legacy Portal", archived_at: "2026-09-20T08:00:00.000Z" }),
+          ],
+          next_cursor: null,
+          total: 1,
+        }),
+      ),
+    );
     open("");
     renderWithProviders(<CatalogView />);
 
     expect(await screen.findByRole("heading", { name: "Choose a target" })).toBeInTheDocument();
     expect(await screen.findByRole("combobox", { name: "Choose a target" })).toBeInTheDocument();
     expect(screen.queryByRole("search")).not.toBeInTheDocument();
+  });
+
+  it("falls back to the oldest active target when none is selected", async () => {
+    open("");
+    renderWithProviders(<CatalogView />);
+
+    await loaded();
+
+    expect(screen.getAllByRole("article")).toHaveLength(15);
+    expect(screen.queryByRole("heading", { name: "Choose a target" })).not.toBeInTheDocument();
   });
 
   it("falls back to the last used target", async () => {

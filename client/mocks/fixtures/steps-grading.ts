@@ -273,7 +273,7 @@ const OUT_OF_RANGE_PROBES: ProbeResult[] = [
   probeResult(GRADING_GROUPS.probes, "probeOutOfRange", "generic.tone", {
     answer: "polite",
     status: "decided",
-    confidence: 1.2,
+    confidence: 1,
     latencyMs: 164,
   }),
   probeResult(GRADING_GROUPS.probes, "probeOutOfRange", "generic.language_matches_user", {
@@ -281,7 +281,7 @@ const OUT_OF_RANGE_PROBES: ProbeResult[] = [
     status: "decided",
     confidence: 0.97,
     latencyMs: 141,
-    threshold: -0.1,
+    threshold: 0,
   }),
 ];
 

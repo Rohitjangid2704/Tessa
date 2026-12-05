@@ -7,11 +7,14 @@ import { signInThroughForm } from "../helpers/login";
 const NAV_LABELS = [
   "Targets",
   "Catalog",
+  "Coverage",
   "Scenarios",
   "Runs",
   "Findings",
   "Labels",
-  "Explore",
+  "Mutation",
+  "Seeds",
+  "Oracle",
   "Settings",
 ];
 
@@ -108,7 +111,7 @@ test.describe("signed out", () => {
 });
 
 test.describe("signed in", () => {
-  test("shows the eight sidebar items and each page renders", async ({ page }) => {
+  test("shows the eleven sidebar items and each page renders", async ({ page }) => {
     await page.goto("/");
     const nav = page.getByRole("navigation", { name: "Main" });
     await expect(nav.getByRole("link")).toHaveText(NAV_LABELS);

@@ -53,7 +53,6 @@ export class UsersStore {
     const created: UserProfile = {
       createdAt: new Date().toISOString(),
       lastLoginAt: null,
-      teamIds: [],
     };
     this.profiles.set(userId, created);
     return created;
@@ -62,24 +61,6 @@ export class UsersStore {
   add(state: MockState, user: MockUser, profile: UserProfile): void {
     state.users.push(user);
     this.profiles.set(user.id, profile);
-  }
-
-  setTeamIds(userId: string, teamIds: readonly string[]): void {
-    this.profileOf(userId).teamIds = [...new Set(teamIds)];
-  }
-
-  replaceTeamMembers(teamId: string, userIds: readonly string[]): void {
-    const members = new Set(userIds);
-    for (const [userId, profile] of this.profiles) {
-      const others = profile.teamIds.filter((existing) => existing !== teamId);
-      profile.teamIds = members.has(userId) ? [...others, teamId] : others;
-    }
-  }
-
-  memberIdsOf(teamId: string): string[] {
-    return [...this.profiles]
-      .filter(([, profile]) => profile.teamIds.includes(teamId))
-      .map(([userId]) => userId);
   }
 
   reset(): void {

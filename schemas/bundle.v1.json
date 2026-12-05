@@ -4,6 +4,68 @@
   "title": "Tessa bundle manifest",
   "description": "The machine-readable manifest.yaml of a Tessa bundle: everything Tessa needs to test a running app from outside. Placeholders ${NAME} stand in for every secret. Unknown top-level keys are errors; unknown keys inside a section are kept. This schema checks shape only: Tessa also checks on upload that every reference resolves (feature interfaces, roles and flags, truth source and seed variables, ids unique) and that every ${NAME} placeholder is declared in environment. The same bundle carries oracle/<name>.yaml (OracleSidecar), flows/<id>.yaml (Flow) and env.template (EnvTemplate), and may carry the optional file mutants.yaml (MutantsSidecar, a list of MutantFields entries written in the Mutants round-trip); their formats are defined under $defs.",
   "$defs": {
+    "AcceptanceCriterion": {
+      "additionalProperties": true,
+      "description": "One statement of what a feature must do, with a stable id and the source that states it. A scenario proves a criterion by citing its id.",
+      "properties": {
+        "id": {
+          "description": "Stable id, unique in the whole manifest; scenarios cite it in proves.",
+          "examples": [
+            "AC-12",
+            "rooms.list.empty"
+          ],
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$",
+          "title": "Id",
+          "type": "string",
+          "x-ui": {
+            "group": "Criteria",
+            "label": "Id",
+            "order": 1,
+            "widget": "text"
+          }
+        },
+        "statement": {
+          "description": "What must hold, in one or two plain sentences.",
+          "examples": [
+            "A manager sees only the rooms of their own property."
+          ],
+          "maxLength": 500,
+          "minLength": 1,
+          "title": "Statement",
+          "type": "string",
+          "x-ui": {
+            "group": "Criteria",
+            "label": "Statement",
+            "order": 2,
+            "widget": "textarea"
+          }
+        },
+        "origin": {
+          "$ref": "#/$defs/CriterionOrigin",
+          "description": "The source that states the criterion.",
+          "examples": [
+            {
+              "kind": "requirement",
+              "ref": "docs/requirements/rooms.md#r-12"
+            }
+          ],
+          "title": "Origin",
+          "x-ui": {
+            "group": "Criteria",
+            "label": "Origin",
+            "order": 3,
+            "widget": "yaml"
+          }
+        }
+      },
+      "required": [
+        "id",
+        "statement",
+        "origin"
+      ],
+      "title": "Acceptance criterion",
+      "type": "object"
+    },
     "AdapterKind": {
       "enum": [
         "http",
@@ -375,6 +437,90 @@
       ],
       "title": "Consumed call",
       "type": "object"
+    },
+    "CriterionOrigin": {
+      "additionalProperties": true,
+      "description": "Where an acceptance criterion comes from: a requirement document, a user story, a ticket, or the answer of a person to a question Tessa asked.",
+      "properties": {
+        "kind": {
+          "$ref": "#/$defs/CriterionOriginKind",
+          "description": "What sort of source states the criterion.",
+          "examples": [
+            "requirement"
+          ],
+          "title": "Kind",
+          "x-ui": {
+            "group": "Criteria",
+            "label": "Kind",
+            "order": 1,
+            "widget": "select"
+          }
+        },
+        "ref": {
+          "anyOf": [
+            {
+              "maxLength": 300,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Path or id of the requirement document, id of the story or ticket, or id of the question for an answer.",
+          "examples": [
+            "docs/requirements/rooms.md#r-12",
+            "PROJ-481"
+          ],
+          "title": "Reference",
+          "x-ui": {
+            "group": "Criteria",
+            "label": "Reference",
+            "order": 2,
+            "widget": "text"
+          }
+        },
+        "by": {
+          "anyOf": [
+            {
+              "maxLength": 300,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The person who gave the answer; required when kind is answer.",
+          "examples": [
+            "A. Reviewer"
+          ],
+          "title": "By",
+          "x-ui": {
+            "group": "Criteria",
+            "label": "By",
+            "order": 3,
+            "widget": "text"
+          }
+        }
+      },
+      "required": [
+        "kind"
+      ],
+      "title": "Criterion origin",
+      "type": "object"
+    },
+    "CriterionOriginKind": {
+      "enum": [
+        "requirement",
+        "user_story",
+        "ticket",
+        "answer"
+      ],
+      "title": "CriterionOriginKind",
+      "type": "string"
     },
     "DataModel": {
       "additionalProperties": true,
@@ -997,6 +1143,56 @@
             "label": "Expected database change",
             "order": 15,
             "widget": "yaml"
+          }
+        },
+        "criteria": {
+          "description": "Statements of what the feature must do that a requirement, user story, ticket or answer gives, each with a stable id; a scenario proves a criterion by citing its id.",
+          "examples": [
+            [
+              {
+                "id": "AC-12",
+                "origin": {
+                  "kind": "requirement",
+                  "ref": "docs/requirements/rooms.md#r-12"
+                },
+                "statement": "A manager sees only the rooms of their own property."
+              }
+            ]
+          ],
+          "items": {
+            "$ref": "#/$defs/AcceptanceCriterion"
+          },
+          "maxItems": 100,
+          "title": "Acceptance criteria",
+          "type": "array",
+          "x-ui": {
+            "group": "Features",
+            "label": "Acceptance criteria",
+            "order": 16,
+            "widget": "yaml"
+          }
+        },
+        "code": {
+          "description": "Repository-relative glob patterns of the source files that implement the feature, with forward slashes; ** matches any number of directories, * and ? stay inside one name. A pull request that changes a matching file selects the scenarios of this feature.",
+          "examples": [
+            [
+              "app/billing/**",
+              "app/routes/rooms.py"
+            ]
+          ],
+          "items": {
+            "maxLength": 200,
+            "minLength": 1,
+            "type": "string"
+          },
+          "maxItems": 20,
+          "title": "Code",
+          "type": "array",
+          "x-ui": {
+            "group": "Features",
+            "label": "Code",
+            "order": 17,
+            "widget": "chips"
           }
         }
       },
@@ -1697,6 +1893,62 @@
             "order": 3,
             "widget": "select"
           }
+        },
+        "oracle": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Name of the bundle oracle (oracle/<name>.yaml) that returns the rows that break the rule; any row is a violation. Required when check is oracle and ignored otherwise.",
+          "examples": [
+            "stuck_orders"
+          ],
+          "title": "Oracle",
+          "x-ui": {
+            "group": "Invariants",
+            "label": "Oracle",
+            "order": 4,
+            "widget": "text"
+          }
+        },
+        "params": {
+          "additionalProperties": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "boolean"
+              }
+            ]
+          },
+          "description": "Values for the parameters of the oracle, by parameter name; a ${NAME} placeholder is filled from the environment when the oracle runs.",
+          "examples": [
+            {
+              "stale_after_days": 7,
+              "status": "open"
+            }
+          ],
+          "title": "Oracle parameters",
+          "type": "object",
+          "x-ui": {
+            "group": "Invariants",
+            "label": "Oracle parameters",
+            "order": 5,
+            "widget": "yaml"
+          }
         }
       },
       "required": [
@@ -2145,6 +2397,119 @@
         "commit"
       ],
       "title": "Source",
+      "type": "object"
+    },
+    "TestabilityItem": {
+      "additionalProperties": true,
+      "description": "One interactive element of a key flow that a test cannot address reliably: it has no accessible name and no stable id, or only a brittle selector reaches it.",
+      "properties": {
+        "flow": {
+          "description": "Id of the flow, or of the feature, in which the element is used.",
+          "examples": [
+            "login_and_chat",
+            "auth.login.staff"
+          ],
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Flow",
+          "type": "string",
+          "x-ui": {
+            "group": "Testability",
+            "label": "Flow",
+            "order": 1,
+            "widget": "text"
+          }
+        },
+        "element": {
+          "description": "What the element is, in words a person can find on the page.",
+          "examples": [
+            "clear chat button"
+          ],
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Element",
+          "type": "string",
+          "x-ui": {
+            "group": "Testability",
+            "label": "Element",
+            "order": 2,
+            "widget": "text"
+          }
+        },
+        "problem": {
+          "description": "Why a test cannot address the element: no_accessible_name (a screen reader announces nothing), brittle_selector (only a generated class or a position reaches it) or no_stable_id (its name is not unique or can change, and it has no test id).",
+          "enum": [
+            "no_accessible_name",
+            "brittle_selector",
+            "no_stable_id"
+          ],
+          "examples": [
+            "no_accessible_name"
+          ],
+          "title": "Problem",
+          "type": "string",
+          "x-ui": {
+            "group": "Testability",
+            "label": "Problem",
+            "order": 3,
+            "widget": "select"
+          }
+        },
+        "where": {
+          "anyOf": [
+            {
+              "maxLength": 300,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "File path or component in the app code where the element is defined.",
+          "examples": [
+            "demo/tessa_demo/pages.py",
+            "ChatToolbar"
+          ],
+          "title": "Where",
+          "x-ui": {
+            "group": "Testability",
+            "label": "Where",
+            "order": 4,
+            "widget": "text"
+          }
+        },
+        "suggestion": {
+          "anyOf": [
+            {
+              "maxLength": 300,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "What would make the element addressable: a role with a name, or a test id in the pattern component-element-role in kebab case.",
+          "examples": [
+            "button named Clear chat",
+            "chat-clear-button"
+          ],
+          "title": "Suggestion",
+          "x-ui": {
+            "group": "Testability",
+            "label": "Suggestion",
+            "order": 5,
+            "widget": "text"
+          }
+        }
+      },
+      "required": [
+        "flow",
+        "element",
+        "problem"
+      ],
+      "title": "Testability item",
       "type": "object"
     },
     "TruthSource": {
@@ -3365,6 +3730,32 @@
         "group": "Identity",
         "label": "Source",
         "order": 17,
+        "widget": "yaml"
+      }
+    },
+    "testability": {
+      "description": "Interactive elements of the key flows that a test cannot address reliably because they have no accessible name and no stable id; the hooks skill fixes them in the app.",
+      "examples": [
+        [
+          {
+            "element": "clear chat button",
+            "flow": "login_and_chat",
+            "problem": "no_accessible_name",
+            "suggestion": "chat-clear-button",
+            "where": "src/components/ChatToolbar.tsx"
+          }
+        ]
+      ],
+      "items": {
+        "$ref": "#/$defs/TestabilityItem"
+      },
+      "maxItems": 100,
+      "title": "Testability",
+      "type": "array",
+      "x-ui": {
+        "group": "Testability",
+        "label": "Testability",
+        "order": 18,
         "widget": "yaml"
       }
     }

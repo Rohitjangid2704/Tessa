@@ -4,15 +4,7 @@ import { BodyReader, type Loc, type Source } from "../stage1/body";
 import type { BundleRecord, StageOneStore, TargetRecord } from "../stage1/store";
 import type { MockState } from "../state";
 import type { ErrorDetail } from "../types";
-import type {
-  Budget,
-  Depth,
-  Plan,
-  PlanExtended,
-  PlanPreview,
-  PlanSelection,
-  RunConfigSnapshot,
-} from "@/lib/api/types";
+import type { Budget, Plan, PlanPreview, PlanSelection, RunConfigSnapshot } from "@/lib/api/types";
 import { expandSelection, runnableCellCount, type ExpandedCell, type Expansion } from "./expand";
 import { stableId } from "./ids";
 import { buildSmokeScenario, plusSeconds } from "./scenario-factory";
@@ -38,7 +30,6 @@ export interface ParsedPlanCreate {
 }
 
 export interface PreviewOptions {
-  depth: Depth;
   includeApiFuzz: boolean;
 }
 
@@ -285,20 +276,13 @@ export function toPreview(evaluation: Evaluation, options?: PreviewOptions): Pla
     warnings.push("API fuzz is skipped: the bundle has no openapi.json");
   }
   const runnable = runnableCellCount(expansion.cells);
-  let estimatedCost: number | null = null;
-  if (options !== undefined) {
-    estimatedCost =
-      options.depth === "smoke"
-        ? 0
-        : Math.round(runnable * ESTIMATE_COST_PER_CELL_USD * 100) / 100;
-  }
   return {
     cells_total: expansion.cells.length,
     scenarios_estimated: runnable,
     skipped: expansion.skipped.map((entry) => ({ ...entry })),
     warnings,
     effective_budget: { ...budget },
-    estimated_cost_usd: estimatedCost,
+    estimated_cost_usd: Math.round(runnable * ESTIMATE_COST_PER_CELL_USD * 1e6) / 1e6,
   };
 }
 
@@ -334,7 +318,7 @@ export function buildPlan(
   createdAt: string,
   id?: string,
 ): Plan {
-  const plan: PlanExtended = {
+  const plan: Plan = {
     id: id ?? stableId("plan_live", store.nextOrdinal("plan")),
     target_id: evaluation.target.id,
     bundle_id: evaluation.record.bundle.id,

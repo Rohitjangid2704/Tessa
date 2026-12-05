@@ -18,7 +18,11 @@ export const seedRunFactory: RunScriptFactory = ({ params }) => {
     return {
       actions: [
         { atMs: 0, label: "created", checkpoint: "created", run: () => undefined },
-        { atMs: 300, label: "finish", run: (context) => context.finish("failed", "Seed not found") },
+        {
+          atMs: 300,
+          label: "finish",
+          run: (context) => context.finish("failed", "Seed not found"),
+        },
       ],
     };
   }

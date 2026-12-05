@@ -60,6 +60,8 @@ def interpolate_http_expect(expect: dict[str, Any], gold: Mapping[str, GoldPoint
             field["equals"] = interpolate_gold_value(field["equals"], gold)
         if "matches" in field:
             field["matches"] = interpolate_regex(field["matches"], gold)
+        if "within" in field:
+            field["within"]["of"] = interpolate_gold_value(field["within"]["of"], gold)
 
 
 def interpolate_message_expect(expect: dict[str, Any], gold: Mapping[str, GoldPoint]) -> None:

@@ -5,24 +5,11 @@ export const SETTINGS_GROUPS = ["models", "thresholds", "endpoints", "budgets"] 
 
 export type SettingsGroup = (typeof SETTINGS_GROUPS)[number];
 
-export const MODEL_ROLES = [
-  "generate",
-  "explore",
-  "simulate",
-  "attack",
-  "judge",
-  "judge_tiebreak",
-  "skeptic",
-] as const satisfies readonly ModelRole[];
+export const MODEL_ROLES = ["judge", "judge_tiebreak"] as const satisfies readonly ModelRole[];
 
 export const MODEL_ROLE_LABELS: Record<ModelRole, string> = {
-  generate: "Generate",
-  explore: "Explore",
-  simulate: "Simulate",
-  attack: "Attack",
   judge: "Judge",
   judge_tiebreak: "Judge tie-break",
-  skeptic: "Skeptic",
 };
 
 export const EFFORTS = ["minimal", "low", "medium", "high"] as const satisfies readonly Effort[];
@@ -40,28 +27,17 @@ export const SECRET_DEFINITIONS: readonly SecretDefinition[] = [
   {
     name: "openai_api_key",
     label: "OpenAI API key",
-    description: "Used by the judge and the generation roles that run on OpenAI models.",
+    description: "Used by a judge role that is set to an OpenAI model.",
   },
   {
     name: "anthropic_api_key",
     label: "Anthropic API key",
-    description: "Used by the tie-break judge and any role set to an Anthropic model.",
-  },
-  {
-    name: "jev_api_key",
-    label: "Jev API key",
-    description: "Optional second opinion. Off until a Jev URL is set.",
+    description: "Used by a judge role that is set to an Anthropic model.",
   },
   {
     name: "slack_webhook_url",
     label: "Slack webhook URL",
     description: "Where Slack notifications are posted. Turn Slack on under Notifications.",
-  },
-  {
-    name: "smtp_password",
-    label: "SMTP password",
-    description:
-      "Password for the mail server. Host, port and user come from the worker environment.",
   },
 ];
 
@@ -79,18 +55,11 @@ export const SERVICE_DEFINITIONS: readonly ServiceDefinition[] = [
     label: "Anthropic",
     description: "Free call with the stored Anthropic key.",
   },
-  { service: "jev", label: "Jev", description: "The Jev URL together with its key." },
   { service: "temporal", label: "Temporal", description: "The workflow engine that runs plans." },
 ];
 
 export type LeafKind =
-  | "model"
-  | "effort"
-  | "positive-number"
-  | "positive-integer"
-  | "unit-interval"
-  | "url"
-  | "optional-url";
+  "model" | "effort" | "positive-number" | "positive-integer" | "unit-interval" | "url";
 
 export interface LeafSpec {
   id: string;
@@ -122,10 +91,7 @@ const FLAT_LEAF_DEFINITIONS: Record<
     { leaf: "judge_escalate_below", kind: "unit-interval", label: "Escalate to the judge below" },
     { leaf: "label_audit_rate", kind: "unit-interval", label: "Label audit rate" },
   ],
-  endpoints: [
-    { leaf: "laya_url", kind: "url", label: "Laya URL" },
-    { leaf: "jev_url", kind: "optional-url", label: "Jev URL" },
-  ],
+  endpoints: [{ leaf: "laya_url", kind: "url", label: "Laya URL" }],
   budgets: [
     { leaf: "default_max_usd", kind: "positive-number", label: "Default max cost in USD" },
     { leaf: "default_max_minutes", kind: "positive-integer", label: "Default max minutes" },
@@ -276,10 +242,6 @@ export function validateLeaf(kind: LeafKind, typed: string): string | null {
     }
     case "url":
       return isHttpUrl(text) ? null : "Enter a URL like http://host:port";
-    case "optional-url":
-      return text === "" || isHttpUrl(text)
-        ? null
-        : "Enter a URL like https://host, or leave it empty";
   }
 }
 

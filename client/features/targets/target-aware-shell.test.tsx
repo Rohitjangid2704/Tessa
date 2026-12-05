@@ -3,7 +3,7 @@ import { MEMBER_USER } from "@/mocks/factories/users";
 import { STAGE_ONE_IDS } from "@/mocks/stage1/seed";
 import { signInAs } from "@/tests/utils/api-session";
 import { resetLocation } from "@/tests/utils/fake-navigation";
-import { renderWithProviders, screen, within } from "@/tests/utils/render";
+import { renderWithProviders, screen, waitFor, within } from "@/tests/utils/render";
 import { CURRENT_TARGET_STORAGE_KEY, rememberTarget } from "./current-target";
 import { TargetAwareShell } from "./target-aware-shell";
 
@@ -52,10 +52,17 @@ describe("TargetAwareShell", () => {
     expect(screen.getByRole("navigation", { name: "Main" })).toBeInTheDocument();
   });
 
-  it("leaves nav hrefs without a target when none is known", () => {
+  it("leaves nav hrefs without a target while no target is known yet", () => {
     renderShell();
 
     expect(navHrefs()).toMatchObject({ Catalog: "/catalog", Runs: "/runs", Targets: "/targets" });
+  });
+
+  it("carries the oldest active target when none is known and does not remember it", async () => {
+    renderShell();
+
+    await waitFor(() => expect(navHrefs().Catalog).toBe(`/catalog?target_id=${gracie}`));
+    expect(window.localStorage.getItem(CURRENT_TARGET_STORAGE_KEY)).toBeNull();
   });
 
   it("carries the target from the URL on the pages that take one", () => {

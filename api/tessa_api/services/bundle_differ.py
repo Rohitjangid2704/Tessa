@@ -23,6 +23,7 @@ CATALOG_FIELDS = tuple(
             *TEXT_DEFAULTS,
             *PLAIN_FIELDS,
             "examples",
+            "criteria",
         }
     )
 )
@@ -74,6 +75,13 @@ def string_list(value: Any) -> list[str]:
     return [str(item) for item in value] if isinstance(value, list) else []
 
 
+def criteria_by_id(value: Any) -> list[Any]:
+    if not isinstance(value, list):
+        return []
+    entries = [item for item in value if isinstance(item, Mapping)]
+    return sorted(entries, key=lambda item: str(item.get("id")))
+
+
 def normalise_feature(raw: Mapping[str, Any]) -> dict[str, Any]:
     normalised: dict[str, Any] = {
         "area": raw.get("area"),
@@ -84,6 +92,7 @@ def normalise_feature(raw: Mapping[str, Any]) -> dict[str, Any]:
         "preconditions": string_list(raw.get("preconditions")),
         "invariants": string_set(raw.get("invariants")),
         "examples": raw.get("examples") if isinstance(raw.get("examples"), list) else [],
+        "criteria": criteria_by_id(raw.get("criteria")),
         "writes_to": raw.get("writes_to"),
         "confirmation": raw.get("confirmation"),
         "expect_db": raw.get("expect_db"),

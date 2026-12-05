@@ -2,6 +2,7 @@
 !api
 !schemas
 !probes
+!demo/bundle
 **/.venv
 **/__pycache__
 **/*.pyc

@@ -23,6 +23,7 @@ from tessa_api.schemas.common import ErrorDetail
 from tessa_api.schemas.enums import (
     AuditAction,
     AuditSubjectType,
+    Confidence,
     Depth,
     InterfaceMode,
     ProposalItemStatus,
@@ -36,6 +37,7 @@ from tessa_api.schemas.proposals import (
     Proposal,
     ProposalEstimate,
     ProposalItem,
+    ProposalItemDoc,
     ProposalItemReason,
     ProposalItemUpdate,
     ProposalPlanCreate,
@@ -228,6 +230,38 @@ def target_tokens(target: TargetRow) -> list[str]:
     return [token for token in (target.target_token, target.previous_target_token) if token]
 
 
+def item_row_of(
+    proposal_id: uuid.UUID,
+    position: int,
+    item: ProposalItemDoc,
+    confidence: Confidence,
+    inherited: ProposalItemRow | None = None,
+) -> ProposalItemRow:
+    return ProposalItemRow(
+        id=new_id(),
+        proposal_id=proposal_id,
+        position=position,
+        key=item.key,
+        title=item.title,
+        area=item.area,
+        feature_ids=list(item.feature_ids),
+        interface_id=item.interface_id,
+        kind=item.kind,
+        risk=item.risk,
+        reasons=[reason.model_dump(mode="json") for reason in item.reasons],
+        needs=[need.value for need in item.needs],
+        depth=item.depth,
+        estimate=item.estimate.model_dump(mode="json") if item.estimate else None,
+        confidence=confidence,
+        evidence=item.evidence,
+        status=inherited.status if inherited is not None else ProposalItemStatus.proposed,
+        note=inherited.note if inherited is not None else None,
+        selected_by=inherited.selected_by if inherited is not None else None,
+        selected_at=inherited.selected_at if inherited is not None else None,
+        scenario_ids=list(inherited.scenario_ids) if inherited is not None else [],
+    )
+
+
 async def store_proposal(
     session: AsyncSession,
     target: TargetRow,
@@ -265,33 +299,8 @@ async def store_proposal(
     for position, item in enumerate(doc.items):
         earlier = carried.get(item.key)
         inherited = earlier if earlier is not None and earlier.status in CARRIED_STATUSES else None
-        session.add(
-            ProposalItemRow(
-                id=new_id(),
-                proposal_id=row.id,
-                position=position,
-                key=item.key,
-                title=item.title,
-                area=item.area,
-                feature_ids=list(item.feature_ids),
-                interface_id=item.interface_id,
-                kind=item.kind,
-                risk=item.risk,
-                reasons=[reason.model_dump(mode="json") for reason in item.reasons],
-                needs=[need.value for need in item.needs],
-                depth=item.depth,
-                estimate=item.estimate.model_dump(mode="json") if item.estimate else None,
-                confidence=effective_confidence(
-                    item.key, item.confidence, check.low_confidence_keys
-                ),
-                evidence=item.evidence,
-                status=inherited.status if inherited is not None else ProposalItemStatus.proposed,
-                note=inherited.note if inherited is not None else None,
-                selected_by=inherited.selected_by if inherited is not None else None,
-                selected_at=inherited.selected_at if inherited is not None else None,
-                scenario_ids=list(inherited.scenario_ids) if inherited is not None else [],
-            )
-        )
+        confidence = effective_confidence(item.key, item.confidence, check.low_confidence_keys)
+        session.add(item_row_of(row.id, position, item, confidence, inherited))
     await session.flush()
     return row
 

@@ -594,6 +594,7 @@ describe("POST /__mock/stage3/seed", () => {
     expect(await emptied.json()).toEqual({
       seed: "empty",
       oracle: { templates: 0, results: 0, settle_ms: null },
+      seeds: { state: "matched", targets: 0, versions: 0 },
     });
     expect((await listTemplates()).items).toEqual([]);
 

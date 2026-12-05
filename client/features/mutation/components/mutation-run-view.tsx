@@ -28,7 +28,10 @@ export function MutationRunView({ runId }: MutationRunViewProps) {
   const { run, isTerminal } = useRunStreamState();
   const { events } = useRunEvents();
   const targetId = run?.target_id ?? null;
-  const history = useInfiniteQuery({ ...mutationRunsQuery(targetId ?? ""), enabled: targetId !== null });
+  const history = useInfiniteQuery({
+    ...mutationRunsQuery(targetId ?? ""),
+    enabled: targetId !== null,
+  });
   const mutants = useInfiniteQuery({ ...mutantsQuery(targetId ?? ""), enabled: targetId !== null });
   const record = history.data?.items.find((entry) => entry.run_id === runId) ?? null;
   const recordId = record?.id ?? null;
@@ -96,8 +99,8 @@ export function MutationRunView({ runId }: MutationRunViewProps) {
           <TriangleAlert aria-hidden="true" />
           <AlertTitle>The mutation run failed</AlertTitle>
           <AlertDescription>
-            The run ended before every invariant was scored, so this mutant is not counted. Read
-            the event log below for the reason, then run the mutant again.
+            The run ended before every invariant was scored, so this mutant is not counted. Read the
+            event log below for the reason, then run the mutant again.
           </AlertDescription>
         </Alert>
       ) : null}

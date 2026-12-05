@@ -22,8 +22,8 @@ export function SecretsCard({ settings, readOnly }: SecretsCardProps) {
           Secrets
         </CardTitle>
         <CardDescription>
-          Keys are write-only: Tessa stores them encrypted and never shows them again. A key
-          stored here takes over from the one in the deployment environment.
+          Keys are write-only: Tessa stores them encrypted and never shows them again. A key stored
+          here takes over from the one in the deployment environment.
         </CardDescription>
       </CardHeader>
       <CardContent>

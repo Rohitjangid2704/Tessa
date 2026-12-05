@@ -20,6 +20,8 @@ export interface FindingPatch {
   severity?: Severity;
   ticket_url?: string | null;
   known_gap_reason?: string | null;
+  waiver_expires_at?: string | null;
+  waiver_by_name?: string | null;
 }
 
 export type FindingChanges = Record<string, FindingChange>;
@@ -45,7 +47,14 @@ export const DEFAULT_FEED_CONFIG: Readonly<FindingsFeedConfig> = {
   paused: false,
 };
 
-const PATCH_FIELDS = ["status", "severity", "ticket_url", "known_gap_reason"] as const;
+const PATCH_FIELDS = [
+  "status",
+  "severity",
+  "ticket_url",
+  "known_gap_reason",
+  "waiver_expires_at",
+  "waiver_by_name",
+] as const;
 
 export class FindingsStore {
   feed: FindingsFeedConfig = { ...DEFAULT_FEED_CONFIG };
@@ -192,11 +201,7 @@ export class FindingsStore {
     return { finding: next, changes };
   }
 
-  recordOccurrence(
-    id: string,
-    runId: string,
-    seenAtMs: number = Date.now(),
-  ): Finding | undefined {
+  recordOccurrence(id: string, runId: string, seenAtMs: number = Date.now()): Finding | undefined {
     const record = this.findRecord(id);
     if (record === undefined) {
       return undefined;

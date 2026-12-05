@@ -27,8 +27,8 @@ export function SseEventList({ events }: { events: readonly SseStepEvent[] }) {
             key={index}
             className="flex flex-col gap-0.5 px-3 py-1.5 sm:grid sm:grid-cols-[5rem_8rem_minmax(0,1fr)] sm:gap-x-3"
           >
-            <span className="tabular-nums text-muted-foreground">{formatOffset(event.at_ms)}</span>
-            <span className="wrap-anywhere font-mono font-medium">{event.event ?? "message"}</span>
+            <span className="text-muted-foreground tabular-nums">{formatOffset(event.at_ms)}</span>
+            <span className="font-mono font-medium wrap-anywhere">{event.event ?? "message"}</span>
             <TruncatedText text={event.data} className="font-mono" />
           </li>
         ))}

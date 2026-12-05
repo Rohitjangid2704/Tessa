@@ -1,8 +1,10 @@
-from typing import Literal, Self
+from typing import Annotated, Literal, Self
+from urllib.parse import urlsplit
 from uuid import UUID
 
-from pydantic import BaseModel, Field, model_validator
+from pydantic import BaseModel, Field, StringConstraints, field_validator, model_validator
 
+from tessa_api.schemas.bundle import ENV_NAME_PATTERN
 from tessa_api.schemas.common import (
     BudgetState,
     RunCounters,
@@ -22,10 +24,40 @@ from tessa_api.schemas.enums import (
     ScheduleTier,
     SkipReason,
 )
+from tessa_api.schemas.mutants import DeployedMarker
 from tessa_api.schemas.plans import PlanCreate
 from tessa_api.schemas.steps import StepSummary
 
 SUBSET_MAX_SCENARIOS = 50
+BASE_URL_OVERRIDE_MAX_LENGTH = 500
+COMMIT_SHA_PATTERN = r"^[0-9a-fA-F]{7,64}$"
+OVERLAY_MAX_ENTRIES = 50
+OVERLAY_NAME_MAX_LENGTH = 100
+OVERLAY_VALUE_MAX_LENGTH = 8192
+HTTP_SCHEMES = frozenset({"http", "https"})
+
+OverlayName = Annotated[
+    str,
+    StringConstraints(pattern=ENV_NAME_PATTERN, min_length=1, max_length=OVERLAY_NAME_MAX_LENGTH),
+]
+OverlayValue = Annotated[str, StringConstraints(min_length=1, max_length=OVERLAY_VALUE_MAX_LENGTH)]
+
+
+def is_origin_only(url: str) -> bool:
+    try:
+        parts = urlsplit(url)
+        port = parts.port
+    except ValueError:
+        return False
+    return (
+        parts.scheme in HTTP_SCHEMES
+        and bool(parts.hostname)
+        and "@" not in parts.netloc
+        and parts.path in ("", "/")
+        and "?" not in url
+        and "#" not in url
+        and port != 0
+    )
 
 
 class ClockSnapshot(BaseModel):
@@ -57,8 +89,24 @@ class RunConfigSnapshot(BaseModel):
     )
     base_url_override: str | None = Field(
         default=None,
-        description="address of the mutant that replaced the origin of the target URL variables; "
-        "null outside mutation runs",
+        description="address that replaced the origin of the target URL variables: the mutant of "
+        "a mutation run or the deployment of a preview run; null for other runs",
+    )
+    marker: DeployedMarker | None = Field(
+        default=None,
+        description="route and text the run read on the deployment before it started; null when "
+        "the run did not ask for the check",
+    )
+    commit_sha: str | None = Field(
+        default=None,
+        description="commit the tested deployment was built from, as the caller stated it; null "
+        "when not stated",
+    )
+    environment_overlay_names: list[str] | None = Field(
+        default=None,
+        description="names of the environment variables this run took from its own overlay "
+        "instead of the target; the values are stored encrypted and never shown. Null when the "
+        "run has no overlay",
     )
     schedule_id: UUID | None = Field(
         default=None,
@@ -104,6 +152,51 @@ class RunCreate(BaseModel):
         default=False,
         description="true resets the seed before the run asserts its hash; Stage 3",
     )
+    base_url_override: str | None = Field(
+        default=None,
+        max_length=BASE_URL_OVERRIDE_MAX_LENGTH,
+        description="origin of a deployment, such as a pull request preview, that replaces the "
+        "origin of the target URL variables for this run; http or https, no path, query or "
+        "credentials, and never a production address",
+    )
+    marker: DeployedMarker | None = Field(
+        default=None,
+        description="route that proves which build is deployed; the run reads it before it "
+        "starts, on base_url_override or on the target's own address, and fails with "
+        "marker_mismatch when the text is missing",
+    )
+    commit_sha: str | None = Field(
+        default=None,
+        pattern=COMMIT_SHA_PATTERN,
+        description="commit the deployment was built from, 7 to 64 hex characters; recorded in "
+        "the config snapshot",
+    )
+    environment_overlay: dict[OverlayName, OverlayValue] | None = Field(
+        default=None,
+        max_length=OVERLAY_MAX_ENTRIES,
+        repr=False,
+        description="values for variables the bundle declares, used for this run in place of the "
+        "target's, such as the DSN of the preview's own database; stored encrypted",
+    )
+
+    @field_validator("base_url_override")
+    @classmethod
+    def override_is_an_origin(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        origin = value.strip()
+        if not is_origin_only(origin):
+            raise ValueError(
+                "base_url_override must be an http or https origin without path, query or "
+                "credentials"
+            )
+        parts = urlsplit(origin)
+        return f"{parts.scheme}://{parts.netloc.lower()}"
+
+    @field_validator("commit_sha")
+    @classmethod
+    def commit_is_lowercase(cls, value: str | None) -> str | None:
+        return None if value is None else value.lower()
 
     @model_validator(mode="after")
     def names_exactly_one_selection(self) -> Self:

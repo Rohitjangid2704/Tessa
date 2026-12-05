@@ -13,14 +13,7 @@ export const routes = {
   labels: "/labels",
   seeds: "/seeds",
   oracle: "/oracle",
-  explore: "/explore",
-  simulators: "/simulators",
-  redteam: "/redteam",
-  replay: "/replay",
   mutation: "/mutation",
-  contracts: "/contracts",
-  library: "/library",
-  runGroups: "/run-groups",
   settings: "/settings",
   devHello: "/dev/hello",
   apiToken: "/api/session/api-token",
@@ -52,6 +45,11 @@ export const targetRoutes = {
     toRoute(`${routes.targets}/${targetId}/bundles/${bundleId}`),
   environment: (targetId: string): Route => toRoute(`${routes.targets}/${targetId}/environment`),
   proposal: (targetId: string): Route => toRoute(`${routes.targets}/${targetId}/proposal`),
+  traceability: (targetId: string): Route => toRoute(`${routes.targets}/${targetId}/traceability`),
+  questions: (targetId: string): Route => toRoute(`${routes.targets}/${targetId}/questions`),
+  sessions: (targetId: string): Route => toRoute(`${routes.targets}/${targetId}/sessions`),
+  session: (targetId: string, sessionId: string): Route =>
+    toRoute(`${routes.targets}/${targetId}/sessions/${sessionId}`),
   catalog: (targetId: string): Route => withQuery(routes.catalog, { target_id: targetId }),
 } as const;
 
@@ -80,33 +78,6 @@ export const coverageRoutes = {
     withQuery(routes.coverage, { ...filters, target_id: targetId }),
 } as const;
 
-export type SimulatorTab = "personas" | "goals" | "simulations";
-
-export const exploreRoutes = {
-  list: (targetId?: string | null): Route => withQuery(routes.explore, { target_id: targetId }),
-} as const;
-
-export const simulatorRoutes = {
-  list: (targetId?: string | null, tab?: SimulatorTab): Route =>
-    withQuery(routes.simulators, { target_id: targetId, tab }),
-  session: (simSessionId: string, targetId?: string | null): Route =>
-    withQuery(routes.simulators, {
-      target_id: targetId,
-      tab: "simulations",
-      session: simSessionId,
-    }),
-} as const;
-
-export const redteamRoutes = {
-  list: (targetId?: string | null): Route => withQuery(routes.redteam, { target_id: targetId }),
-} as const;
-
-export const replayRoutes = {
-  list: (targetId?: string | null): Route => withQuery(routes.replay, { target_id: targetId }),
-  detail: (replayId: string): Route => withQuery(routes.replay, { replay_id: replayId }),
-  cases: (replayId: string): Route => scenarioRoutes.review({ replay_id: replayId }),
-} as const;
-
 export function scenarioHref(scenarioId: string): Route {
   return scenarioRoutes.detail(scenarioId);
 }
@@ -128,7 +99,7 @@ export const oracleRoutes = {
     withQuery(routes.oracle, { target_id: targetId, template_id: templateId }),
 } as const;
 
-export type LabelTab = "calibration" | "export";
+export type LabelTab = "calibration";
 
 export const labelRoutes = {
   queue: (filters: QueryParams = {}): Route => withQuery(routes.labels, filters),
@@ -138,19 +109,6 @@ export const labelRoutes = {
 
 export const mutationRoutes = {
   list: (targetId?: string | null): Route => withQuery(routes.mutation, { target_id: targetId }),
-} as const;
-
-export const contractRoutes = {
-  list: (filters: QueryParams = {}): Route => withQuery(routes.contracts, filters),
-  detail: (contractCheckId: string): Route => toRoute(`${routes.contracts}/${contractCheckId}`),
-} as const;
-
-export const libraryRoutes = {
-  list: (filters: QueryParams = {}): Route => withQuery(routes.library, filters),
-} as const;
-
-export const runGroupRoutes = {
-  detail: (runGroupId: string): Route => toRoute(`${routes.runGroups}/${runGroupId}`),
 } as const;
 
 export const catalogRoutes = {
@@ -166,7 +124,6 @@ export const settingsRoutes = {
   schedules: (): Route => toRoute(`${routes.settings}/schedules`),
   users: (): Route => toRoute(`${routes.settings}/users`),
   retention: (): Route => toRoute(`${routes.settings}/retention`),
-  teams: (): Route => toRoute(`${routes.settings}/teams`),
   tokens: (): Route => toRoute(`${routes.settings}/tokens`),
   activity: (): Route => toRoute(`${routes.settings}/activity`),
 } as const;

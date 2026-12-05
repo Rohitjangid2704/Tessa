@@ -3,16 +3,16 @@ from typing import Any
 
 import httpx
 
-from tests.fake_target.app import create_app
-from tests.fake_target.chat import answer_tokens, reply_to
-from tests.fake_target.dataset import (
+from tessa_demo.app import create_app
+from tessa_demo.chat import answer_tokens, reply_to
+from tessa_demo.dataset import (
     ADMIN_TOKEN,
     MANAGER_TOKEN,
     STAFF_EMAIL,
     STAFF_PASSWORD,
     seeded_dataset,
 )
-from tests.fake_target.server import RunningTarget
+from tessa_demo.server import RunningTarget
 
 
 def bearer(token: str) -> dict[str, str]:
@@ -80,6 +80,26 @@ async def test_rooms_can_be_filtered_by_status(fake_target: RunningTarget) -> No
         )
     assert everything.json()["total"] == 8
     assert [room["number"] for room in dirty.json()["items"]] == ["20002", "20003", "20005"]
+
+
+async def test_the_nightly_rate_is_the_floor_rate_rounded_to_one_decimal(
+    fake_target: RunningTarget,
+) -> None:
+    async with httpx.AsyncClient(base_url=fake_target.base_url) as client:
+        second_floor = await client.get("/api/rooms/20004/rate", headers=bearer(MANAGER_TOKEN))
+        third_floor = await client.get("/api/rooms/20005/rate", headers=bearer(MANAGER_TOKEN))
+    assert second_floor.json() == {"room": "20004", "nightly_rate": 89.3}
+    assert third_floor.json() == {"room": "20005", "nightly_rate": 104.8}
+
+
+async def test_the_nightly_rate_needs_a_login_and_a_known_room(
+    fake_target: RunningTarget,
+) -> None:
+    async with httpx.AsyncClient(base_url=fake_target.base_url) as client:
+        anonymous = await client.get("/api/rooms/20004/rate")
+        unknown = await client.get("/api/rooms/99999/rate", headers=bearer(MANAGER_TOKEN))
+    assert anonymous.status_code == 401
+    assert unknown.status_code == 404
 
 
 async def test_only_the_admin_lists_users(fake_target: RunningTarget) -> None:
@@ -244,4 +264,14 @@ async def test_the_server_records_what_it_received(fake_target: RunningTarget) -
 
 def test_the_app_can_be_built_without_a_server() -> None:
     app = create_app()
-    assert app.title == "Fake target"
+    assert app.title == "Demo app"
+
+
+def test_the_app_describes_its_environment_only_when_asked_to() -> None:
+    values = {"FAKE_TARGET_URL": "http://demo:8600", "STAFF_EMAIL": "staff@fake.test"}
+    with RunningTarget(create_app(tessa_environment=values)) as described:
+        reply = httpx.get(f"{described.base_url}/qa/environment")
+        assert reply.status_code == 200
+        assert reply.json() == values
+    with RunningTarget(create_app()) as plain:
+        assert httpx.get(f"{plain.base_url}/qa/environment").status_code == 404

@@ -7,9 +7,9 @@
 | The API or the worker exits at once with a settings error about an unknown key | A `TESSA_*` variable is exported in your shell, or there is a typo in `.env`. Run `env \| grep TESSA_`, unset what you find and compare `.env` with `.env.example` |
 | A settings error about a missing key | `.env` is older than `.env.example`. Copy the missing keys over |
 | `TESSA_ENV=prod` refuses to start | a value still starts with `dev-only-`. See [Accounts and secrets](05-accounts-and-secrets.md#before-anyone-else-can-reach-your-tessa) |
-| `connection refused` on port 5440 | Postgres is not running: `docker compose -f deploy/docker-compose.yml up -d --wait postgres` |
+| `connection refused` on port 5440 | Postgres is not running: `docker compose up -d --wait postgres` |
 | `relation ... does not exist` | the migrations did not run: `cd api && uv run alembic upgrade head` |
-| `extension "vector" is not available` | the database was not created by the compose image. Use the `pgvector/pgvector:pg17` container from `deploy/docker-compose.yml` |
+| `extension "vector" is not available` | the database was not created by the compose image. Use the `pgvector/pgvector:pg17` container from `compose.yaml` |
 | `503 dependency_unavailable` with code `temporal` | Temporal is down. Start it (see [guide 2](02-database-and-services.md#temporal)). The API recovers without a restart |
 | The port is already in use | another process holds 8000, 3000, 5440 or 7233. Stop it, or change the port in the matching `.env` (and in every URL that points to it) |
 
@@ -47,9 +47,9 @@
 This deletes all Tessa data:
 
 ```bash
-docker compose -f deploy/docker-compose.yml down -v
+docker compose down -v
 rm -rf deploy/data api/data
-docker compose -f deploy/docker-compose.yml up -d --wait postgres
+docker compose up -d --wait postgres
 cd api && uv run alembic upgrade head
 ```
 

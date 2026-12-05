@@ -29,28 +29,3 @@ export function useCancelRun(runId: string) {
     },
   });
 }
-
-export const RUN_NOT_STOPPABLE_CODE = "run_not_stoppable";
-
-export function isRunNotStoppable(error: unknown): boolean {
-  return isApiError(error) && error.status === 409 && error.code === RUN_NOT_STOPPABLE_CODE;
-}
-
-export function useStopRun(runId: string) {
-  const queryClient = useQueryClient();
-  return useMutation({
-    meta: INLINE_ERROR_META,
-    mutationFn: () =>
-      unwrap(api.POST("/api/v1/runs/{run_id}/stop", { params: { path: { run_id: runId } } })),
-    onSuccess: (run) => {
-      queryClient.setQueryData(qk.runs.detail(run.id), run);
-      void queryClient.invalidateQueries({ queryKey: qk.runs.lists() });
-    },
-    onError: (error) => {
-      if (isRunNotStoppable(error)) {
-        void queryClient.invalidateQueries({ queryKey: qk.runs.detail(runId) });
-        void queryClient.invalidateQueries({ queryKey: qk.runs.lists() });
-      }
-    },
-  });
-}

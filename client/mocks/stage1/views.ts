@@ -1,23 +1,18 @@
 import type { Target, TargetSummary } from "../factories/targets";
-import { allowJevOfTargetId } from "../stage10/jev-consent";
-import { teamIdOfTargetId } from "../stage10/teams-store";
 import { overallHealth } from "./health";
 import type { EnvironmentEntry, StageOneStore, TargetRecord } from "./store";
 import type { EnvironmentVariable } from "../factories/environment";
-import type { TargetTeamFields } from "@/lib/api/types";
 
-type TeamField = Pick<TargetTeamFields, "team_id" | "allow_jev">;
-
-export function toTarget(store: StageOneStore, record: TargetRecord): Target & TeamField {
+export function toTarget(store: StageOneStore, record: TargetRecord): Target {
   return {
-    team_id: teamIdOfTargetId(record.id),
-    allow_jev: allowJevOfTargetId(record.id),
     id: record.id,
     name: record.name,
     slug: record.slug,
     app_kind: record.appKind,
     tier: record.tier,
     allow_production: record.allowProduction,
+    allow_push: record.allowPush,
+    in_shadow: false,
     target_token: record.targetToken,
     hints: { ...record.hints },
     latest_bundle_id: store.latestBundle(record.id)?.bundle.id ?? null,
@@ -26,14 +21,9 @@ export function toTarget(store: StageOneStore, record: TargetRecord): Target & T
   };
 }
 
-export function toTargetSummary(
-  store: StageOneStore,
-  record: TargetRecord,
-): TargetSummary & TeamField {
+export function toTargetSummary(store: StageOneStore, record: TargetRecord): TargetSummary {
   const latest = store.latestBundle(record.id);
   return {
-    team_id: teamIdOfTargetId(record.id),
-    allow_jev: allowJevOfTargetId(record.id),
     id: record.id,
     name: record.name,
     slug: record.slug,

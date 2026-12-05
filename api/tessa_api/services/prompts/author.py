@@ -5,7 +5,11 @@ from dataclasses import dataclass
 
 from tessa_api.schemas.enums import CellStatus
 from tessa_api.schemas.scenario import SCENARIO_SCHEMA_VERSION
-from tessa_api.services.prompt_composer import PromptCompositionError, render_template
+from tessa_api.services.prompt_composer import (
+    PromptCompositionError,
+    answers_values,
+    render_template,
+)
 from tessa_api.services.schema_registry import find_definition, schema_url
 
 SCENARIO_SCHEMA_URL = "SCENARIO_SCHEMA_URL"
@@ -192,7 +196,11 @@ def render_vocabulary(vocabulary: AuthorVocabulary) -> str:
 
 
 def render_author(
-    template_text: str, public_api_url: str, target_token: str, inputs: AuthorInputs
+    template_text: str,
+    public_api_url: str,
+    target_token: str,
+    inputs: AuthorInputs,
+    answers_block: str = "",
 ) -> str:
     return render_template(
         template_text,
@@ -204,5 +212,6 @@ def render_author(
             CELL_COUNT: str(len(inputs.cells)),
             CELLS: render_items(inputs.items) + render_cells(inputs.cells),
             VOCABULARY: render_vocabulary(inputs.vocabulary),
+            **answers_values(template_text, answers_block),
         },
     )

@@ -1,5 +1,5 @@
 import { http } from "msw";
-import type { FindingSummary } from "@/lib/api/types";
+import type { FindingStatus, FindingSummary } from "@/lib/api/types";
 import { MockApiError, notFound, validationFailed } from "../factories/errors";
 import { toFindingSummary } from "../factories/finding";
 import { QueryReader, readPage, type PageSpec } from "../factories/pagination";
@@ -22,6 +22,9 @@ import { api, jsonResponse, requireUser, type ApiContext } from "./api";
 export const TICKET_URL_MAX = 2048;
 export const KNOWN_GAP_REASON_MAX = 500;
 export const QUERY_TEXT_MAX = 200;
+export const WAIVER_DEFAULT_DAYS = 90;
+export const WAIVER_MAX_DAYS = 365;
+const DAY_MS = 86_400_000;
 
 const FINDING_PAGE: PageSpec<FindingSummary> = {
   sortKeys: {
@@ -115,13 +118,54 @@ function readTicketUrl(body: BodyReader): string | null | undefined {
   return value;
 }
 
+function readWaiverExpiry(body: BodyReader, now: number): string | undefined {
+  const value = body.string("waiver_expires_at", { required: false, nullable: true });
+  if (typeof value !== "string") {
+    return undefined;
+  }
+  const ends = Date.parse(value);
+  if (Number.isNaN(ends)) {
+    body.issue("waiver_expires_at", "datetime_parsing", "Input should be a valid datetime");
+    return undefined;
+  }
+  if (ends <= now || ends > now + WAIVER_MAX_DAYS * DAY_MS) {
+    body.issue(
+      "waiver_expires_at",
+      "waiver_expiry_invalid",
+      `A waiver must end in the future and within ${WAIVER_MAX_DAYS} days`,
+    );
+    return undefined;
+  }
+  return new Date(ends).toISOString();
+}
+
+function waiverPatch(
+  status: FindingStatus | null | undefined,
+  current: FindingStatus,
+  expiry: string | undefined,
+  userName: string,
+  now: number,
+): FindingPatch {
+  const target = status ?? current;
+  if (target !== "known_gap") {
+    return current === "known_gap" ? { waiver_expires_at: null, waiver_by_name: null } : {};
+  }
+  if (current !== "known_gap" || expiry !== undefined) {
+    const ends = expiry ?? new Date(now + WAIVER_DEFAULT_DAYS * DAY_MS).toISOString();
+    return { waiver_expires_at: ends, waiver_by_name: userName };
+  }
+  return {};
+}
+
 async function updateFinding(context: ApiContext): Promise<Response> {
-  await requireUser(context, "member");
+  const user = await requireUser(context, "member");
   const findingId = pathUuid(context, "finding_id");
   const body = new BodyReader(parseJsonObject(await context.request.text()));
+  const now = Date.now();
   const status = body.enum("status", FINDING_STATUSES, { required: false, nullable: true });
   const severity = body.enum("severity", FINDING_SEVERITIES, { required: false, nullable: true });
   const ticketUrl = readTicketUrl(body);
+  const waiverExpiry = readWaiverExpiry(body, now);
   const reason = body.string("known_gap_reason", {
     required: false,
     nullable: true,
@@ -172,6 +216,7 @@ async function updateFinding(context: ApiContext): Promise<Response> {
   if (reason !== undefined) {
     patch.known_gap_reason = reason === "" ? null : reason;
   }
+  Object.assign(patch, waiverPatch(status, current.status, waiverExpiry, user.name, now));
   return jsonResponse(store.update(findingId, patch).finding);
 }
 

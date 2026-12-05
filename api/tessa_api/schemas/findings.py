@@ -42,7 +42,26 @@ class FindingSummary(BaseModel):
     occurrence_count: int = Field(ge=1)
     ticket_url: str | None
     known_gap_reason: str | None
+    waiver_expires_at: Timestamp | None = Field(
+        default=None,
+        description="end of the waiver of a known gap; null when the finding is not a known gap, "
+        "and for an old known gap without one, which counts as expired",
+    )
+    waiver_by_name: str | None = Field(
+        default=None, description="who set the waiver; null when not known"
+    )
     promoted_scenario_id: UUID | None
+    verified_commit: str | None = Field(
+        default=None,
+        description="commit a passing run on a preview verified; null when none did, or when the "
+        "run named no commit. A verified finding is not resolved until a run on the target passes",
+    )
+    verified_at: Timestamp | None = Field(
+        default=None, description="when that preview run passed; null when not verified"
+    )
+    verified_url: str | None = Field(
+        default=None, description="address of the preview that run tested; null when not verified"
+    )
 
 
 class Finding(FindingSummary):
@@ -71,6 +90,12 @@ class FindingUpdate(BaseModel):
         default=None,
         max_length=KNOWN_GAP_REASON_MAX_LENGTH,
         description="required when the finding moves to known_gap and none is stored",
+    )
+    waiver_expires_at: Timestamp | None = Field(
+        default=None,
+        description="when a known gap stops waiving the finding: in the future and at most 365 "
+        "days ahead; absent or null sets 90 days from now when the finding moves to known_gap "
+        "and keeps the stored date otherwise",
     )
 
     @field_validator("ticket_url")

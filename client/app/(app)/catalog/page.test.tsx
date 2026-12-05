@@ -34,12 +34,15 @@ describe("CatalogPage", () => {
     expect(metadata.title).toBe("Catalog");
   });
 
-  it("asks for a target instead of showing a placeholder when none is selected", async () => {
+  it("lists the features of the oldest active target when none is selected", async () => {
     resetLocation("/catalog");
     renderWithProviders(<CatalogPage />);
 
     expect(screen.getByRole("heading", { level: 1, name: "Catalog" })).toBeInTheDocument();
-    expect(await screen.findByRole("heading", { name: "Choose a target" })).toBeInTheDocument();
+    expect(
+      await screen.findByRole("article", { name: "smart_log.read.open_maintenance" }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Choose a target" })).not.toBeInTheDocument();
   });
 
   it("never renders its own main landmark because the shell owns it", async () => {

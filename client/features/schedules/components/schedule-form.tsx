@@ -49,7 +49,6 @@ const KNOWN_FIELDS: readonly string[] = [
   "cron",
   "budget.max_usd",
   "budget.max_minutes",
-  "notify.email",
   ...SCALAR_NAMES,
 ];
 const ENABLED_TEXT = "true";
@@ -254,9 +253,6 @@ export function ScheduleForm({
           idPrefix={`${baseId}-notify`}
           slack={fields.slack}
           onSlackChange={(slack) => changeFields({ slack }, "notify.slack")}
-          emails={fields.emails}
-          onEmailsChange={(emails) => changeFields({ emails }, "notify.email")}
-          emailError={errorOf("notify.email")}
           slackWebhookMissing={slackWebhookMissing}
           disabled={isSaving}
         />

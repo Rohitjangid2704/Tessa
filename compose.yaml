@@ -1,0 +1,227 @@
+name: tessa
+
+# One command starts everything: `docker compose up`, run from the repository root.
+#
+# Values: the root .env file is the one place to change settings (see .env.example). Secrets that must
+# match across services are generated on the first start by the "secrets" service and kept in the
+# tessa-secrets volume. A value in the root .env wins over a generated one. The per-service files
+# api/.env, worker/.env and client/.env.local still work as overrides.
+
+# Every Tessa container starts through this script, which loads the generated secrets first.
+x-entrypoint: &tessa-entrypoint ["/bin/sh", "/usr/local/bin/tessa-env"]
+
+x-database-url: &database-url postgresql+asyncpg://${POSTGRES_USER:-tessa}:${POSTGRES_PASSWORD:-dev-only-tessa-postgres-password}@postgres:5432/${POSTGRES_DB:-tessa}
+
+x-shared-environment: &shared-environment
+  TESSA_DATABASE_URL: *database-url
+  TESSA_TEMPORAL_ADDRESS: temporal:7233
+  TESSA_LAYA_URL: ${TESSA_LAYA_URL-http://host.docker.internal:7006}
+  TESSA_DATA_DIR: /data
+  TESSA_METRICS_ENABLED: "false"
+  TESSA_REPORT_BASE_URL: http://localhost:3000
+  TESSA_VAULT_KEY: ${TESSA_VAULT_KEY:-}
+  TESSA_SERVICE_KEY: ${TESSA_SERVICE_KEY:-}
+  TESSA_OPENAI_API_KEY: ${TESSA_OPENAI_API_KEY:-}
+  TESSA_ANTHROPIC_API_KEY: ${TESSA_ANTHROPIC_API_KEY:-}
+  TESSA_STUB_MODELS: "false"
+  TESSA_SLACK_WEBHOOK_URL: ${TESSA_SLACK_WEBHOOK_URL:-}
+
+x-api-environment: &api-environment
+  <<: *shared-environment
+  TESSA_API_JWT_SECRET: ${TESSA_API_JWT_SECRET:-}
+  TESSA_SIGNING_KEY: ${TESSA_SIGNING_KEY:-}
+  TESSA_BOOTSTRAP_ADMIN_EMAIL: ${TESSA_BOOTSTRAP_ADMIN_EMAIL:-admin@tessa.local}
+  TESSA_BOOTSTRAP_ADMIN_PASSWORD: ${TESSA_BOOTSTRAP_ADMIN_PASSWORD:-dev-only-admin-password-1}
+  TESSA_DEMO_URL: http://demo:8600
+  TESSA_DEMO_BUNDLE_DIR: /app/demo/bundle/tessa
+
+services:
+  postgres:
+    image: pgvector/pgvector:pg17
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-tessa}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-dev-only-tessa-postgres-password}
+      POSTGRES_DB: ${POSTGRES_DB:-tessa}
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5440}:5432"
+    volumes:
+      - tessa-postgres:/var/lib/postgresql/data
+      - ./deploy/postgres/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-tessa} -d ${POSTGRES_DB:-tessa}"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  temporal:
+    image: temporalio/temporal:1.9.1
+    command:
+      - server
+      - start-dev
+      - --ip
+      - 0.0.0.0
+      - --port
+      - "7233"
+      - --ui-ip
+      - 0.0.0.0
+      - --ui-port
+      - "8233"
+      - --db-filename
+      - /home/temporal/temporal.db
+    ports:
+      - "127.0.0.1:${TEMPORAL_PORT:-7233}:7233"
+      - "127.0.0.1:${TEMPORAL_UI_PORT:-8233}:8233"
+    volumes:
+      - tessa-temporal:/home/temporal
+    healthcheck:
+      test: ["CMD", "temporal", "operator", "cluster", "health", "--address", "127.0.0.1:7233"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 10s
+
+  secrets:
+    image: ${TESSA_REGISTRY:-ghcr.io/rohitjangid2704}/tessa-api:${TESSA_VERSION:-latest}
+    build:
+      context: .
+      dockerfile: api/Dockerfile
+    command: ["python", "scripts/gen_secrets.py", "--write", "/secrets/tessa.env", "--if-missing"]
+    volumes:
+      - tessa-secrets:/secrets
+    restart: "no"
+
+  migrate:
+    image: ${TESSA_REGISTRY:-ghcr.io/rohitjangid2704}/tessa-api:${TESSA_VERSION:-latest}
+    build:
+      context: .
+      dockerfile: api/Dockerfile
+    entrypoint: *tessa-entrypoint
+    command: ["alembic", "upgrade", "head"]
+    env_file:
+      - path: ./api/.env.example
+      - path: ./api/.env
+        required: false
+    environment: *api-environment
+    volumes:
+      - tessa-secrets:/secrets:ro
+      - ./deploy/tessa-env.sh:/usr/local/bin/tessa-env:ro
+    restart: "no"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      secrets:
+        condition: service_completed_successfully
+
+  api:
+    image: ${TESSA_REGISTRY:-ghcr.io/rohitjangid2704}/tessa-api:${TESSA_VERSION:-latest}
+    build:
+      context: .
+      dockerfile: api/Dockerfile
+    entrypoint: *tessa-entrypoint
+    command: ["uvicorn", "tessa_api.main:app", "--host", "0.0.0.0", "--port", "8000"]
+    env_file:
+      - path: ./api/.env.example
+      - path: ./api/.env
+        required: false
+    environment: *api-environment
+    ports:
+      - "127.0.0.1:8000:8000"
+    volumes:
+      - tessa-secrets:/secrets:ro
+      - ./deploy/tessa-env.sh:/usr/local/bin/tessa-env:ro
+      - tessa-data:/data
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      temporal:
+        condition: service_healthy
+
+  worker:
+    image: ${TESSA_REGISTRY:-ghcr.io/rohitjangid2704}/tessa-worker:${TESSA_VERSION:-latest}
+    build:
+      context: .
+      dockerfile: worker/Dockerfile
+    entrypoint: *tessa-entrypoint
+    command: ["python", "-m", "tessa_worker.main"]
+    env_file:
+      - path: ./worker/.env.example
+      - path: ./worker/.env
+        required: false
+    environment:
+      <<: *shared-environment
+      TESSA_API_INTERNAL_URL: http://api:8000
+      TESSA_BROWSER_HEADLESS: "true"
+      TESSA_METRICS_PORT: "9100"
+    ports:
+      - "127.0.0.1:9100:9100"
+    init: true
+    shm_size: 1gb
+    volumes:
+      - tessa-secrets:/secrets:ro
+      - ./deploy/tessa-env.sh:/usr/local/bin/tessa-env:ro
+      - tessa-data:/data
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      temporal:
+        condition: service_healthy
+      api:
+        condition: service_healthy
+
+  web:
+    image: ${TESSA_REGISTRY:-ghcr.io/rohitjangid2704}/tessa-web:${TESSA_VERSION:-latest}
+    build:
+      context: ./client
+      dockerfile: Dockerfile
+      args:
+        NEXT_PUBLIC_API_URL: http://localhost:8000
+        NEXT_PUBLIC_PLUGIN_SOURCE: ""
+    entrypoint: *tessa-entrypoint
+    command: ["node", "server.js"]
+    env_file:
+      - path: ./client/.env.local
+        required: false
+    environment:
+      API_INTERNAL_URL: http://api:8000
+      AUTH_URL: http://localhost:3000
+      AUTH_TRUST_HOST: "true"
+      AUTH_SESSION_MAX_AGE_SECONDS: "28800"
+      API_JWT_ISSUER: tessa-web
+      API_JWT_AUDIENCE: tessa-api
+      API_JWT_TTL_SECONDS: "300"
+      AUTH_SECRET: ${AUTH_SECRET:-}
+      API_JWT_SECRET: ${TESSA_API_JWT_SECRET:-}
+      API_SERVICE_KEY: ${TESSA_SERVICE_KEY:-}
+    ports:
+      - "127.0.0.1:3000:3000"
+    volumes:
+      - tessa-secrets:/secrets:ro
+      - ./deploy/tessa-env.sh:/usr/local/bin/tessa-env:ro
+    depends_on:
+      api:
+        condition: service_healthy
+
+  demo:
+    image: ${TESSA_REGISTRY:-ghcr.io/rohitjangid2704}/tessa-demo:${TESSA_VERSION:-latest}
+    build:
+      context: ./demo
+      dockerfile: Dockerfile
+    environment:
+      FAKE_TARGET_DSN: postgresql://seed_rw:dev-only-seed-rw-password@postgres:5432/truth_fixture
+      DEMO_PUBLIC_URL: http://demo:8600
+      DEMO_TRUTH_DSN: postgresql://truth_ro:dev-only-truth-ro-password@postgres:5432/truth_fixture
+    ports:
+      - "127.0.0.1:8600:8600"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+volumes:
+  tessa-postgres:
+  tessa-temporal:
+  tessa-data:
+  tessa-secrets:

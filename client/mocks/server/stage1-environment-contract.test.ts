@@ -79,7 +79,7 @@ describe("GET /targets/{id}/environment", () => {
       last_set_at: null,
     });
     expect(variable(list, "GRACIE_LEGACY_API_KEY")).toMatchObject({ stale: true, has_value: true });
-    expect(variable(list, "GRACIE_OPS_HOOK_URL")).toMatchObject({
+    expect(variable(list, "GRACIE_OPS_EVENTS_URL")).toMatchObject({
       required: false,
       has_value: false,
     });
@@ -237,7 +237,7 @@ describe("GET and POST health", () => {
       "rest_api",
       "browser",
       "events_sse",
-      "ops_webhook",
+      "ops_events",
       "truth:gracie_db",
     ]);
     expect(byId.rest_api).toMatchObject({ status: "ok", message: "HTTP 200", kind: "http" });
@@ -246,9 +246,9 @@ describe("GET and POST health", () => {
       latency_ms: null,
       message: "Connection refused or host unreachable",
     });
-    expect(byId.ops_webhook).toMatchObject({
+    expect(byId.ops_events).toMatchObject({
       status: "skipped",
-      message: "Interface kind webhook is not checked yet",
+      message: "Interface kind websocket is not checked yet",
     });
     expect(byId["truth:gracie_db"]).toMatchObject({
       kind: "truth_source",
@@ -274,7 +274,7 @@ describe("GET and POST health", () => {
         set: {
           GRACIE_EVENTS_URL: "https://gracie-events.qa.example.test",
           GRACIE_READONLY_DSN: "postgresql://qa:secret@db.qa.example.test:5432/gracie",
-          GRACIE_OPS_HOOK_URL: "https://hooks.qa.example.test/ops",
+          GRACIE_OPS_EVENTS_URL: "https://ops.qa.example.test/events",
         },
       },
       { role: "member" },
@@ -290,7 +290,7 @@ describe("GET and POST health", () => {
       rest_api: "ok",
       browser: "ok",
       events_sse: "ok",
-      ops_webhook: "skipped",
+      ops_events: "skipped",
       "truth:gracie_db": "ok",
     });
     expect(new Date(report.checked_at ?? "").getTime()).toBeGreaterThan(Date.parse("2026-09-30"));

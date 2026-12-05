@@ -75,11 +75,11 @@ export function ScenarioImportSummary({ bundle, dryRunRunId }: ScenarioImportSum
       {fileWarnings.length === 0 ? null : (
         <ul aria-label="Scenario file warnings" className="flex flex-col gap-1.5 text-sm">
           {fileWarnings.map((warning, index) => (
-            <li
-              key={`${warning.file}:${warning.code}:${index}`}
-              className="flex items-start gap-2"
-            >
-              <FileWarning aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
+            <li key={`${warning.file}:${warning.code}:${index}`} className="flex items-start gap-2">
+              <FileWarning
+                aria-hidden="true"
+                className="mt-0.5 size-4 shrink-0 text-muted-foreground"
+              />
               <span className="min-w-0">
                 <span className="font-mono text-xs">{describeLocation(warning)}</span>
                 <span className="block">

@@ -66,15 +66,10 @@ export function EventFilters({
         ) : null}
       </div>
       <div className="ml-auto flex items-center gap-2">
-        <Switch
-          id={switchId}
-          size="sm"
-          checked={showStream}
-          onCheckedChange={onShowStreamChange}
-        />
+        <Switch id={switchId} size="sm" checked={showStream} onCheckedChange={onShowStreamChange} />
         <Label htmlFor={switchId} className="text-xs font-normal">
           Stream events (debug)
-          <span className="tabular-nums text-muted-foreground">{streamCount}</span>
+          <span className="text-muted-foreground tabular-nums">{streamCount}</span>
         </Label>
       </div>
     </div>

@@ -18,7 +18,6 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
-import { Textarea } from "@/components/ui/textarea";
 import type { Plan } from "@/lib/api/types";
 import { settingsRoutes } from "@/lib/routes";
 
@@ -163,9 +162,6 @@ export interface NotifyFieldsProps {
   idPrefix: string;
   slack: boolean;
   onSlackChange: (slack: boolean) => void;
-  emails: string;
-  onEmailsChange: (emails: string) => void;
-  emailError?: string;
   slackWebhookMissing: boolean;
   disabled: boolean;
 }
@@ -174,16 +170,10 @@ export function NotifyFields({
   idPrefix,
   slack,
   onSlackChange,
-  emails,
-  onEmailsChange,
-  emailError,
   slackWebhookMissing,
   disabled,
 }: NotifyFieldsProps) {
   const slackId = `${idPrefix}-slack`;
-  const emailsId = `${idPrefix}-emails`;
-  const emailsHelpId = `${emailsId}-help`;
-  const emailsErrorId = `${emailsId}-error`;
   return (
     <FieldSet data-slot="schedule-notify" disabled={disabled}>
       <FieldLegend variant="label">Notify when a run finishes</FieldLegend>
@@ -202,29 +192,6 @@ export function NotifyFields({
           .
         </p>
       ) : null}
-      <Field data-invalid={emailError === undefined ? undefined : true}>
-        <FieldLabel htmlFor={emailsId} className="font-normal">
-          Email the summary to
-        </FieldLabel>
-        <Textarea
-          id={emailsId}
-          rows={3}
-          value={emails}
-          spellCheck={false}
-          autoComplete="off"
-          placeholder="qa-lead@example.com"
-          aria-invalid={emailError === undefined ? undefined : true}
-          aria-describedby={[emailsHelpId, emailError === undefined ? null : emailsErrorId]
-            .filter((entry) => entry !== null)
-            .join(" ")}
-          onChange={(event) => onEmailsChange(event.target.value)}
-        />
-        <FieldDescription id={emailsHelpId}>
-          One address per line, or separated by commas. The mail server (host, port and user) is set
-          in the worker environment.
-        </FieldDescription>
-        {emailError === undefined ? null : <FieldError id={emailsErrorId}>{emailError}</FieldError>}
-      </Field>
     </FieldSet>
   );
 }

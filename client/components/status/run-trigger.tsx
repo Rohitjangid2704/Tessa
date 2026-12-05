@@ -2,7 +2,7 @@ import { Bot, Braces, Clock, User } from "lucide-react";
 import type { RunTrigger } from "@/lib/api/types";
 import { StatusBadge, type StatusBadgeProps } from "./status-badge";
 
-export type RunTriggerValue = RunTrigger | "agent";
+export type RunTriggerValue = RunTrigger;
 
 const triggerPresentation = {
   manual: { tone: "hollow", label: "Manual", icon: User, title: "Started from the web app" },

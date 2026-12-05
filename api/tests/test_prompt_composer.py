@@ -1,3 +1,5 @@
+import uuid
+
 import pytest
 
 from tessa_api.schemas.bundle import BUNDLE_SCHEMA_VERSION
@@ -18,8 +20,16 @@ from tessa_api.services.prompt_composer import (
     render_template,
     template_variables,
 )
-from tests.test_prompt_templates import SHIPPED_FILES, shipped_text
+from tessa_api.services.prompts.author import AuthorInputs, AuthorVocabulary, render_author
+from tessa_api.services.prompts.propose import ProposeInputs, render_propose
+from tessa_api.services.prompts.propose_history import (
+    EMPTY_HISTORY_TEXT,
+    FailingFeature,
+    ProposeHistory,
+)
+from tests.test_prompt_templates import SHIPPED_FILES, shipped_text, shipped_version_text
 
+ANSWERS = "- question q-1 (feature a.read.b): the refund may not exceed the payment, by Asha"
 PUBLIC_API_URL = "http://localhost:8000"
 TARGET_TOKEN = "tgt_abcdefghijklmnopqrstuv"
 SCHEMA_URL = "http://localhost:8000/schemas/bundle.v1.json"
@@ -156,6 +166,110 @@ def test_every_shipped_template_renders_with_the_values_it_declares(name: str) -
             assert value in rendered, variable
     assert rendered.count("{{") == text.count("{{{{")
     assert TARGET_TOKEN in rendered
+
+
+@pytest.mark.parametrize(("name", "version"), [("discovery", 4), ("propose", 2), ("author", 2)])
+def test_the_requirements_first_versions_declare_the_answers_and_the_question_tools(
+    name: str, version: int
+) -> None:
+    text = shipped_version_text(name, version)
+    assert "ANSWERS_BLOCK" in template_variables(text)
+    for sentence in (
+        "requirement documents",
+        "`post_question`",
+        "`list_questions`",
+        "three rounds",
+    ):
+        assert sentence in text
+    assert "ANSWERS_BLOCK" not in template_variables(shipped_version_text(name, version - 1))
+
+
+def test_discovery_v4_fills_the_answers_and_v3_does_not_use_them() -> None:
+    v4_text = shipped_version_text("discovery", 4)
+    v4 = render_discovery(v4_text, PUBLIC_API_URL, TARGET_TOKEN, AppKind.api, [], ANSWERS)
+    assert ANSWERS in v4
+    assert "origin.kind: answer" in v4
+    assert v4.count("{{") == v4_text.count("{{{{")
+    empty = render_discovery(v4_text, PUBLIC_API_URL, TARGET_TOKEN, AppKind.api, [])
+    assert ANSWERS not in empty
+    v3_text = shipped_version_text("discovery", 3)
+    v3 = render_discovery(v3_text, PUBLIC_API_URL, TARGET_TOKEN, AppKind.api, [], ANSWERS)
+    assert ANSWERS not in v3
+
+
+def test_author_v2_fills_the_answers_and_v1_does_not_use_them() -> None:
+    inputs = AuthorInputs(
+        issue_id=uuid.uuid4(),
+        bundle_version=3,
+        cells=(),
+        vocabulary=AuthorVocabulary((), (), (), (), (), ()),
+    )
+    v2_text = shipped_version_text("author", 2)
+    v2 = render_author(v2_text, PUBLIC_API_URL, TARGET_TOKEN, inputs, ANSWERS)
+    assert ANSWERS in v2
+    assert "`proves`" in v2
+    assert "`from_code: true`" in v2
+    assert "{{ANSWERS_BLOCK}}" not in v2
+    v1_text = shipped_version_text("author", 1)
+    v1 = render_author(v1_text, PUBLIC_API_URL, TARGET_TOKEN, inputs, ANSWERS)
+    assert ANSWERS not in v1
+
+
+def test_propose_v2_fills_the_answers_and_v1_does_not_use_them() -> None:
+    inputs = ProposeInputs(
+        issue_id=uuid.uuid4(),
+        bundle_version=3,
+        areas=(),
+        focus=(),
+        since_commit=None,
+        previous=(),
+    )
+    v2_text = shipped_version_text("propose", 2)
+    v2 = render_propose(v2_text, PUBLIC_API_URL, TARGET_TOKEN, inputs, ANSWERS)
+    assert ANSWERS in v2
+    assert "{{ANSWERS_BLOCK}}" not in v2
+    v1_text = shipped_version_text("propose", 1)
+    v1 = render_propose(v1_text, PUBLIC_API_URL, TARGET_TOKEN, inputs, ANSWERS)
+    assert ANSWERS not in v1
+
+
+def test_propose_v3_fills_the_history_and_older_versions_do_not_use_it() -> None:
+    history = ProposeHistory(
+        runs_considered=2,
+        failing=(FailingFeature("a.read.b", 2, "list the rooms"),),
+    )
+    inputs = ProposeInputs(
+        issue_id=uuid.uuid4(),
+        bundle_version=3,
+        areas=(),
+        focus=(),
+        since_commit=None,
+        previous=(),
+        history=history,
+    )
+    v3_text = shipped_version_text("propose", 3)
+    v3 = render_propose(v3_text, PUBLIC_API_URL, TARGET_TOKEN, inputs, ANSWERS)
+    assert "`a.read.b`: failed in 2 of 2 runs" in v3
+    assert ANSWERS in v3
+    assert "{{HISTORY}}" not in v3
+    assert v3.count("{{") == v3_text.count("{{{{")
+    v2 = render_propose(shipped_version_text("propose", 2), PUBLIC_API_URL, TARGET_TOKEN, inputs)
+    assert "list the rooms" not in v2
+
+
+def test_propose_v3_without_history_says_so_in_one_sentence() -> None:
+    inputs = ProposeInputs(
+        issue_id=uuid.uuid4(),
+        bundle_version=3,
+        areas=(),
+        focus=(),
+        since_commit=None,
+        previous=(),
+    )
+    rendered = render_propose(
+        shipped_version_text("propose", 3), PUBLIC_API_URL, TARGET_TOKEN, inputs, ANSWERS
+    )
+    assert EMPTY_HISTORY_TEXT in rendered
 
 
 def test_the_fixup_prompt_states_version_score_bar_and_items() -> None:

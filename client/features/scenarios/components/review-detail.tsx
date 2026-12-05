@@ -17,9 +17,15 @@ import type { ReviewDecision, ScenarioSummary } from "@/lib/api/types";
 import { scenarioRoutes } from "@/lib/routes";
 import { useHydrated } from "@/lib/use-hydrated";
 import { SCENARIO_ORIGIN_LABELS } from "../labels";
-import { isScenarioNotFound, scenarioQuery } from "../queries";
+import { isScenarioNotFound, scenarioProvenanceQuery, scenarioQuery } from "../queries";
+import { repairedFromOf } from "../repair";
 import { REVIEW_SHORTCUT_KEYS } from "../review-shortcuts";
+import { criteriaCitedBy, hasFailedDryRun } from "../source";
+import { BrokenRequirementField } from "./broken-requirement-field";
 import { ProvenancePanel } from "./provenance-panel";
+import { RepairNote } from "./repair-note";
+import { RepairedChip } from "./repaired-chip";
+import { ScenarioSource } from "./scenario-source";
 import { ScenarioStatusBadge } from "./scenario-status-badge";
 import { IssueAlerts } from "./validation-panel";
 
@@ -28,6 +34,10 @@ export type ReviewDetailProps = {
   canReview: boolean;
   pendingDecision: ReviewDecision | null;
   error: unknown;
+  brokenRequirement: boolean;
+  markNote: string;
+  onBrokenRequirementChange: (checked: boolean) => void;
+  onMarkNoteChange: (note: string) => void;
   onAccept: () => void;
   onReject: () => void;
 };
@@ -48,14 +58,28 @@ export function ReviewDetail({
   canReview,
   pendingDecision,
   error,
+  brokenRequirement,
+  markNote,
+  onBrokenRequirementChange,
+  onMarkNoteChange,
   onAccept,
   onReject,
 }: ReviewDetailProps) {
   const hydrated = useHydrated();
   const query = useQuery(scenarioQuery(summary.id));
+  const provenance = useQuery(scenarioProvenanceQuery(summary.id));
   const busy = pendingDecision !== null;
   const scenario = query.data;
+  const repair = repairedFromOf(scenario?.provenance ?? summary.provenance);
   const stillInReview = scenario === undefined || scenario.status === "in_review";
+  const citedCriteria = scenario === undefined ? [] : criteriaCitedBy(scenario.parsed);
+  const canMark =
+    canReview &&
+    scenario !== undefined &&
+    scenario.status === "in_review" &&
+    citedCriteria.length > 0 &&
+    hasFailedDryRun(provenance.data?.dry_runs ?? []);
+  const markIncomplete = canMark && brokenRequirement && markNote.trim() === "";
 
   let yamlBlock: ReactNode;
   if (!hydrated || query.isPending) {
@@ -83,7 +107,11 @@ export function ReviewDetail({
           warnings={scenario.validation.warnings}
           yaml={scenario.yaml}
         />
-        <CodeView value={scenario.yaml} language="yaml" label={`YAML of ${scenario.title}, read-only`} />
+        <CodeView
+          value={scenario.yaml}
+          language="yaml"
+          label={`YAML of ${scenario.title}, read-only`}
+        />
       </div>
     );
   }
@@ -96,12 +124,11 @@ export function ReviewDetail({
     >
       <header className="flex flex-col gap-3">
         <div className="flex flex-wrap items-center gap-2">
-          <h2 className="text-xl font-semibold tracking-tight wrap-break-word">
-            {summary.title}
-          </h2>
+          <h2 className="text-xl font-semibold tracking-tight wrap-break-word">{summary.title}</h2>
           <ScenarioStatusBadge status={scenario?.status ?? summary.status} />
           <Badge variant="outline">{SCENARIO_ORIGIN_LABELS[summary.origin]}</Badge>
           <Badge variant="outline">v{summary.version}</Badge>
+          {repair === null ? null : <RepairedChip />}
         </div>
         <div className="flex flex-wrap items-center gap-3 text-sm text-muted-foreground">
           <span>
@@ -112,6 +139,7 @@ export function ReviewDetail({
               Feature <code className="font-mono text-xs">{summary.feature_id}</code>
             </span>
           )}
+          {scenario === undefined ? null : <ScenarioSource parsed={scenario.parsed} />}
           <Link
             href={scenarioRoutes.detail(summary.id)}
             className="inline-flex items-center gap-1 underline-offset-4 hover:underline"
@@ -120,10 +148,14 @@ export function ReviewDetail({
             <ExternalLink aria-hidden="true" className="size-3" />
           </Link>
         </div>
-        <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Review decision">
+        <div
+          className="flex flex-wrap items-center gap-2"
+          role="group"
+          aria-label="Review decision"
+        >
           <Button
             type="button"
-            disabled={!canReview || busy || !stillInReview}
+            disabled={!canReview || busy || !stillInReview || markIncomplete}
             aria-busy={pendingDecision === "accept"}
             aria-keyshortcuts={REVIEW_SHORTCUT_KEYS.accept}
             onClick={onAccept}
@@ -153,6 +185,16 @@ export function ReviewDetail({
             </span>
           )}
         </div>
+        {canMark ? (
+          <BrokenRequirementField
+            criteria={citedCriteria}
+            checked={brokenRequirement}
+            note={markNote}
+            disabled={busy}
+            onCheckedChange={onBrokenRequirementChange}
+            onNoteChange={onMarkNoteChange}
+          />
+        ) : null}
         {error === null || error === undefined ? null : (
           <Alert variant="destructive" role="alert" data-slot="review-error">
             <TriangleAlert aria-hidden="true" />
@@ -166,6 +208,7 @@ export function ReviewDetail({
           </Alert>
         )}
       </header>
+      {repair === null ? null : <RepairNote repair={repair} />}
       {yamlBlock}
       <ProvenancePanel scenarioId={summary.id} targetId={summary.target_id} />
     </article>

@@ -5,6 +5,7 @@ from tessa_api.db.models import InvariantResultRow
 from tessa_api.schemas.enums import InvariantPack, SkipReason, VerdictStatus, VerdictTier
 from tessa_api.schemas.invariants import InvariantResult
 from tessa_api.schemas.streams import IngestEvent, InvariantResultPayload
+from tessa_api.services.invariants.oracle_evidence import OracleEvidence
 from tessa_worker.event_client import build_event
 
 INVARIANT_RESULT_EVENT = "invariant.result"
@@ -43,6 +44,7 @@ def new_result_row(
     message: str,
     skip_reason: SkipReason | None,
     ordinal: int,
+    evidence: OracleEvidence | None = None,
 ) -> InvariantResultRow:
     return InvariantResultRow(
         id=result_row_id(run_id, run_scenario_id, attempt, invariant_id, ordinal),
@@ -57,6 +59,7 @@ def new_result_row(
         confidence=confidence,
         message=message,
         skip_reason=skip_reason,
+        evidence=None if evidence is None else evidence.model_dump(mode="json"),
         created_at=datetime.now(UTC),
     )
 

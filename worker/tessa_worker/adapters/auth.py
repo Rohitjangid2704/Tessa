@@ -10,7 +10,7 @@ from pydantic import JsonValue
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from tessa_api.db.models import EnvironmentRow
+from tessa_api.db.models import EnvironmentRow, RunRow
 from tessa_api.schemas.bundle import (
     HMAC_SHA256_AUTH_TYPE,
     BundleManifest,
@@ -20,7 +20,8 @@ from tessa_api.schemas.bundle import (
 )
 from tessa_api.schemas.enums import EnvVarKind
 from tessa_api.schemas.scenario import ANONYMOUS_IDENTITY
-from tessa_api.services.environment import resolve_values
+from tessa_api.services.environment import infer_kind, resolve_values
+from tessa_api.services.preview_runs import decrypt_overlay
 from tessa_api.services.vault import Vault
 from tessa_worker.adapters.errors import (
     CredentialsUnavailableError,
@@ -118,6 +119,58 @@ async def load_environment(
         )
         for name, kind, secret, interface_ids in rows
     )
+
+
+RunOverlay = Mapping[str, EnvironmentValue]
+
+
+def apply_run_overlay(environment: ResolvedEnvironment, overlay: RunOverlay) -> ResolvedEnvironment:
+    if not overlay:
+        return environment
+    return ResolvedEnvironment([*environment.all_values(), *overlay.values()])
+
+
+async def load_run_overlay(
+    session: AsyncSession, vault: Vault, run_id: uuid.UUID
+) -> dict[str, EnvironmentValue]:
+    found = (
+        await session.execute(
+            select(RunRow.target_id, RunRow.environment_overlay).where(RunRow.id == run_id)
+        )
+    ).one_or_none()
+    if found is None or not found.environment_overlay:
+        return {}
+    values = decrypt_overlay(vault, found.environment_overlay)
+    statement = select(
+        EnvironmentRow.name,
+        EnvironmentRow.kind,
+        EnvironmentRow.secret,
+        EnvironmentRow.interface_ids,
+    ).where(
+        EnvironmentRow.target_id == found.target_id,
+        EnvironmentRow.name.in_(list(values)),
+    )
+    declared = {row.name: row for row in await session.execute(statement)}
+    overlay: dict[str, EnvironmentValue] = {}
+    for name, value in values.items():
+        row = declared.get(name)
+        overlay[name] = EnvironmentValue(
+            name=name,
+            kind=infer_kind(name) if row is None else row.kind,
+            secret=True if row is None else row.secret,
+            interface_ids=() if row is None else tuple(row.interface_ids),
+            value=value.get_secret_value(),
+        )
+    return overlay
+
+
+async def load_run_environment(
+    session: AsyncSession, vault: Vault, target_id: uuid.UUID, run_id: uuid.UUID | None
+) -> ResolvedEnvironment:
+    environment = await load_environment(session, vault, target_id)
+    if run_id is None:
+        return environment
+    return apply_run_overlay(environment, await load_run_overlay(session, vault, run_id))
 
 
 @dataclass(frozen=True)

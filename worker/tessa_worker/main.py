@@ -35,6 +35,7 @@ from tessa_worker.activities.invariants import InvariantActivities
 from tessa_worker.activities.judge import default_judge_activities
 from tessa_worker.activities.labels import LabelActivities
 from tessa_worker.activities.laya import LayaActivities
+from tessa_worker.activities.live_session import LiveSessionActivities
 from tessa_worker.activities.model_call import DatabaseModelCallRecorder, ModelCallActivities
 from tessa_worker.activities.model_call_contracts import ModelCallRecorder
 from tessa_worker.activities.model_specs import ModelSpecActivities
@@ -47,6 +48,7 @@ from tessa_worker.activities.reports import ReportActivities
 from tessa_worker.activities.retention import RetentionActivities
 from tessa_worker.activities.run_config import RunConfigActivities
 from tessa_worker.activities.run_context import RunContextActivities
+from tessa_worker.activities.run_marker import RunMarkerActivities
 from tessa_worker.activities.run_status import RunStatusActivities
 from tessa_worker.activities.scenario_import import ScenarioImportActivities
 from tessa_worker.activities.scenario_lifecycle import ScenarioLifecycleActivities
@@ -142,6 +144,7 @@ def build_activities(services: WorkerServices) -> list[Callable[..., Any]]:
     )
     seed_gate = SeedGateActivities(services.session_factory)
     run_config = RunConfigActivities(settings, services.session_factory, clock.resolver)
+    run_marker = RunMarkerActivities(services.session_factory, vault_from_settings(settings))
     embed = EmbedActivities(
         settings,
         model_calls,
@@ -161,7 +164,14 @@ def build_activities(services: WorkerServices) -> list[Callable[..., Any]]:
         services.adapters,
         oracle.checks,
         invariants.evaluate_invariants,
-        judge,
+    )
+    live = LiveSessionActivities(
+        settings,
+        services.session_factory,
+        events,
+        services.bundles,
+        services.artifacts,
+        simulation.checker,
     )
     redteam = default_redteam_activities(settings, services.session_factory, events, probes, judge)
     explorer_sessions = explorer_sessions_of(services)
@@ -204,6 +214,7 @@ def build_activities(services: WorkerServices) -> list[Callable[..., Any]]:
         planning.validate_scenario,
         planning.create_run_scenarios,
         run_config.freeze_run_config,
+        run_marker.verify_run_marker,
         seed_gate.plan_seed_assertion,
         seed_gate.assert_seed,
         seeding.load_seed_material,
@@ -215,6 +226,7 @@ def build_activities(services: WorkerServices) -> list[Callable[..., Any]]:
         Tier0Activities(services.session_factory).run_tier0_checks,
         probes.run_laya_probes,
         invariants.evaluate_invariants,
+        invariants.evaluate_run_oracle_invariants,
         invariant_scenarios.ensure_invariant_scenarios,
         judge.build_step_evidence,
         judge.judge_step,
@@ -250,6 +262,11 @@ def build_activities(services: WorkerServices) -> list[Callable[..., Any]]:
         schemathesis.run_schemathesis,
         simulation.send_target_turn,
         simulation.check_simulation,
+        live.prepare_live_session,
+        live.read_live_observation,
+        live.read_live_turn,
+        live.check_live_chat,
+        live.export_live_scenario,
         redteam.prepare_attack,
         redteam.assess_attack,
         redteam.prepare_attack_replays,

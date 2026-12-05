@@ -13,8 +13,18 @@ const SECRET_KEY_WORDS = new Set([
   "apikey",
   "authorization",
   "cookie",
+  "overlay",
 ]);
-const PLAIN_KEYS = new Set(["target_token", "token_prefix"]);
+const EMAIL_PATTERN = /[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}/g;
+const JWT_PATTERN = /\beyJ[A-Za-z0-9_-]{6,}\.[A-Za-z0-9_-]{6,}\.[A-Za-z0-9_-]*/g;
+const PROVIDER_KEY_PATTERN =
+  /\b(?:sk|pk|rk)[-_][A-Za-z0-9_-]{10,}|\b(?:ghp|gho|ghs|github_pat)_[A-Za-z0-9_]{12,}|\bxox[abprs]-[A-Za-z0-9-]{10,}|\bAKIA[0-9A-Z]{16}\b/g;
+const CREDENTIAL_URL_PATTERN = /\b([a-z][a-z0-9+.-]*:\/\/)[^\s/@:]+:[^\s/@]+@/gi;
+const URL_SECRET_PARAMETER_PATTERN =
+  /([?&][a-z_]*(?:token|key|secret|password|passwd|sid|session|code|signature|sig)[a-z_]*=)[^&#\s"']+/gi;
+const LABELLED_SECRET_PATTERN =
+  /\b(password|passwd|pwd|secret|api[_-]?key|access[_-]?token|auth[_-]?token|refresh[_-]?token|token|authorization)(["']?\s*[:=]\s*["']?)(?=[^\s"'&,;]*\d)[^\s"'&,;]{6,}/gi;
+const PLAIN_KEYS =new Set(["target_token", "token_prefix"]);
 const MINIMUM_LITERAL_LENGTH = 6;
 
 function keyWords(key: string): string[] {
@@ -65,24 +75,38 @@ export class Redactor {
     return output.replace(PERSONAL_TOKEN_PATTERN, REDACTED).replace(BEARER_PATTERN, `$1${REDACTED}`);
   }
 
-  value<T>(input: T): T {
-    return this.walk(input, false) as T;
+  page(input: string): string {
+    return this.text(input)
+      .replace(CREDENTIAL_URL_PATTERN, `$1${REDACTED}@`)
+      .replace(URL_SECRET_PARAMETER_PATTERN, `$1${REDACTED}`)
+      .replace(LABELLED_SECRET_PATTERN, `$1$2${REDACTED}`)
+      .replace(JWT_PATTERN, REDACTED)
+      .replace(PROVIDER_KEY_PATTERN, REDACTED)
+      .replace(EMAIL_PATTERN, REDACTED);
   }
 
-  private walk(input: unknown, forced: boolean): unknown {
+  value<T>(input: T): T {
+    return this.walk(input, false, (text) => this.text(text)) as T;
+  }
+
+  pageValue<T>(input: T): T {
+    return this.walk(input, false, (text) => this.page(text)) as T;
+  }
+
+  private walk(input: unknown, forced: boolean, convert: (text: string) => string): unknown {
     if (input instanceof PlainText) {
-      return this.text(input.value);
+      return convert(input.value);
     }
     if (typeof input === "string") {
-      return forced ? REDACTED : this.text(input);
+      return forced ? REDACTED : convert(input);
     }
     if (Array.isArray(input)) {
-      return input.map((entry) => this.walk(entry, forced));
+      return input.map((entry) => this.walk(entry, forced, convert));
     }
     if (typeof input === "object" && input !== null) {
       const output: Record<string, unknown> = {};
       for (const [key, entry] of Object.entries(input)) {
-        output[key] = this.walk(entry, forced || isSecretKey(key));
+        output[key] = this.walk(entry, forced || isSecretKey(key), convert);
       }
       return output;
     }

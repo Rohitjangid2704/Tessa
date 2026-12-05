@@ -6,11 +6,7 @@ import { launchSuiteRun, type SuiteLaunch } from "../simulation/suite-launch";
 import { STAGE_ONE_IDS } from "../stage1/seed";
 import type { BundleRecord, TargetRecord } from "../stage1/store";
 import { buildReviewQueueScenarios } from "../stage6/review-queue";
-import { seedExplorationHistory } from "../stage7/explore-seed";
-import { resetRedteamReplayStores, seedRedteamReplayHistory } from "../stage7/redteam-replay-seed";
 import { ensureMutationSeed } from "../stage8/mutation-seed";
-import "../stage9/seed-modules";
-import { applyStageNineSeed } from "../stage9/seeding";
 import type { MockState } from "../state";
 import type { Plan, PlanSelection } from "@/lib/api/types";
 import { cellKey, expandSelection } from "./expand";
@@ -377,7 +373,6 @@ export function seedProductionHistory(
 }
 
 export function seedStageTwo(state: MockState, store: StageTwoStore, seed: StageTwoSeed): void {
-  resetRedteamReplayStores();
   if (seed === "empty") {
     return;
   }
@@ -389,12 +384,9 @@ export function seedStageTwo(state: MockState, store: StageTwoStore, seed: Stage
     seedTargetLibrary(store, target, record);
     if (target.id === STAGE_ONE_IDS.gracie) {
       seedGracieHistory(state, store, target, record);
-      seedRedteamReplayHistory(state, store, target, record);
-      seedExplorationHistory(state, store, target, record);
       ensureMutationSeed(state);
     }
   }
-  applyStageNineSeed("default", state);
 }
 
 installStageTwoSeeder(seedStageTwo);

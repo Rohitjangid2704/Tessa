@@ -2,16 +2,9 @@ import { ADMIN_USER, INACTIVE_USER, MEMBER_USER, VIEWER_USER } from "../factorie
 import { stableId } from "../stage2/ids";
 import type { MockUser, UserRole } from "../types";
 
-export const STAGE_TEN_TEAM_IDS = {
-  platform: stableId("seed_team", "platform"),
-  growth: stableId("seed_team", "growth"),
-  mobile: stableId("seed_team", "mobile"),
-} as const;
-
 export interface UserProfile {
   createdAt: string;
   lastLoginAt: string | null;
-  teamIds: string[];
 }
 
 export interface SeededAccount {
@@ -26,7 +19,6 @@ interface ExtraUserSpec {
   role: UserRole;
   isActive: boolean;
   signsInWithPassword: boolean;
-  teamIds: readonly string[];
   createdAt: string;
   lastLoginAt: string | null;
 }
@@ -35,12 +27,6 @@ const BULK_USER_COUNT = 60;
 const BULK_FIRST_CREATED_AT_MS = Date.parse("2026-08-10T09:00:00.000Z");
 const HOUR_MS = 3_600_000;
 const BULK_INACTIVE_EVERY = 7;
-const BULK_TEAM_ROTATION = [
-  [STAGE_TEN_TEAM_IDS.platform],
-  [STAGE_TEN_TEAM_IDS.growth],
-  [STAGE_TEN_TEAM_IDS.mobile, STAGE_TEN_TEAM_IDS.platform],
-  [],
-] as const;
 
 export const SEEDED_USER_IDS = {
   admin: ADMIN_USER.id,
@@ -59,7 +45,6 @@ const BASE_PROFILES: ReadonlyArray<{ user: MockUser; profile: UserProfile }> = [
     profile: {
       createdAt: "2026-06-01T08:00:00.000Z",
       lastLoginAt: "2026-10-06T07:45:00.000Z",
-      teamIds: [STAGE_TEN_TEAM_IDS.platform],
     },
   },
   {
@@ -67,7 +52,6 @@ const BASE_PROFILES: ReadonlyArray<{ user: MockUser; profile: UserProfile }> = [
     profile: {
       createdAt: "2026-06-01T08:05:00.000Z",
       lastLoginAt: "2026-10-05T16:20:00.000Z",
-      teamIds: [STAGE_TEN_TEAM_IDS.platform, STAGE_TEN_TEAM_IDS.growth],
     },
   },
   {
@@ -75,7 +59,6 @@ const BASE_PROFILES: ReadonlyArray<{ user: MockUser; profile: UserProfile }> = [
     profile: {
       createdAt: "2026-06-02T09:00:00.000Z",
       lastLoginAt: "2026-10-01T10:00:00.000Z",
-      teamIds: [],
     },
   },
   {
@@ -83,7 +66,6 @@ const BASE_PROFILES: ReadonlyArray<{ user: MockUser; profile: UserProfile }> = [
     profile: {
       createdAt: "2026-06-02T09:10:00.000Z",
       lastLoginAt: "2026-07-15T12:00:00.000Z",
-      teamIds: [],
     },
   },
 ];
@@ -96,7 +78,6 @@ const EXTRA_USERS: readonly ExtraUserSpec[] = [
     role: "admin",
     isActive: true,
     signsInWithPassword: true,
-    teamIds: [STAGE_TEN_TEAM_IDS.platform],
     createdAt: "2026-06-20T10:00:00.000Z",
     lastLoginAt: "2026-10-04T13:10:00.000Z",
   },
@@ -107,7 +88,6 @@ const EXTRA_USERS: readonly ExtraUserSpec[] = [
     role: "member",
     isActive: true,
     signsInWithPassword: false,
-    teamIds: [STAGE_TEN_TEAM_IDS.mobile],
     createdAt: "2026-07-08T11:30:00.000Z",
     lastLoginAt: "2026-10-05T09:02:00.000Z",
   },
@@ -118,7 +98,6 @@ const EXTRA_USERS: readonly ExtraUserSpec[] = [
     role: "viewer",
     isActive: true,
     signsInWithPassword: false,
-    teamIds: [STAGE_TEN_TEAM_IDS.growth, STAGE_TEN_TEAM_IDS.mobile],
     createdAt: "2026-07-22T15:45:00.000Z",
     lastLoginAt: null,
   },
@@ -129,7 +108,6 @@ const EXTRA_USERS: readonly ExtraUserSpec[] = [
     role: "viewer",
     isActive: false,
     signsInWithPassword: true,
-    teamIds: [],
     createdAt: "2026-07-30T08:15:00.000Z",
     lastLoginAt: "2026-08-19T17:40:00.000Z",
   },
@@ -152,7 +130,6 @@ function toAccount(spec: ExtraUserSpec): SeededAccount {
     profile: {
       createdAt: spec.createdAt,
       lastLoginAt: spec.lastLoginAt,
-      teamIds: [...spec.teamIds],
     },
   };
 }
@@ -160,7 +137,6 @@ function toAccount(spec: ExtraUserSpec): SeededAccount {
 function bulkAccount(index: number): SeededAccount {
   const label = String(index + 1).padStart(2, "0");
   const createdAtMs = BULK_FIRST_CREATED_AT_MS + index * HOUR_MS;
-  const rotation = BULK_TEAM_ROTATION[index % BULK_TEAM_ROTATION.length] ?? [];
   return {
     user: {
       id: stableId("seed_user", "bulk", index),
@@ -173,7 +149,6 @@ function bulkAccount(index: number): SeededAccount {
     profile: {
       createdAt: new Date(createdAtMs).toISOString(),
       lastLoginAt: index % 2 === 0 ? new Date(createdAtMs + 5 * HOUR_MS).toISOString() : null,
-      teamIds: [...rotation],
     },
   };
 }
@@ -181,7 +156,7 @@ function bulkAccount(index: number): SeededAccount {
 export function baseAccounts(): SeededAccount[] {
   return BASE_PROFILES.map(({ user, profile }) => ({
     user: cloneUser(user),
-    profile: { ...profile, teamIds: [...profile.teamIds] },
+    profile: { ...profile },
   }));
 }
 

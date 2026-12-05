@@ -1,7 +1,7 @@
 import httpx
 
-from tests.fake_target.app import DIRTY_FILTER_DEFECT, create_app
-from tests.fake_target.dataset import MANAGER_TOKEN
+from tessa_demo.app import DIRTY_FILTER_DEFECT, create_app
+from tessa_demo.dataset import MANAGER_TOKEN
 
 AUTHORIZATION = {"Authorization": f"Bearer {MANAGER_TOKEN}"}
 

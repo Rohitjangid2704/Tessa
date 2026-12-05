@@ -1,8 +1,13 @@
 import { registerRunScript } from "../server/run-simulator";
-import type { RunScript, RunScriptFactory, RunScriptInput, ScriptContext } from "../simulation/script";
+import type {
+  RunScript,
+  RunScriptFactory,
+  RunScriptInput,
+  ScriptContext,
+} from "../simulation/script";
 import { overallOutcomeOf } from "../stage8/mutation-plan";
 import { mutationStore } from "../stage8/mutation-store";
-import { emitRaw, stampOf } from "../stage7/raw-events";
+import { emitRaw, stampOf } from "./raw-events";
 import type { MutationOutcome, MutationOutcomeItem } from "@/lib/api/types";
 
 const RUNNING_AT_MS = 300;
@@ -30,10 +35,11 @@ function readPlanned(value: unknown): MutationOutcomeItem[] {
     if (typeof entry !== "object" || entry === null) {
       return [];
     }
-    const { invariant_id: invariantId, outcome, caught_by: caughtBy } = entry as Record<
-      string,
-      unknown
-    >;
+    const {
+      invariant_id: invariantId,
+      outcome,
+      caught_by: caughtBy,
+    } = entry as Record<string, unknown>;
     const known = OUTCOMES.find((candidate) => candidate === outcome);
     if (typeof invariantId !== "string" || known === undefined) {
       return [];
@@ -131,7 +137,8 @@ export function buildMutationScript(input: RunScriptInput): RunScript {
   if (params.failReason !== null) {
     return failedScript(params);
   }
-  const lastOutcomeAt = FIRST_OUTCOME_AT_MS + Math.max(0, params.planned.length - 1) * OUTCOME_GAP_MS;
+  const lastOutcomeAt =
+    FIRST_OUTCOME_AT_MS + Math.max(0, params.planned.length - 1) * OUTCOME_GAP_MS;
   const finishingAt = lastOutcomeAt + FINISHING_GAP_MS;
   return {
     actions: [

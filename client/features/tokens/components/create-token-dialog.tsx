@@ -97,8 +97,8 @@ function CreateTokenForm({ create, formId, onCreated, onCancel }: CreateTokenFor
       <DialogHeader>
         <DialogTitle>New personal token</DialogTitle>
         <DialogDescription>
-          A token lets Claude Code call Tessa as you, with your role. Give it a name that says
-          where it will live.
+          A token lets Claude Code call Tessa as you, with your role. Give it a name that says where
+          it will live.
         </DialogDescription>
       </DialogHeader>
       <FieldGroup>

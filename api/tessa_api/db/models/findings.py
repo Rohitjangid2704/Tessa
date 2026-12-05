@@ -50,9 +50,19 @@ class FindingRow(Base):
     occurrence_count: Mapped[int] = mapped_column(Integer, server_default=sql_text("1"))
     ticket_url: Mapped[str | None] = mapped_column(Text, default=None)
     known_gap_reason: Mapped[str | None] = mapped_column(Text, default=None)
+    waiver_expires_at: Mapped[datetime | None] = mapped_column(default=None)
+    waiver_by: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL"), default=None
+    )
     promoted_scenario_id: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey("scenarios.id", ondelete="SET NULL"), default=None
     )
+    verified_commit: Mapped[str | None] = mapped_column(Text, default=None)
+    verified_run_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("runs.id", ondelete="SET NULL"), default=None
+    )
+    verified_at: Mapped[datetime | None] = mapped_column(default=None)
+    verified_url: Mapped[str | None] = mapped_column(Text, default=None)
     embedding: Mapped[list[float] | None] = mapped_column(
         Vector(EMBEDDING_DIMENSIONS), default=None
     )

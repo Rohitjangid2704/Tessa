@@ -9,11 +9,7 @@ import {
   useSyncExternalStore,
   type ReactNode,
 } from "react";
-import {
-  TILE_SUBSCRIBE_DEBOUNCE_MS,
-  useFrameBus,
-  useFrameBusTransport,
-} from "@/lib/ws/frame-bus";
+import { TILE_SUBSCRIBE_DEBOUNCE_MS, useFrameBus, useFrameBusTransport } from "@/lib/ws/frame-bus";
 import type { ResyncRequest, ResyncResult } from "@/lib/ws/socket";
 import { useRunSocket, type UseRunSocketOptions } from "@/lib/ws/use-run-socket";
 import { applyRunEvent, reconcileRunWithEvents, refreshRunFromRest } from "./apply-run-event";

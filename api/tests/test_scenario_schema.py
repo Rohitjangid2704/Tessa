@@ -466,6 +466,9 @@ def test_the_json_schema_names_the_header_keys_the_plan_reserves() -> None:
         "cell",
         "authored_from",
         "synthetic",
+        "proves",
+        "from_code",
+        "cases",
         "steps",
     } == set(properties)
 

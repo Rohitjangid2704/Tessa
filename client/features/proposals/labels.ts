@@ -59,6 +59,10 @@ export const PROPOSAL_REASON_LABELS: Record<ProposalReason, string> = {
   bug_history: "Bug history",
   external_dependency: "External dependency",
   user_visible: "User visible",
+  recent_failure: "Recent failure",
+  flaky: "Flaky",
+  surviving_mutant: "Surviving mutant",
+  no_scenario: "No scenario",
 };
 
 export const PROPOSAL_NEED_LABELS: Record<ProposalNeed, string> = {

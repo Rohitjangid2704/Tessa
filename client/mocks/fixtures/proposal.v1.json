@@ -1,0 +1,24 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "proposal.v1.json",
+  "title": "Tessa test proposal",
+  "description": "The tessa/proposal.yaml file: the areas of an app worth testing, ranked by risk, with the reasons and what each test needs.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "target_token", "items"],
+  "properties": {
+    "schema": { "type": "string", "description": "URL of this schema." },
+    "target_token": {
+      "type": "string",
+      "description": "Routing token of the target the proposal is for."
+    },
+    "generated_at": { "type": ["string", "null"] },
+    "source": { "type": ["string", "null"] },
+    "authored_from": { "type": ["string", "null"] },
+    "items": {
+      "type": "array",
+      "description": "The items, riskiest first.",
+      "items": { "type": "object" }
+    }
+  }
+}

@@ -14,7 +14,6 @@ export interface RunListFilters {
   status?: RunStatus[];
   kind?: RunKind[];
   plan_id?: string;
-  run_group_id?: string;
 }
 
 export interface RunScenarioFilters {

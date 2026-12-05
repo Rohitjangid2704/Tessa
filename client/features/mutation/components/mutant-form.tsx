@@ -9,12 +9,7 @@ import { readRequestId } from "@/components/states/request-id";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { describeApiError } from "@/lib/api/errors";
-import {
-  initialValueOfMutant,
-  mutantFieldsOf,
-  toMutantCreate,
-  toMutantUpdate,
-} from "../model";
+import { initialValueOfMutant, mutantFieldsOf, toMutantCreate, toMutantUpdate } from "../model";
 import { useCreateMutant, useUpdateMutant } from "../mutations";
 import { mutantSchemaQuery } from "../queries";
 import { INVARIANTS_WIDGET, MUTANT_ERROR_SCOPE } from "../schemas";

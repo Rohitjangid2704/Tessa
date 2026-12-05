@@ -47,7 +47,7 @@ class RunConfigActivities:
             snapshot = RunConfigSnapshot.model_validate(run.config_snapshot)
             pinned, override = snapshot.clock, snapshot.base_url_override
             resolved = await self.resolved_models(session)
-        clock = pinned or await self.resolve_clock(target_id, bundle_id, override)
+        clock = pinned or await self.resolve_clock(target_id, bundle_id, override, request.run_id)
         await self.store(request.run_id, clock, resolved)
         return FreezeRunConfigResult(
             clock=clock, models=resolved.models, probe_bank_version=resolved.probe_bank_version
@@ -62,10 +62,14 @@ class RunConfigActivities:
             ) from None
 
     async def resolve_clock(
-        self, target_id: UUID, bundle_id: UUID | None, base_url_override: str | None
+        self,
+        target_id: UUID,
+        bundle_id: UUID | None,
+        base_url_override: str | None,
+        run_id: UUID,
     ) -> ClockSnapshot:
         try:
-            return await self.clock.resolve(target_id, bundle_id, base_url_override)
+            return await self.clock.resolve(target_id, bundle_id, base_url_override, run_id)
         except ClockPinError as error:
             raise ApplicationError(
                 error.message, type=CLOCK_PIN_FAILED, non_retryable=not error.retryable

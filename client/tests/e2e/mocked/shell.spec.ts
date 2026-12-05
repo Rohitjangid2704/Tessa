@@ -1,24 +1,38 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 import { SIGNED_OUT_STORAGE_STATE } from "../helpers/auth-files";
 import { readE2eCredentials } from "../helpers/env";
 import { signInThroughForm } from "../helpers/login";
 
-const emptyPages = [
-  { link: "Scenarios", path: "/scenarios", emptyTitle: "No scenarios yet", phase: 2 },
-  { link: "Runs", path: "/runs", emptyTitle: "No runs yet", phase: 2 },
-  { link: "Findings", path: "/findings", emptyTitle: "No findings yet", phase: 5 },
-  { link: "Explore", path: "/explore", emptyTitle: "No sessions yet", phase: 7 },
-  { link: "Seeds", path: "/seeds", emptyTitle: "Seeds are not wired up yet", phase: 3 },
-] as const;
+const SETTLE_TIMEOUT_MS = 15_000;
+
+const pages: ReadonlyArray<{ link: string; path: string; loaded: (page: Page) => Locator }> = [
+  {
+    link: "Scenarios",
+    path: "/scenarios",
+    loaded: (page) => page.getByText(/^Showing \d+ of \d+ scenarios$/),
+  },
+  { link: "Runs", path: "/runs", loaded: (page) => page.getByText(/^Showing \d+ of \d+ runs$/) },
+  {
+    link: "Findings",
+    path: "/findings",
+    loaded: (page) => page.getByRole("heading", { level: 2, name: /^New/ }),
+  },
+  {
+    link: "Seeds",
+    path: "/seeds",
+    loaded: (page) => page.getByText(/^Showing \d+ of \d+ versions$/),
+  },
+];
 
 const navLabels = [
   "Targets",
   "Catalog",
+  "Coverage",
   "Scenarios",
   "Runs",
   "Findings",
   "Labels",
-  "Explore",
+  "Mutation",
   "Seeds",
   "Oracle",
   "Settings",
@@ -51,16 +65,13 @@ test.describe("signed out", () => {
     );
     await expect(page.getByRole("link", { name: "Tessa home" })).toBeVisible();
 
-    for (const emptyPage of emptyPages) {
-      await nav.getByRole("link", { name: emptyPage.link }).click();
+    for (const shellPage of pages) {
+      await nav.getByRole("link", { name: shellPage.link }).click();
 
-      await expect(page).toHaveURL(new RegExp(`${emptyPage.path}$`));
-      await expect(page.getByRole("heading", { level: 1, name: emptyPage.link })).toBeVisible();
-      await expect(
-        page.getByRole("heading", { level: 2, name: emptyPage.emptyTitle }),
-      ).toBeVisible();
-      await expect(page.getByText(`Arrives in Phase ${emptyPage.phase}`)).toBeVisible();
-      await expect(nav.getByRole("link", { name: emptyPage.link })).toHaveAttribute(
+      await expect(page).toHaveURL(new RegExp(`${shellPage.path}(\\?target_id=[0-9a-f-]{36})?$`));
+      await expect(page.getByRole("heading", { level: 1, name: shellPage.link })).toBeVisible();
+      await expect(shellPage.loaded(page)).toBeVisible({ timeout: SETTLE_TIMEOUT_MS });
+      await expect(nav.getByRole("link", { name: shellPage.link })).toHaveAttribute(
         "aria-current",
         "page",
       );
@@ -70,7 +81,9 @@ test.describe("signed out", () => {
     await page.getByRole("link", { name: "Tessa home" }).click();
     await expect(page).toHaveURL(/\/$/);
     await expect(page.getByRole("heading", { level: 1, name: "Home" })).toBeVisible();
-    await expect(page.getByText("Arrives in Phase 8").first()).toBeVisible();
+    await expect(page.getByRole("table", { name: "Last runs" })).toBeVisible({
+      timeout: SETTLE_TIMEOUT_MS,
+    });
   });
 });
 

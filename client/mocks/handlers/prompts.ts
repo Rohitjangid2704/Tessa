@@ -25,12 +25,21 @@ export const PROMPT_TEMPLATE_NAMES = [
   "author",
   "hooks",
   "mutants",
+  "propose",
 ] as const;
 
 export type PromptTemplateName = (typeof PROMPT_TEMPLATE_NAMES)[number];
 
 const MAX_HINT_IDS = 50;
-const TEMPLATE_TAGS = ["discovery", "fixup"] as const;
+const TEMPLATE_TAGS = [
+  "discovery",
+  "fixup",
+  "explain",
+  "author",
+  "mutants",
+  "hooks",
+  "propose",
+] as const;
 
 const TEMPLATE_PAGE: PageSpec<PromptTemplateRecord> = {
   sortKeys: {
@@ -61,6 +70,16 @@ async function listTemplates(context: ApiContext): Promise<Response> {
   return jsonResponse({ ...page, items: page.items.map(toPromptTemplate) });
 }
 
+function requireTemplate(name: PromptTemplateName, version: number | null): PromptTemplateRecord {
+  const template = findTemplate(name, version);
+  if (template === null) {
+    throw notFound(
+      version === null ? `No current ${name} template` : `No version ${version} ${name} template`,
+    );
+  }
+  return template;
+}
+
 async function readTemplate(context: ApiContext): Promise<Response> {
   await requireUser(context, "viewer");
   const name = pathParam(context, "name");
@@ -76,20 +95,38 @@ async function readTemplate(context: ApiContext): Promise<Response> {
   const query = new QueryReader(context.url.searchParams);
   const version = query.integer("version", { min: 1 });
   query.finish();
-  const template = findTemplate(name as PromptTemplateName, version ?? null);
-  if (template === null) {
-    throw notFound("Prompt template not found");
-  }
-  return jsonResponse(toPromptTemplate(template));
+  return jsonResponse(
+    toPromptTemplate(requireTemplate(name as PromptTemplateName, version ?? null)),
+  );
 }
 
 type IssueParams =
-  | { template_name: "discovery"; hint_ids: string[] }
+  | { template_name: "discovery"; hint_ids: string[]; template_version: number | null }
   | { template_name: "fixup"; bundle_id: string };
+
+function readTemplateVersion(reader: BodyReader, raw: Record<string, unknown>): number | null {
+  const value = raw.template_version;
+  if (value === undefined || value === null) {
+    return null;
+  }
+  if (typeof value !== "number" || !Number.isInteger(value)) {
+    reader.issue("template_version", "int_type", "Input should be a valid integer");
+    return null;
+  }
+  if (value < 1) {
+    reader.issue(
+      "template_version",
+      "greater_than_equal",
+      "Input should be greater than or equal to 1",
+    );
+    return null;
+  }
+  return value;
+}
 
 function parseIssueParams(raw: Record<string, unknown>): IssueParams {
   const tag = raw.template_name;
-  const expected = TEMPLATE_TAGS.map((value) => `'${value}'`).join(" or ");
+  const expected = TEMPLATE_TAGS.map((value) => `'${value}'`).join(", ");
   if (tag === undefined) {
     throw validationFailed([
       {
@@ -111,10 +148,15 @@ function parseIssueParams(raw: Record<string, unknown>): IssueParams {
   const reader = new BodyReader(raw, ["body", tag]);
   if (tag === "discovery") {
     const hintIds = reader.stringList("hint_ids", { maxItems: MAX_HINT_IDS });
+    const templateVersion = readTemplateVersion(reader, raw);
     if (reader.details.length > 0) {
       throw validationFailed(reader.details);
     }
-    return { template_name: "discovery", hint_ids: hintIds ?? [] };
+    return {
+      template_name: "discovery",
+      hint_ids: hintIds ?? [],
+      template_version: templateVersion,
+    };
   }
   const bundleId = reader.uuid("bundle_id", { required: true });
   if (reader.details.length > 0) {
@@ -138,10 +180,7 @@ async function createIssue(context: ApiContext): Promise<Response> {
       if (target.archivedAt !== null) {
         throw conflict("conflict", "The target is archived");
       }
-      const template = findTemplate(params.template_name, null);
-      if (template === null) {
-        throw notFound("Prompt template not found");
-      }
+      let template: PromptTemplateRecord;
       let text: string;
       let storedParams: IssueParams = params;
       if (params.template_name === "discovery") {
@@ -161,13 +200,19 @@ async function createIssue(context: ApiContext): Promise<Response> {
         if (unknown.length > 0) {
           throw validationFailed(unknown);
         }
-        storedParams = { template_name: "discovery", hint_ids: hintIds };
+        template = requireTemplate("discovery", params.template_version);
+        storedParams = {
+          template_name: "discovery",
+          hint_ids: hintIds,
+          template_version: params.template_version,
+        };
         text = renderDiscovery({ template, target, hintIds, origin: context.url.origin });
       } else {
         const record = store.findBundle(params.bundle_id);
         if (record === undefined || record.bundle.target_id !== target.id) {
           throw notFound("Bundle not found for this target");
         }
+        template = requireTemplate("fixup", null);
         text = renderFixup({ template, target, record, origin: context.url.origin });
       }
       const issue: PromptIssue = {

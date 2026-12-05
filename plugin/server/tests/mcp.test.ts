@@ -14,6 +14,7 @@ const EXPECTED_TOOLS = [
   "validate_bundle",
   "upload_bundle",
   "get_bundle",
+  "bundle_watch",
   "get_environment",
   "set_environment",
   "run_health_checks",
@@ -31,11 +32,25 @@ const EXPECTED_TOOLS = [
   "put_proposal",
   "update_proposal_item",
   "plan_from_proposal",
+  "refresh_mutant_items",
   "get_coverage",
   "validate_scenario",
   "list_scenarios",
+  "map_changes",
+  "post_question",
+  "list_questions",
   "inbox",
+  "open_live_session",
+  "live_act",
+  "live_turn",
+  "live_check",
+  "finish_live_session",
+  "get_live_session",
+  "list_live_sessions",
+  "list_repair_candidates",
 ];
+
+const SESSION_TOOLS = ["live_act", "live_turn", "live_check", "finish_live_session"];
 
 const READ_TOOLS = [
   "whoami",
@@ -43,6 +58,7 @@ const READ_TOOLS = [
   "get_target",
   "validate_bundle",
   "get_bundle",
+  "bundle_watch",
   "get_environment",
   "wait_run",
   "get_run",
@@ -54,7 +70,12 @@ const READ_TOOLS = [
   "get_coverage",
   "validate_scenario",
   "list_scenarios",
+  "map_changes",
+  "list_questions",
   "inbox",
+  "get_live_session",
+  "list_live_sessions",
+  "list_repair_candidates",
 ];
 
 beforeAll(() => mswServer.listen({ onUnhandledRequest: "error" }));
@@ -71,15 +92,20 @@ async function connect() {
 }
 
 describe("tool registry", () => {
-  it("defines the twenty-eight tools in order, once each", () => {
+  it("defines the forty-one tools in order, once each", () => {
     expect(TOOLS.map((tool) => tool.name)).toEqual(EXPECTED_TOOLS);
-    expect(new Set(TOOLS.map((tool) => tool.name)).size).toBe(28);
+    expect(new Set(TOOLS.map((tool) => tool.name)).size).toBe(41);
   });
 
   it("marks exactly the planned tools as read tools", () => {
     expect(TOOLS.filter((tool) => tool.access === "read").map((tool) => tool.name).sort()).toEqual(
       [...READ_TOOLS].sort(),
     );
+  });
+
+  it("marks exactly the four live tools after open_live_session as session tools", () => {
+    expect(TOOLS.filter((tool) => tool.access === "session").map((tool) => tool.name)).toEqual(SESSION_TOOLS);
+    expect(TOOLS.find((tool) => tool.name === "open_live_session")?.access).toBe("write");
   });
 
   it("describes every tool as Read or Write", () => {
@@ -113,6 +139,40 @@ describe("over the MCP protocol", () => {
     expect(resetSeed?.description).toMatch(/seed/);
     expect(startRun?.inputSchema.required ?? []).not.toContain("reset_seed");
     expect(startRun?.description).toMatch(/reset_seed/);
+  });
+
+  it("offers the four optional preview fields on start_run and says their values are secrets", async () => {
+    const { client } = await connect();
+    const startRun = (await client.listTools()).tools.find((tool) => tool.name === "start_run");
+    const properties = startRun?.inputSchema.properties as Record<string, { type?: string; description?: string }>;
+    for (const field of ["base_url_override", "marker", "commit_sha", "environment_overlay"]) {
+      expect(properties[field], field).toBeDefined();
+      expect(startRun?.inputSchema.required ?? [], field).not.toContain(field);
+      expect(startRun?.description, field).toContain(field);
+    }
+    expect(properties.marker?.type).toBe("object");
+    expect(properties.environment_overlay?.type).toBe("object");
+    expect(startRun?.description).toMatch(/values are secrets/);
+  });
+
+  it("requires the three caps on open_live_session so the approval shows them", async () => {
+    const { client } = await connect();
+    const opener = (await client.listTools()).tools.find((tool) => tool.name === "open_live_session");
+    expect(opener?.inputSchema.required ?? []).toEqual(
+      expect.arrayContaining(["role", "goal", "kind", "max_actions", "max_minutes", "max_cost_usd"]),
+    );
+    expect(opener?.inputSchema.required ?? []).not.toContain("target_id");
+    expect(opener?.annotations?.readOnlyHint).toBe(false);
+  });
+
+  it("offers one action per kind on live_act and not finish", async () => {
+    const { client } = await connect();
+    const act = (await client.listTools()).tools.find((tool) => tool.name === "live_act");
+    const action = (act?.inputSchema.properties as Record<string, { anyOf?: unknown[]; oneOf?: unknown[] }>).action;
+    const branches = (action?.anyOf ?? action?.oneOf ?? []) as Array<{ properties: { kind: { const?: string; enum?: string[] } } }>;
+    const kinds = branches.map((branch) => branch.properties.kind.const ?? branch.properties.kind.enum?.[0]);
+    expect(kinds.sort()).toEqual(["click", "navigate", "read", "type"]);
+    expect(act?.annotations?.readOnlyHint).toBe(false);
   });
 
   it("calls a tool without arguments and one with arguments", async () => {

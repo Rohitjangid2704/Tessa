@@ -165,7 +165,11 @@ class FindingActivities:
         await self.events.deliver_all(
             [updated_event(item.finding_id, item.changes) for item in resolutions]
         )
-        return ResolveFindingsResult(resolved_finding_ids=[item.finding_id for item in resolutions])
+        return ResolveFindingsResult(
+            resolved_finding_ids=[
+                item.finding_id for item in resolutions if item.outcome == "resolve"
+            ]
+        )
 
     async def probe_specs_of(
         self, session: AsyncSession, run_id: uuid.UUID

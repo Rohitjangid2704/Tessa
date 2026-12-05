@@ -168,6 +168,7 @@ function startFakeApi(mode: "healthy" | "echo-token"): Promise<FakeApi> {
         return json(response, 200, { items: [bundleSummary], next_cursor: null, total: null });
       }
       if (request.method === "GET" && path === `/targets/${IDS.target}/environment`) return json(response, 200, environment);
+      if (request.method === "GET" && path === `/targets/${IDS.target}/setup`) return json(response, 200, { target_id: IDS.target, complete: true, items: [], in_flight: [] });
       if (request.method === "GET" && path === `/targets/${IDS.target}/proposal`) {
         return json(response, 404, errorBody("not_found", "No proposal"));
       }

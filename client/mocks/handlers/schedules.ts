@@ -59,12 +59,10 @@ async function listSchedules(context: ApiContext): Promise<Response> {
     .filter(({ schedule }) => planId === undefined || schedule.plan_id === planId.toLowerCase())
     .filter(({ schedule }) => tiers === undefined || tiers.includes(schedule.tier))
     .filter(({ schedule }) => enabled === undefined || schedule.enabled === enabled)
-    .map(
-      ({ order, schedule }): ScheduleRow => ({
-        order,
-        schedule: viewOfSchedule(schedule, now),
-      }),
-    );
+    .map(({ order, schedule }): ScheduleRow => ({
+      order,
+      schedule: viewOfSchedule(schedule, now),
+    }));
   const page = paginate(rows);
   return jsonResponse({ ...page, items: page.items.map((row) => row.schedule) });
 }

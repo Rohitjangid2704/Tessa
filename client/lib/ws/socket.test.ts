@@ -594,7 +594,7 @@ describe("sequence handling", () => {
     const transport = await startHealthy(harness);
     transport.receiveAll([
       tickEnvelope(1),
-      envelope("finding.created", 2, { whatever: true }),
+      envelope("scenario.retried", 2, { whatever: true }),
       envelope("tile.nope", null),
       tickEnvelope(3),
     ]);

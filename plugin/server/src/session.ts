@@ -1,10 +1,17 @@
 import { basename } from "node:path";
 import { unwrap, type TessaApi } from "./client";
 
+export type OpenLiveSession = {
+  kind: "browser" | "chat";
+  targetId: string;
+  actionsLeft: number;
+};
+
 export class SessionState {
   id: string | undefined;
   targetId: string | undefined;
   targetToken: string | undefined;
+  readonly liveSessions = new Map<string, OpenLiveSession>();
 }
 
 export type SessionOptions = {

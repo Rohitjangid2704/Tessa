@@ -1,10 +1,18 @@
-import { act, render, screen } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { act, render, screen, waitFor } from "@testing-library/react";
+import type { ReactElement } from "react";
 import { renderToString } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { qk } from "@/lib/api/query-keys";
+import { buildTargetSummary, type TargetSummary } from "@/mocks/factories/targets";
+import { MEMBER_USER } from "@/mocks/factories/users";
 import { STAGE_ONE_IDS } from "@/mocks/stage1/seed";
+import { signInAs } from "@/tests/utils/api-session";
 import { resetLocation } from "@/tests/utils/fake-navigation";
+import { renderWithProviders } from "@/tests/utils/render";
 import {
   CURRENT_TARGET_STORAGE_KEY,
+  defaultTargetId,
   destinationAfterSwitch,
   isTargetId,
   readLastTarget,
@@ -15,14 +23,56 @@ import {
   useRememberCurrentTarget,
 } from "./current-target";
 
+vi.hoisted(() => {
+  process.env.NEXT_PUBLIC_API_URL = "http://localhost:8000";
+});
+
 vi.mock("next/navigation", async () => await import("@/tests/utils/fake-navigation"));
 
 const GRACIE = STAGE_ONE_IDS.gracie;
 const BILLING = STAGE_ONE_IDS.billing;
 const SHOP = STAGE_ONE_IDS.liveShop;
+const LEGACY = STAGE_ONE_IDS.legacyPortal;
+
+const GRACIE_SUMMARY = buildTargetSummary({
+  id: GRACIE,
+  name: "Gracie",
+  created_at: "2026-09-10T08:00:00.000Z",
+});
+const BILLING_SUMMARY = buildTargetSummary({
+  id: BILLING,
+  name: "Billing API",
+  created_at: "2026-09-12T08:00:00.000Z",
+});
+const LEGACY_SUMMARY = buildTargetSummary({
+  id: LEGACY,
+  name: "Legacy Portal",
+  created_at: "2026-09-01T08:00:00.000Z",
+  archived_at: "2026-09-20T08:00:00.000Z",
+});
 
 function params(search: string): URLSearchParams {
   return new URLSearchParams(search);
+}
+
+function clientWithTargets(items: readonly TargetSummary[]): QueryClient {
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false, staleTime: Infinity } },
+  });
+  client.setQueryData(qk.targets.options(), {
+    items: [...items],
+    next_cursor: null,
+    total: items.length,
+  });
+  return client;
+}
+
+function withClient(client: QueryClient, ui: ReactElement): ReactElement {
+  return <QueryClientProvider client={client}>{ui}</QueryClientProvider>;
+}
+
+function renderWithTargets(ui: ReactElement, items: readonly TargetSummary[] = []) {
+  return render(withClient(clientWithTargets(items), ui));
 }
 
 function Probe() {
@@ -125,34 +175,81 @@ describe("resolveCurrentTarget precedence", () => {
   });
 });
 
+describe("defaultTargetId", () => {
+  it("picks the oldest active target", () => {
+    expect(defaultTargetId([BILLING_SUMMARY, GRACIE_SUMMARY])).toBe(GRACIE);
+  });
+
+  it("skips archived targets, even when they are the oldest", () => {
+    expect(defaultTargetId([LEGACY_SUMMARY, BILLING_SUMMARY])).toBe(BILLING);
+  });
+
+  it("has no default without an active target", () => {
+    expect(defaultTargetId([LEGACY_SUMMARY])).toBeNull();
+    expect(defaultTargetId([])).toBeNull();
+    expect(defaultTargetId(undefined)).toBeNull();
+  });
+});
+
 describe("useCurrentTarget", () => {
   it("reads the last used target from localStorage", () => {
     window.localStorage.setItem(CURRENT_TARGET_STORAGE_KEY, SHOP);
 
-    render(<Probe />);
+    renderWithTargets(<Probe />, [GRACIE_SUMMARY]);
 
     expect(probeText()).toBe(`${SHOP}|stored|true`);
   });
 
   it("prefers the URL over localStorage and follows URL changes", () => {
     window.localStorage.setItem(CURRENT_TARGET_STORAGE_KEY, SHOP);
-    resetLocation(`/catalog?target_id=${GRACIE}`);
+    resetLocation(`/catalog?target_id=${BILLING}`);
 
-    render(<Probe />);
+    renderWithTargets(<Probe />, [GRACIE_SUMMARY]);
 
-    expect(probeText()).toBe(`${GRACIE}|url|true`);
+    expect(probeText()).toBe(`${BILLING}|url|true`);
+  });
+
+  it("does not load the target list while a target is known", () => {
+    window.localStorage.setItem(CURRENT_TARGET_STORAGE_KEY, SHOP);
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+
+    render(withClient(client, <Probe />));
+
+    expect(probeText()).toBe(`${SHOP}|stored|true`);
+    expect(client.getQueryState(qk.targets.options())?.fetchStatus).toBe("idle");
   });
 
   it("reports unresolved with no target at all on the server snapshot", () => {
     window.localStorage.setItem(CURRENT_TARGET_STORAGE_KEY, SHOP);
 
-    const html = renderToString(<Probe />);
+    const html = renderToString(withClient(new QueryClient(), <Probe />));
 
     expect(html).toContain("none|none|false");
   });
 
+  it("falls back to the oldest active target when nothing else is known", () => {
+    renderWithTargets(<Probe />, [LEGACY_SUMMARY, BILLING_SUMMARY, GRACIE_SUMMARY]);
+
+    expect(probeText()).toBe(`${GRACIE}|default|true`);
+  });
+
+  it("waits for the target list before it resolves", async () => {
+    await signInAs(MEMBER_USER);
+
+    renderWithProviders(<Probe />);
+
+    expect(probeText()).toBe("none|none|false");
+    await waitFor(() => expect(probeText()).toBe(`${GRACIE}|default|true`));
+  });
+
+  it("resolves to nothing when no target is active", () => {
+    renderWithTargets(<Probe />, [LEGACY_SUMMARY]);
+
+    expect(probeText()).toBe("none|none|true");
+  });
+
   it("re-renders when the last used target changes, in this tab and from another tab", () => {
-    render(<Probe />);
+    renderWithTargets(<Probe />);
     expect(probeText()).toBe("none|none|true");
 
     act(() => rememberTarget(BILLING));
@@ -172,7 +269,7 @@ describe("useCurrentTarget", () => {
     vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
       throw new DOMException("denied", "SecurityError");
     });
-    render(<Probe />);
+    renderWithTargets(<Probe />);
     expect(probeText()).toBe("none|none|true");
 
     act(() => rememberTarget(GRACIE));
@@ -208,7 +305,7 @@ describe("useRememberCurrentTarget", () => {
   it("remembers the target of the URL as the last used target", () => {
     resetLocation(`/catalog?target_id=${BILLING}`);
 
-    render(<RememberingProbe />);
+    renderWithTargets(<RememberingProbe />);
 
     expect(window.localStorage.getItem(CURRENT_TARGET_STORAGE_KEY)).toBe(BILLING);
   });
@@ -216,7 +313,7 @@ describe("useRememberCurrentTarget", () => {
   it("remembers the target of a target page", () => {
     resetLocation(`/targets/${SHOP}/environment`);
 
-    render(<RememberingProbe />);
+    renderWithTargets(<RememberingProbe />);
 
     expect(window.localStorage.getItem(CURRENT_TARGET_STORAGE_KEY)).toBe(SHOP);
   });
@@ -224,9 +321,16 @@ describe("useRememberCurrentTarget", () => {
   it("leaves the last used target alone when none is in the URL", () => {
     window.localStorage.setItem(CURRENT_TARGET_STORAGE_KEY, SHOP);
 
-    render(<RememberingProbe />);
+    renderWithTargets(<RememberingProbe />);
 
     expect(window.localStorage.getItem(CURRENT_TARGET_STORAGE_KEY)).toBe(SHOP);
+  });
+
+  it("does not remember the default target", () => {
+    renderWithTargets(<RememberingProbe />, [GRACIE_SUMMARY]);
+
+    expect(probeText()).toBe(`${GRACIE}|default|true`);
+    expect(window.localStorage.getItem(CURRENT_TARGET_STORAGE_KEY)).toBeNull();
   });
 });
 

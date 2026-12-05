@@ -286,6 +286,9 @@ export function buildPromotedScenario(
     yaml: repro.scenario_yaml,
     parsed: source === undefined ? {} : structuredClone(source.scenario.parsed),
     synthetic: false,
+    broken_requirement: false,
+    in_shadow: false,
+    shadow_passes: 0,
     validation: { valid: true, errors: [], warnings: [] },
     provenance: {
       source: "promoted_finding",

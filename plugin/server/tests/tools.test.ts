@@ -103,10 +103,34 @@ describe("session tools", () => {
       "STAFF_TOKEN",
     ]);
     expect(result.body.proposal).toBeNull();
+    expect(result.body.setup.complete).toBe(false);
+    expect(result.body.setup.items.map((item: { id: string; done: boolean }) => [item.id, item.done])).toEqual([
+      ["bundle", true],
+      ["environment", false],
+    ]);
+    expect(result.body.setup.in_flight[0]).toMatchObject({ id: "findings_in_fix", count: 2 });
     expect(result.text).not.toContain("http://localhost:8521");
     expect(harness.session.state.targetId).toBe(IDS.target);
     const patches = requestsTo("PATCH", `/agent-sessions/${IDS.agentSession}`);
     expect(patches).toHaveLength(1);
+  });
+
+  it("get_target says whether the fix loop may push, false unless the target allows it", async () => {
+    const off = await harness.call("get_target", { target_id: IDS.target });
+    expect(off.body.target.allow_push).toBe(false);
+    mswServer.use(
+      http.get(`${API}/targets/:targetId`, () => HttpResponse.json({ ...target, allow_push: true })),
+    );
+    const on = await harness.call("get_target", { target_id: IDS.target });
+    expect(on.body.target.allow_push).toBe(true);
+    mswServer.use(
+      http.get(`${API}/targets/:targetId`, () => {
+        const { allow_push: _omitted, ...older } = target;
+        return HttpResponse.json(older);
+      }),
+    );
+    const missing = await harness.call("get_target", { target_id: IDS.target });
+    expect(missing.body.target.allow_push).toBe(false);
   });
 
   it("get_target flags a production target", async () => {
@@ -407,6 +431,110 @@ describe("run tools", () => {
     expect(received.plan_id).toBeUndefined();
   });
 
+  it("start_run sends the preview fields only when they are given", async () => {
+    const bodies: Array<Record<string, unknown>> = [];
+    mswServer.use(
+      http.post(`${API}/runs`, async ({ request }) => {
+        bodies.push((await request.json()) as Record<string, unknown>);
+        return HttpResponse.json(
+          { run_id: IDS.run, status: "queued", kind: "suite", workflow_id: "wf-1", created_at: "2026-10-08T10:00:00Z" },
+          { status: 202 },
+        );
+      }),
+    );
+    await harness.call("start_run", { target_id: IDS.target, scenario_ids: [IDS.scenario] });
+    await harness.call("start_run", {
+      target_id: IDS.target,
+      scenario_ids: [IDS.scenario],
+      base_url_override: "https://pr-42.preview.example.test/",
+      marker: { path: "/__qa/build", expected_text: "0123abc" },
+      commit_sha: "0123456789abcdef0123456789abcdef01234567",
+      environment_overlay: { DATABASE_URL: "postgres://preview-db.example.test/app" },
+    });
+    for (const field of ["base_url_override", "marker", "commit_sha", "environment_overlay"]) {
+      expect(bodies[0], field).not.toHaveProperty(field);
+    }
+    expect(bodies[1]).toMatchObject({
+      target_id: IDS.target,
+      scenario_ids: [IDS.scenario],
+      base_url_override: "https://pr-42.preview.example.test",
+      marker: { path: "/__qa/build", expected_text: "0123abc" },
+      commit_sha: "0123456789abcdef0123456789abcdef01234567",
+      environment_overlay: { DATABASE_URL: "postgres://preview-db.example.test/app" },
+    });
+  });
+
+  it.each([
+    ["a production target", { base_url_override: "https://pr-42.preview.example.test" }],
+    ["a production target with only an overlay", { environment_overlay: { DATABASE_URL: "postgres://preview-db.example.test/app" } }],
+  ])("start_run refuses a preview on %s without calling the run route", async (_name, extra) => {
+    mswServer.use(
+      http.get(`${API}/targets/:targetId`, () =>
+        HttpResponse.json({ ...target, id: IDS.productionTarget, tier: "production" }),
+      ),
+    );
+    const result = await harness.call("start_run", {
+      target_id: IDS.productionTarget,
+      scenario_ids: [IDS.scenario],
+      ...extra,
+    });
+    expect(result.isError).toBe(true);
+    expect(result.body.error.code).toBe("production_refused");
+    expect(requestsTo("POST", "/runs")).toHaveLength(0);
+    expect(result.text).not.toContain("postgres://preview-db.example.test");
+  });
+
+  it("start_run checks the selected target of the session for a saved plan", async () => {
+    mswServer.use(
+      http.get(`${API}/targets/:targetId`, () =>
+        HttpResponse.json({ ...target, id: IDS.productionTarget, tier: "production" }),
+      ),
+    );
+    harness.session.state.targetId = IDS.productionTarget;
+    const refused = await harness.call("start_run", {
+      plan_id: IDS.plan,
+      base_url_override: "https://pr-42.preview.example.test",
+    });
+    expect(refused.body.error.code).toBe("production_refused");
+    expect(requestsTo("POST", "/runs")).toHaveLength(0);
+
+    harness.session.state.targetId = undefined;
+    const unknown = await harness.call("start_run", {
+      plan_id: IDS.plan,
+      base_url_override: "https://pr-42.preview.example.test",
+    });
+    expect(unknown.body.error.code).toBe("invalid_arguments");
+    expect(requestsTo("POST", "/runs")).toHaveLength(0);
+  });
+
+  it.each([
+    ["a path", { base_url_override: "https://pr-42.preview.example.test/app" }],
+    ["a query", { base_url_override: "https://pr-42.preview.example.test?x=1" }],
+    ["credentials", { base_url_override: "https://user:pw@pr-42.preview.example.test" }],
+    ["a scheme that is not http", { base_url_override: "ftp://pr-42.preview.example.test" }],
+    ["text that is not a url", { base_url_override: "pr-42" }],
+    ["a marker path without a slash", { marker: { path: "build", expected_text: "x" } }],
+    ["a marker path with a space", { marker: { path: "/a b", expected_text: "x" } }],
+    ["a marker with an extra key", { marker: { path: "/b", expected_text: "x", extra: 1 } }],
+    ["a marker without text", { marker: { path: "/b" } }],
+    ["an upper case commit", { commit_sha: "ABCDEF1" }],
+    ["a commit of 41 digits", { commit_sha: "a".repeat(41) }],
+    ["an empty overlay value", { environment_overlay: { A_B: "" } }],
+    ["an overlay of 51 variables", { environment_overlay: Object.fromEntries(Array.from({ length: 51 }, (_, index) => [`VAR_${index}`, "value-1"])) }],
+  ])("start_run rejects %s before any request", async (_name, extra) => {
+    const result = await harness.call("start_run", { target_id: IDS.target, scenario_ids: [IDS.scenario], ...extra });
+    expect(result.isError).toBe(true);
+    expect(result.body.error.code).toBe("invalid_arguments");
+    expect(requestsTo("POST", "/runs")).toHaveLength(0);
+    expect(requestsTo("GET", `/targets/${IDS.target}`)).toHaveLength(0);
+  });
+
+  it("start_run accepts an overlay of exactly 50 variables", async () => {
+    const overlay = Object.fromEntries(Array.from({ length: 50 }, (_, index) => [`VAR_${index}`, `value-${index}`]));
+    const result = await harness.call("start_run", { target_id: IDS.target, scenario_ids: [IDS.scenario], environment_overlay: overlay });
+    expect(result.isError).toBe(false);
+  });
+
   it.each([
     ["nothing", {}],
     ["two modes", { plan_id: IDS.plan, scenario_ids: [IDS.scenario], target_id: IDS.target }],
@@ -652,6 +780,7 @@ describe("ApiError mapping", () => {
     ["validate_bundle", { path: "BUNDLE" }],
     ["upload_bundle", { path: "BUNDLE" }],
     ["get_bundle", { bundle_id: IDS.bundle }],
+    ["bundle_watch", { target_id: IDS.target }],
     ["get_environment", { target_id: IDS.target }],
     ["set_environment", { target_id: IDS.target, values: { A_B: "value" } }],
     ["run_health_checks", { target_id: IDS.target }],
@@ -669,13 +798,16 @@ describe("ApiError mapping", () => {
     ["put_proposal", { path: "BUNDLE", target_id: IDS.target }],
     ["update_proposal_item", { item_id: IDS.scenario, status: "selected" }],
     ["plan_from_proposal", { target_id: IDS.target }],
+    ["refresh_mutant_items", { target_id: IDS.target }],
     ["get_coverage", { target_id: IDS.target }],
     ["validate_scenario", { yaml: "id: a", target_id: IDS.target }],
     ["list_scenarios", { target_id: IDS.target }],
+    ["post_question", { target_id: IDS.target, feature_id: "feature.1", text: "Is it allowed?", options: ["Yes", "No"] }],
+    ["list_questions", { target_id: IDS.target }],
   ];
 
   it("covers every tool", () => {
-    expect(tools).toHaveLength(27);
+    expect(tools).toHaveLength(31);
   });
 
   it.each(tools)("%s maps a 409 to an error result", async (name, args) => {

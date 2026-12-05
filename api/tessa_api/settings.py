@@ -257,6 +257,8 @@ class Settings(StrictSettings):
     bootstrap_admin_password: SecretStr
     idempotency_ttl_hours: PositiveInt
     laya_url: OptionalHttpUrl
+    demo_url: OptionalHttpUrl
+    demo_bundle_dir: Path
     bundle_max_zip_bytes: PositiveInt
     bundle_max_uncompressed_bytes: PositiveInt
     bundle_max_files: PositiveInt

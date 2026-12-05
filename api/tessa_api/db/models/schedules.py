@@ -31,6 +31,7 @@ class ScheduleRow(Base):
     budget: Mapped[dict[str, Any] | None] = mapped_column(default=None)
     temporal_schedule_id: Mapped[str] = mapped_column(Text)
     notify: Mapped[dict[str, Any]] = mapped_column(server_default=EMPTY_NOTIFY)
+    policy: Mapped[dict[str, Any] | None] = mapped_column(default=None)
     last_run_id: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey("runs.id", ondelete="SET NULL"), default=None
     )

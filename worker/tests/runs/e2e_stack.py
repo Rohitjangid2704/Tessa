@@ -16,15 +16,15 @@ from tessa_api.db.session import create_engine, create_session_factory
 from tessa_api.main import create_app
 from tessa_api.schemas.enums import UserRole
 from tessa_api.settings import Settings
+from tessa_demo.app import TOKEN_DELAY_SECONDS
+from tessa_demo.app import create_app as create_app_for_target
+from tessa_demo.bundle import build_bundle_zip
+from tessa_demo.server import RunningTarget
 from tessa_worker.adapters.browser import BrowserRuntime
 from tessa_worker.live.uplink import FrameUplink
 from tessa_worker.main import build_worker, default_services
 from tessa_worker.settings import WorkerSettings
 from tests.adapters.support import fake_target_values
-from tests.fake_target.app import TOKEN_DELAY_SECONDS
-from tests.fake_target.app import create_app as create_app_for_target
-from tests.fake_target.bundle import build_bundle_zip
-from tests.fake_target.server import RunningTarget
 from tests.support import API_ENV_TEST, TEST_LAYA_URL, WORKER_ENV_EXAMPLE
 
 WAIT_SECONDS = 90.0
@@ -143,9 +143,7 @@ async def register_target(client: httpx.AsyncClient, target: RunningTarget) -> s
     body = created.json()
     uploaded = await client.post(
         "/api/v1/bundles",
-        files={
-            "file": ("tessa.zip", build_bundle_zip(body["target_token"]), "application/zip")
-        },
+        files={"file": ("tessa.zip", build_bundle_zip(body["target_token"]), "application/zip")},
         headers={"Idempotency-Key": str(uuid.uuid4())},
     )
     assert uploaded.status_code == 201, uploaded.text

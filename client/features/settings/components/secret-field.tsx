@@ -43,10 +43,7 @@ function SourceText({ status }: { status: SecretStatus | undefined }) {
     );
   }
   return (
-    <>
-      Provided by the deployment environment. Replacing it stores a key in Tessa that takes
-      over.
-    </>
+    <>Provided by the deployment environment. Replacing it stores a key in Tessa that takes over.</>
   );
 }
 
@@ -201,8 +198,8 @@ export function SecretField({ definition, status, readOnly }: SecretFieldProps) 
                     <AlertDialogHeader>
                       <AlertDialogTitle>Clear the {definition.label}?</AlertDialogTitle>
                       <AlertDialogDescription>
-                        Tessa deletes the key it stores. If the deployment environment also
-                        provides one, that key is used again.
+                        Tessa deletes the key it stores. If the deployment environment also provides
+                        one, that key is used again.
                       </AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter>

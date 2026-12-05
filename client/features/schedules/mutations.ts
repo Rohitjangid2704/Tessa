@@ -1,5 +1,4 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useFingerprintedKey } from "@/features/plans/use-fingerprinted-key";
 import { api } from "@/lib/api/client";
 import { isApiError } from "@/lib/api/errors";
 import { useIdempotencyKey } from "@/lib/api/idempotency";
@@ -8,11 +7,6 @@ import { qk } from "@/lib/api/query-keys";
 import type { Schedule, ScheduleCreate, ScheduleUpdate } from "@/lib/api/types";
 import { unwrap } from "@/lib/api/unwrap";
 
-interface KeyedBody {
-  body: ScheduleCreate;
-  idempotencyKey: string;
-}
-
 export interface CreateScheduleOptions {
   onSuccess?: (schedule: Schedule) => void;
   onError?: (error: unknown) => void;
@@ -20,34 +14,18 @@ export interface CreateScheduleOptions {
 
 export function useCreateSchedule() {
   const queryClient = useQueryClient();
-  const idempotency = useFingerprintedKey();
   const mutation = useMutation({
     meta: INLINE_ERROR_META,
-    mutationFn: ({ body, idempotencyKey }: KeyedBody) =>
-      unwrap(
-        api.POST("/api/v1/schedules", {
-          params: { header: { "Idempotency-Key": idempotencyKey } },
-          body,
-        }),
-      ),
+    mutationFn: (body: ScheduleCreate) => unwrap(api.POST("/api/v1/schedules", { body })),
     onSuccess: (schedule) => {
-      idempotency.forget();
       queryClient.setQueryData(qk.schedules.detail(schedule.id), schedule);
       void queryClient.invalidateQueries({ queryKey: qk.schedules.lists() });
       void queryClient.invalidateQueries({ queryKey: qk.plans.lists() });
     },
-    onError: (error) => {
-      if (isApiError(error) && error.isClientError) {
-        idempotency.forget();
-      }
-    },
   });
 
   function create(body: ScheduleCreate, options: CreateScheduleOptions = {}): void {
-    mutation.mutate(
-      { body, idempotencyKey: idempotency.keyFor(body) },
-      { onSuccess: options.onSuccess, onError: options.onError },
-    );
+    mutation.mutate(body, { onSuccess: options.onSuccess, onError: options.onError });
   }
 
   return { create, isPending: mutation.isPending, error: mutation.error, reset: mutation.reset };

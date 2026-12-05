@@ -7,6 +7,8 @@ import { bearer, mintApiToken } from "./tokens";
 
 const API = "http://localhost:8000";
 
+const SEEDED_RUN_COUNT = 15;
+
 async function authed(): Promise<Record<string, string>> {
   return bearer(await mintApiToken());
 }
@@ -42,7 +44,7 @@ describe("Stage 2 handlers on the Vitest MSW server", () => {
     const runs = (await (
       await fetch(`${API}/api/v1/runs?include_total=true`, { headers: await authed() })
     ).json()) as RunSummaryPage;
-    expect(runs.total).toBe(6);
+    expect(runs.total).toBe(SEEDED_RUN_COUNT);
     const plans = (await (
       await fetch(`${API}/api/v1/plans?saved=true`, { headers: await authed() })
     ).json()) as { items: Plan[] };
@@ -67,7 +69,7 @@ describe("Stage 2 handlers on the Vitest MSW server", () => {
   });
 
   it("starts every test from the seeded Stage 2 state", async () => {
-    expect(mockState.stageTwo.runs).toHaveLength(6);
+    expect(mockState.stageTwo.runs).toHaveLength(SEEDED_RUN_COUNT);
     expect(mockState.stageTwo.controls.holds).toEqual([]);
   });
 
@@ -78,8 +80,8 @@ describe("Stage 2 handlers on the Vitest MSW server", () => {
       })
     ).json()) as Step;
     const screenshot = step.artifacts.find((artifact) => artifact.kind === "screenshot");
-    expect(screenshot?.url).toMatch(/^http:\/\/localhost:8000\/api\/v1\/artifacts\//);
-    const media = await fetch(screenshot?.url ?? "");
+    expect(screenshot?.url).toMatch(/^\/api\/v1\/artifacts\//);
+    const media = await fetch(new URL(screenshot?.url ?? "", API));
     expect(media.status).toBe(200);
     expect(media.headers.get("content-type")).toBe("image/png");
     expect((await media.arrayBuffer()).byteLength).toBe(screenshot?.size_bytes);

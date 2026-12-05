@@ -10,7 +10,7 @@ import { readRequestId } from "@/components/states/request-id";
 import { Skeleton } from "@/components/ui/skeleton";
 import { describeApiError } from "@/lib/api/errors";
 import type { ScenarioProvenance } from "@/lib/api/types";
-import { coverageRoutes, findingRoutes, replayRoutes, targetRoutes } from "@/lib/routes";
+import { coverageRoutes, findingRoutes, targetRoutes } from "@/lib/routes";
 import { safeHttpUrl } from "@/lib/safe-http-url";
 import { useHydrated } from "@/lib/use-hydrated";
 import { scenarioProvenanceQuery } from "../queries";
@@ -112,18 +112,6 @@ function ProvenanceBody({
             <None />
           ) : (
             <IdWithCopy id={provenance.prompt_issue_id} subject="prompt issue id" />
-          )}
-        </Item>
-        <Item label="Replay">
-          {provenance.replay_id === null ? (
-            <None />
-          ) : (
-            <Link
-              href={replayRoutes.detail(provenance.replay_id)}
-              className="font-mono text-xs underline-offset-4 hover:underline"
-            >
-              {provenance.replay_id.slice(0, SHORT_ID_LENGTH)}
-            </Link>
           )}
         </Item>
         <Item label="Generator">

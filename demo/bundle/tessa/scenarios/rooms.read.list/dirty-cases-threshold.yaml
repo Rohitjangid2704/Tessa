@@ -1,0 +1,27 @@
+schema_version: 1
+id: demo-dirty-cases
+title: The status filter returns the expected number of rooms for at least 95 percent of the cases
+feature_id: rooms.read.list
+family: rooms
+role: staff
+interface_id: api
+cases:
+  from:
+    seed_file: seeds/cases.csv
+  max: 500
+  min_rate: 0.95
+steps:
+  - adapter: http
+    label: Staff lists the rooms with the status of the case
+    request:
+      method: GET
+      path: /rooms
+      query:
+        status: ${case.status}
+    expect:
+      status: [200]
+      fields:
+        - path: total
+          within:
+            of: ${case.expected_count}
+            abs: 0

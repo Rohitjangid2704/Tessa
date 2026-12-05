@@ -17,6 +17,7 @@ from tessa_api.services.prompts.propose import (
     ProposeFeature,
     ProposeInputs,
 )
+from tessa_api.services.prompts.propose_history_source import load_propose_history
 from tessa_api.services.proposals import current_items
 from tessa_api.services.run_guard import ensure_bundle_usable
 
@@ -69,6 +70,7 @@ async def load_propose_inputs(
         PreviousItem(key=item.key, title=item.title, status=item.status.value)
         for item in await current_items(session, target.id)
     )
+    known = {item.feature_id for area in areas for item in area.features}
     inputs = ProposeInputs(
         issue_id=issue_id,
         bundle_version=bundle.version,
@@ -76,5 +78,6 @@ async def load_propose_inputs(
         focus=focus,
         since_commit=params.since_commit,
         previous=previous,
+        history=await load_propose_history(session, target.id, bundle, known),
     )
     return inputs, bundle

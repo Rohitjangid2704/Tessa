@@ -1,6 +1,6 @@
 # 1. Requirements
 
-Tessa runs on macOS, Linux and Windows. The commands in these guides use a bash or zsh shell. Windows notes are given where the commands differ.
+Tessa runs on macOS, Linux and Windows. To try it you need only Docker with Compose v2: `docker compose up` starts everything (see the [README](../README.md)). The other tools below are for running the services from source, as the [development guide](10-development.md) does. The commands in these guides use a bash or zsh shell. Windows notes are given where the commands differ.
 
 ## Tools
 
@@ -9,7 +9,7 @@ Tessa runs on macOS, Linux and Windows. The commands in these guides use a bash 
 | Git | any recent | cloning the repository | <https://git-scm.com> |
 | Docker with Compose v2 | Docker Desktop 4.x or Docker Engine 24+ | Postgres (and optionally Temporal, the API, the worker and the web app as containers) | <https://docs.docker.com/get-docker/> |
 | uv | 0.8 or newer | Python 3.13 and the dependencies of `api/` and `worker/` (uv downloads Python for you) | `curl -LsSf https://astral.sh/uv/install.sh \| sh` or `brew install uv` |
-| Node.js | 22.12 or newer (24 recommended; on Windows 24.20.0 or newer) | the web app and the Claude Code plugin | <https://nodejs.org> or `brew install node` |
+| Node.js | 24.20.0 or newer | the web app and the Claude Code plugin | <https://nodejs.org> or `brew install node` |
 | Temporal CLI | 1.9 or newer | the local Temporal dev server | `brew install temporal`, or the release zip from <https://github.com/temporalio/cli/releases> |
 | Claude Code | 2.1 or newer | the repo-aware engineer (see [guide 7](07-claude-code.md)) | `npm install -g @anthropic-ai/claude-code` |
 

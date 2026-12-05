@@ -12,7 +12,13 @@ from tessa_api.schemas.enums import (
     ProposalRisk,
 )
 from tessa_api.schemas.proposals import PROPOSAL_SCHEMA_VERSION
-from tessa_api.services.prompt_composer import PromptCompositionError, render_template
+from tessa_api.services.prompt_composer import (
+    PromptCompositionError,
+    answers_values,
+    render_template,
+    template_variables,
+)
+from tessa_api.services.prompts.propose_history import EMPTY_HISTORY, ProposeHistory, render_history
 from tessa_api.services.schema_registry import find_definition, schema_url
 
 BUNDLE_VERSION = "BUNDLE_VERSION"
@@ -23,6 +29,7 @@ SINCE = "SINCE"
 FOCUS = "FOCUS"
 AREAS = "AREAS"
 PREVIOUS = "PREVIOUS"
+HISTORY = "HISTORY"
 VOCABULARY = "VOCABULARY"
 
 MAX_LISTED_FEATURES = 300
@@ -72,6 +79,10 @@ REASON_MEANINGS: Mapping[str, str] = {
     ProposalReason.bug_history.value: "fix, bug, hotfix or revert commits on the same paths",
     ProposalReason.external_dependency.value: "calls to another service, queue or third party",
     ProposalReason.user_visible.value: "a flow customers see directly",
+    ProposalReason.recent_failure.value: "scenarios of the feature failed in recent runs",
+    ProposalReason.flaky.value: "scenarios of the feature are flaky or quarantined",
+    ProposalReason.surviving_mutant.value: "a deliberate fault in the app that no check caught",
+    ProposalReason.no_scenario.value: "catalog cells of the feature have no scenario",
 }
 
 
@@ -103,6 +114,7 @@ class ProposeInputs:
     focus: tuple[str, ...]
     since_commit: str | None
     previous: tuple[PreviousItem, ...]
+    history: ProposeHistory = EMPTY_HISTORY
 
 
 def one_line(text: str, limit: int) -> str:
@@ -211,8 +223,19 @@ def render_vocabulary() -> str:
     )
 
 
+def history_values(template_text: str, history: ProposeHistory) -> dict[str, str]:
+    # Older template versions have no HISTORY and must still render.
+    if HISTORY in template_variables(template_text):
+        return {HISTORY: render_history(history)}
+    return {}
+
+
 def render_propose(
-    template_text: str, public_api_url: str, target_token: str, inputs: ProposeInputs
+    template_text: str,
+    public_api_url: str,
+    target_token: str,
+    inputs: ProposeInputs,
+    answers_block: str = "",
 ) -> str:
     return render_template(
         template_text,
@@ -226,5 +249,7 @@ def render_propose(
             AREAS: render_areas(inputs.areas),
             PREVIOUS: render_previous(inputs.previous),
             VOCABULARY: render_vocabulary(),
+            **answers_values(template_text, answers_block),
+            **history_values(template_text, inputs.history),
         },
     )

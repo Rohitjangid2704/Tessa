@@ -3,6 +3,7 @@ from uuid import UUID
 from pydantic import BaseModel, Field
 
 from tessa_api.schemas.enums import SeedHashSource, SeedResetStatus
+from tessa_api.schemas.temporal import RunHashCommandInput
 
 
 class OpenSeedRunInput(BaseModel):
@@ -17,6 +18,14 @@ class OpenSeedRunResult(BaseModel):
     )
     declared_hash: str | None
     hash_source: SeedHashSource
+
+
+class RunScopedHashCommandInput(RunHashCommandInput):
+    run_id: UUID | None = Field(
+        default=None,
+        description="run whose environment overlay applies to the hash command; null reads the "
+        "target's environment only",
+    )
 
 
 class RecordSeedOutcomeInput(BaseModel):

@@ -22,6 +22,7 @@ export interface MoveOutcome {
 
 export interface MoveOptions {
   knownGapReason?: string | null;
+  waiverExpiresAt?: string | null;
   reportErrors?: boolean;
 }
 
@@ -30,11 +31,7 @@ export interface MoveFinding {
   movingIds: ReadonlySet<string>;
   deltas: StatusDeltas;
   announcement: string;
-  move: (
-    finding: FindingSummary,
-    to: FindingStatus,
-    options?: MoveOptions,
-  ) => Promise<MoveOutcome>;
+  move: (finding: FindingSummary, to: FindingStatus, options?: MoveOptions) => Promise<MoveOutcome>;
 }
 
 function focusMovedCard(findingId: string): void {
@@ -43,9 +40,7 @@ function focusMovedCard(findingId: string): void {
     if (active !== null && active !== document.body) {
       return;
     }
-    document
-      .querySelector<HTMLElement>(`[data-finding-open="${CSS.escape(findingId)}"]`)
-      ?.focus();
+    document.querySelector<HTMLElement>(`[data-finding-open="${CSS.escape(findingId)}"]`)?.focus();
   });
 }
 
@@ -60,7 +55,7 @@ export function useMoveFinding(baseCards: readonly FindingSummary[]): MoveFindin
     to: FindingStatus,
     options: MoveOptions = {},
   ): Promise<MoveOutcome> {
-    const { knownGapReason = null, reportErrors = true } = options;
+    const { knownGapReason = null, waiverExpiresAt = null, reportErrors = true } = options;
     const optimisticMove: OptimisticMove = { findingId: finding.id, to, knownGapReason };
     return new Promise((resolve) => {
       startTransition(async () => {
@@ -68,7 +63,7 @@ export function useMoveFinding(baseCards: readonly FindingSummary[]): MoveFindin
         try {
           await update.mutateAsync({
             findingId: finding.id,
-            patch: buildStatusUpdate(to, knownGapReason),
+            patch: buildStatusUpdate(to, knownGapReason, waiverExpiresAt),
           });
           await queryClient.invalidateQueries({ queryKey: qk.findings.lists() });
           setAnnouncement(`Moved ${finding.title} to ${FINDING_STATUS_LABELS[to]}`);

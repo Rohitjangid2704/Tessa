@@ -1,8 +1,4 @@
-import type {
-  Notification as AppNotification,
-  NotificationKind,
-  Severity,
-} from "@/lib/api/types";
+import type { Notification as AppNotification, NotificationKind, Severity } from "@/lib/api/types";
 import { stableId } from "../stage2/ids";
 import { STAGE_TWO_IDS } from "../stage2/seed-ids";
 

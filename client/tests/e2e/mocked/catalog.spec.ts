@@ -4,8 +4,9 @@ import { SIGNED_OUT_STORAGE_STATE } from "../helpers/auth-files";
 import { expectNoAxeViolations } from "../helpers/axe";
 import { signInThroughForm } from "../helpers/login";
 import { clearMockFaults, resetMockApi } from "../helpers/mock-api";
+import { listOnlyArchivedTargets } from "../helpers/targets";
 
-const { gracie, billing, brokenImport } = STAGE_ONE_IDS;
+const { gracie, billing, brokenImport, legacyPortal } = STAGE_ONE_IDS;
 const SETTLE_TIMEOUT_MS = 15_000;
 const RELOADS = 12;
 const FAILED_RESOURCE_LOG = "Failed to load resource";
@@ -204,7 +205,7 @@ test.describe("catalog filters in the URL", () => {
 
     await page.getByRole("button", { name: /^Area: / }).click();
 
-    await expect(page.getByRole("checkbox")).toHaveCount(5);
+    await expect(page.getByRole("group", { name: "Area" }).getByRole("checkbox")).toHaveCount(5);
   });
 
   test("explains a search with no match and recovers on clear", async ({ page }) => {
@@ -257,15 +258,32 @@ test.describe("catalog without a catalog to show", () => {
     await expect(page.getByText("Version 1 did not validate")).toBeVisible();
   });
 
-  test("asks for a target, and picking one loads its catalog", async ({ page }) => {
+  test("shows the catalog of the oldest active target when none is chosen", async ({ page }) => {
+    await page.goto("/catalog");
+
+    await expect(page.getByRole("search", { name: "Filter features" })).toBeVisible({
+      timeout: SETTLE_TIMEOUT_MS,
+    });
+    await expect(cards(page)).toHaveCount(15);
+    await expect(page.getByRole("heading", { name: "Choose a target" })).toHaveCount(0);
+    await expect(page.getByRole("combobox", { name: "Current target" })).toHaveText("Gracie");
+    await expect(page).toHaveURL(/\/catalog$/);
+  });
+
+  test("asks for a target when only an archived one is listed, and picking it loads its catalog", async ({
+    page,
+  }) => {
+    await listOnlyArchivedTargets(page);
     await page.goto("/catalog");
 
     await expect(page.getByRole("heading", { level: 2, name: "Choose a target" })).toBeVisible();
+    await expect(page.getByRole("search", { name: "Filter features" })).toHaveCount(0);
     await page.getByRole("main").getByRole("combobox", { name: "Choose a target" }).click();
-    await page.getByRole("option", { name: "Gracie" }).click();
+    await page.getByRole("option", { name: "Legacy Portal" }).click();
 
-    await expect(page).toHaveURL(new RegExp(`/catalog\\?target_id=${gracie}$`));
-    await expect(cards(page)).toHaveCount(15);
+    await expect(page).toHaveURL(new RegExp(`/catalog\\?target_id=${legacyPortal}$`));
+    await expect(page.getByRole("heading", { name: "Choose a target" })).toHaveCount(0);
+    await expect(page.getByRole("heading", { name: "No valid bundle yet" })).toBeVisible();
   });
 
   test("an unknown target is reported without a retry loop", async ({ page }) => {
@@ -461,7 +479,9 @@ for (const scheme of colorSchemes) {
       await openCatalog(page, `?target_id=${gracie}&kind=write&confidence=high`);
       await expect(cards(page)).toHaveCount(1);
       await page.getByRole("button", { name: /^Area: / }).click();
-      await expect(page.getByRole("checkbox", { name: "Reports" })).toBeVisible();
+      await expect(
+        page.getByRole("group", { name: "Area" }).getByRole("checkbox", { name: "Reports" }),
+      ).toBeVisible();
 
       await expectNoAxeViolations(page);
     });
@@ -487,7 +507,8 @@ for (const scheme of colorSchemes) {
       await expectNoAxeViolations(page);
     });
 
-    test("without a target", async ({ page }) => {
+    test("with no active target to fall back on", async ({ page }) => {
+      await listOnlyArchivedTargets(page);
       await page.goto("/catalog");
       await expect(page.getByRole("heading", { level: 2, name: "Choose a target" })).toBeVisible();
 

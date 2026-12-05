@@ -19,7 +19,7 @@ configure({ asyncUtilTimeout: 5000 });
 const TYPED_SECRET = "dev-only-unit-secret-5e7c19";
 
 const OPENAI = SECRET_DEFINITIONS[0]!;
-const SLACK = SECRET_DEFINITIONS[3]!;
+const SLACK = SECRET_DEFINITIONS.find((definition) => definition.name === "slack_webhook_url")!;
 
 const FROM_ENV: SecretStatus = {
   name: "openai_api_key",
@@ -187,7 +187,7 @@ describe("SecretField replacing a key", () => {
     const user = userEvent.setup();
     const { queryClient } = renderField(UNSET);
     queryClient.setQueryData(["settings"], {
-      secrets: { openai_api_key: UNSET, jev_api_key: UNSET },
+      secrets: { openai_api_key: UNSET, anthropic_api_key: UNSET },
     });
     await openEditor(user, /^Set key/);
     await user.type(screen.getByLabelText("New value for OpenAI API key"), TYPED_SECRET);
@@ -203,7 +203,7 @@ describe("SecretField replacing a key", () => {
     const cached = queryClient.getQueryData(["settings"]) as {
       secrets: Record<string, SecretStatus>;
     };
-    expect(cached.secrets.jev_api_key).toEqual(UNSET);
+    expect(cached.secrets.anthropic_api_key).toEqual(UNSET);
     expect(cached.secrets.openai_api_key).toMatchObject({ source: "db", name: "openai_api_key" });
     expect(JSON.stringify(cached)).not.toContain(TYPED_SECRET);
   });

@@ -30,8 +30,8 @@ export function TokenOnce({ tokenName, token, onDone }: TokenOnceProps) {
         <TriangleAlert aria-hidden="true" />
         <AlertTitle>This token is shown once</AlertTitle>
         <AlertDescription>
-          Tessa keeps only a hash. After you close this dialog nobody, including you, can see
-          the token again. If you lose it, revoke it and create a new one.
+          Tessa keeps only a hash. After you close this dialog nobody, including you, can see the
+          token again. If you lose it, revoke it and create a new one.
         </AlertDescription>
       </Alert>
       <div className="flex flex-col gap-1.5">

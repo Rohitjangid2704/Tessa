@@ -30,7 +30,7 @@ export const GRACIE_INTERFACES: readonly GracieInterface[] = [
   { id: "rest_api", kind: "http", base_path: "/api/v1" },
   { id: "browser", kind: "browser", base_path: "/" },
   { id: "events_sse", kind: "sse", base_path: "/api/v1/events" },
-  { id: "ops_webhook", kind: "webhook", base_path: "/hooks/ops" },
+  { id: "ops_events", kind: "websocket", base_path: "/ws/ops" },
 ];
 
 export const GRACIE_TRUTH_SOURCES: readonly GracieTruthSource[] = [

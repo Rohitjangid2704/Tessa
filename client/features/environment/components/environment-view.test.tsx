@@ -101,7 +101,7 @@ describe("EnvironmentView loading the page", () => {
       (strip.querySelector('[data-interface="events_sse"]') as HTMLElement).dataset.status,
     ).toBe("failed");
     expect(
-      (strip.querySelector('[data-interface="ops_webhook"]') as HTMLElement).dataset.status,
+      (strip.querySelector('[data-interface="ops_events"]') as HTMLElement).dataset.status,
     ).toBe("skipped");
     expect((strip.querySelector('[data-interface="rest_api"]') as HTMLElement).dataset.status).toBe(
       "ok",
@@ -390,7 +390,7 @@ describe("EnvironmentView health checks", () => {
     expect(within(strip).getByText("Connection refused or host unreachable")).toBeInTheDocument();
     expect(within(strip).getByText("No value set for GRACIE_READONLY_DSN")).toBeInTheDocument();
     expect(
-      within(strip).getByText("Interface kind webhook is not checked yet"),
+      within(strip).getByText("Interface kind websocket is not checked yet"),
     ).toBeInTheDocument();
     expect(document.querySelectorAll("[data-slot=health-row]")).toHaveLength(6);
     expect(

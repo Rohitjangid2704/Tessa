@@ -102,8 +102,8 @@ function NewScenarioForm({ initialTargetId, onDone }: NewScenarioFormProps) {
       <DialogHeader>
         <DialogTitle>New scenario</DialogTitle>
         <DialogDescription>
-          Write the scenario as YAML. It is saved as a draft owned by you, and the editor opens
-          next with the schema and server checks.
+          Write the scenario as YAML. It is saved as a draft owned by you, and the editor opens next
+          with the schema and server checks.
         </DialogDescription>
       </DialogHeader>
       <div className="flex flex-col gap-1.5">

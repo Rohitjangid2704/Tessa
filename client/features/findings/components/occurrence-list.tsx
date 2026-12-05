@@ -119,9 +119,14 @@ export function OccurrenceList({ findingId }: OccurrenceListProps) {
   return (
     <div className="flex flex-col gap-3">
       <p role="status" className="text-xs text-muted-foreground">
-        {total === null ? `${loadedCount} loaded` : `${loadedCount} of ${total} shown`}, newest first
+        {total === null ? `${loadedCount} loaded` : `${loadedCount} of ${total} shown`}, newest
+        first
       </p>
-      <ul data-slot="occurrence-list" aria-label="Occurrences, newest first" className="flex flex-col gap-3">
+      <ul
+        data-slot="occurrence-list"
+        aria-label="Occurrences, newest first"
+        className="flex flex-col gap-3"
+      >
         {items.map((occurrence) => (
           <OccurrenceItem key={occurrence.id} occurrence={occurrence} />
         ))}

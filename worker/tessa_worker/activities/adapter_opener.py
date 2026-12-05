@@ -8,7 +8,7 @@ from tessa_worker.activities.drive_ports import (
     AdapterOpenRequest,
     OpenedAdapter,
 )
-from tessa_worker.adapters.auth import load_environment
+from tessa_worker.adapters.auth import load_run_environment
 from tessa_worker.adapters.base import Adapter
 from tessa_worker.adapters.browser import BrowserRuntime
 from tessa_worker.adapters.context import (
@@ -49,7 +49,9 @@ class RegistryAdapterOpener:
             if bundle is None or bundle.manifest is None:
                 raise AdapterOpenError("the bundle of the run has no readable manifest")
             manifest = BundleManifest.model_validate(bundle.manifest)
-            environment = await load_environment(session, self.vault, request.target_id)
+            environment = await load_run_environment(
+                session, self.vault, request.target_id, request.run_id
+            )
             override = await read_base_url_override(session, request.run_id)
         try:
             environment = override_environment(manifest, environment, override)

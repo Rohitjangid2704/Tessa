@@ -3,8 +3,17 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { MEMBER_USER, VIEWER_USER } from "@/mocks/factories/users";
 import type { RunningMockServer } from "@/mocks/server/http";
 import { mockState } from "@/mocks/state";
+import { readPublishedSchema } from "@/tests/utils/contract";
 import { createHelloRun, postJson, requestWsTicket, startMockApi } from "@/tests/utils/mock-api";
 import { bearer, mintApiToken } from "@/tests/utils/tokens";
+
+interface SchemaIndexEntry {
+  name: string;
+  version: number;
+  url: string;
+  sha256: string;
+  stage: number;
+}
 
 let running: RunningMockServer;
 let adminToken: string;
@@ -21,6 +30,10 @@ beforeEach(async () => {
   mockState.reset();
   adminToken = await mintApiToken();
 });
+
+function identify({ name, version, stage }: SchemaIndexEntry) {
+  return { name, version, stage };
+}
 
 function get(path: string, headers: Record<string, string> = {}) {
   return fetch(`${running.baseUrl}${path}`, { headers });
@@ -101,21 +114,18 @@ describe("GET /health/dependencies", () => {
 describe("schemas", () => {
   it("lists the published schemas with urls on the request origin and matching hashes", async () => {
     const response = await get("/schemas/index.json");
-    const index = await response.json();
+    const index = (await response.json()) as { schemas: SchemaIndexEntry[] };
+    const published = readPublishedSchema("index.json") as unknown as {
+      schemas: SchemaIndexEntry[];
+    };
 
     expect(response.status).toBe(200);
-    expect(index.schemas.map((entry: { name: string }) => entry.name)).toEqual([
-      "bundle",
-      "stream-event",
-    ]);
+    expect(index.schemas.map(identify)).toEqual(published.schemas.map(identify));
     for (const entry of index.schemas) {
-      expect(entry).toMatchObject({
-        version: 1,
-        stage: 0,
-        url: `${running.baseUrl}/schemas/${entry.name}.v1.json`,
-      });
-      const document = await get(`/schemas/${entry.name}.v1.json`);
+      expect(entry.url).toBe(`${running.baseUrl}/schemas/${entry.name}.v${entry.version}.json`);
+      const document = await get(`/schemas/${entry.name}.v${entry.version}.json`);
       const text = await document.text();
+      expect(document.status).toBe(200);
       expect(createHash("sha256").update(text).digest("hex")).toBe(entry.sha256);
     }
   });
@@ -520,6 +530,9 @@ describe("faults", () => {
         settings_422: false,
         service_test_fail: [],
         oracle_error: false,
+        seed_mismatch: false,
+        production_target: false,
+        production_blocked: false,
         latency_ms: 0,
       },
     });
@@ -535,8 +548,11 @@ describe("faults", () => {
       upload_413: true,
       label_replaced_200: true,
       settings_422: true,
-      service_test_fail: ["openai", "jev"],
+      service_test_fail: ["openai", "slack"],
       oracle_error: true,
+      seed_mismatch: true,
+      production_target: true,
+      production_blocked: true,
       latency_ms: 25,
     });
     expect((await patched.json()).faults).toEqual({
@@ -554,8 +570,11 @@ describe("faults", () => {
       upload_413: true,
       label_replaced_200: true,
       settings_422: true,
-      service_test_fail: ["openai", "jev"],
+      service_test_fail: ["openai", "slack"],
       oracle_error: true,
+      seed_mismatch: true,
+      production_target: true,
+      production_blocked: true,
       latency_ms: 25,
     });
 

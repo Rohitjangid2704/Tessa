@@ -31,8 +31,8 @@ export function BundleIntake({ targetId }: BundleIntakeProps) {
             Add a version
           </h2>
           <p className="max-w-2xl text-sm text-muted-foreground">
-            Upload the zip of the tessa folder that Claude Code wrote, or paste its
-            manifest.yaml. Validation, scoring and the diff run while you wait.
+            Upload the zip of the tessa folder that Claude Code wrote, or paste its manifest.yaml.
+            Validation, scoring and the diff run while you wait.
           </p>
         </div>
         {readOnly ? (

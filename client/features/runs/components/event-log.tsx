@@ -141,7 +141,8 @@ export function EventLog({ runId }: EventLogProps) {
             <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
               <span>
                 Older events are not loaded
-                {snapshot.lowestSeq === null ? "" : `: the log starts at seq ${snapshot.lowestSeq}`}.
+                {snapshot.lowestSeq === null ? "" : `: the log starts at seq ${snapshot.lowestSeq}`}
+                .
               </span>
               <Button
                 type="button"

@@ -4,11 +4,10 @@ import { describeLoginNotice, type LoginNoticeCode } from "@/lib/auth/login-noti
 
 export type LoginNoticeProps = {
   code: LoginNoticeCode;
-  passwordAvailable: boolean;
 };
 
-export function LoginNotice({ code, passwordAvailable }: LoginNoticeProps) {
-  const { title, description } = describeLoginNotice(code, { passwordAvailable });
+export function LoginNotice({ code }: LoginNoticeProps) {
+  const { title, description } = describeLoginNotice(code);
   return (
     <Alert variant="destructive" data-notice={code}>
       <TriangleAlert aria-hidden="true" />
@@ -25,15 +24,5 @@ export function ReturnPathNote({ path }: { path: string }) {
       <code className="rounded bg-muted px-1 py-0.5 font-mono text-xs break-all">{path}</code>. You
       return there after signing in.
     </p>
-  );
-}
-
-export function SignInDivider({ label }: { label: string }) {
-  return (
-    <div className="flex items-center gap-3 text-xs text-muted-foreground">
-      <span aria-hidden="true" className="h-px flex-1 bg-border" />
-      <span>{label}</span>
-      <span aria-hidden="true" className="h-px flex-1 bg-border" />
-    </div>
   );
 }

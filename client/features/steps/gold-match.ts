@@ -47,7 +47,9 @@ export function matchGoldPoint(rendered: string, answer: string | null): GoldMat
 }
 
 function mergeRanges(ranges: readonly MatchRange[]): MatchRange[] {
-  const sorted = [...ranges].sort((left, right) => left.start - right.start || right.end - left.end);
+  const sorted = [...ranges].sort(
+    (left, right) => left.start - right.start || right.end - left.end,
+  );
   const merged: MatchRange[] = [];
   for (const range of sorted) {
     const last = merged.at(-1);

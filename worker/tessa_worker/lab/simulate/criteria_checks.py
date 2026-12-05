@@ -6,8 +6,13 @@ from tessa_api.schemas.scenario import ToolMatch, ToolRef
 from tessa_api.schemas.steps import StepTool
 from tessa_api.services.goal_criteria import TextCriterion, ToolCriterion
 from tessa_worker.checks.chat_checks import tool_matches
-from tessa_worker.lab.simulate.outcomes import CheckOutcome, failed, passed
+from tessa_worker.lab.simulate.outcomes import CheckOutcome, failed, passed, uncertain
 
+JUDGE_UNAVAILABLE = "judge_unavailable"
+JUDGE_UNAVAILABLE_MESSAGE = (
+    "judge criteria are not decided in a session: Tessa's models only judge through the "
+    "grading ladder. Use a db, tool or text criterion, or judge it from the transcript yourself"
+)
 TEXT_HOLDS = "text_holds"
 TEXT_MISSING = "text_missing"
 TEXT_FORBIDDEN = "text_forbidden"
@@ -40,6 +45,10 @@ def text_outcome(criterion: TextCriterion, replies: Sequence[str]) -> CheckOutco
     if found:
         return passed(VerdictTier.code, f"a reply contains {wanted!r}", TEXT_HOLDS, 1.0)
     return failed(VerdictTier.code, f"no reply of the target contains {wanted!r}", TEXT_MISSING)
+
+
+def judge_outcome() -> CheckOutcome:
+    return uncertain(VerdictTier.code, JUDGE_UNAVAILABLE_MESSAGE, JUDGE_UNAVAILABLE)
 
 
 def tool_reference(criterion: ToolCriterion) -> ToolRef:

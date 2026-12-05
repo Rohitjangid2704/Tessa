@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "report.v1.json",
+  "title": "Tessa run report",
+  "description": "JSON report of one run: the run, its stats, findings, the diff against the previous run and the frozen configuration.",
+  "type": "object",
+  "required": ["run", "stats", "findings", "diff", "config_snapshot", "generated_at"],
+  "properties": {
+    "run": { "type": "object" },
+    "stats": { "type": "object" },
+    "findings": { "type": "array", "items": { "type": "object" } },
+    "diff": { "type": ["object", "null"] },
+    "config_snapshot": { "type": "object" },
+    "generated_at": { "type": "string", "format": "date-time" }
+  }
+}

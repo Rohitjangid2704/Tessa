@@ -5,11 +5,7 @@ import { FindingDetailSkeleton } from "@/features/findings/components/finding-de
 
 export const metadata: Metadata = { title: "Finding" };
 
-export default async function FindingPage({
-  params,
-}: {
-  params: Promise<{ findingId: string }>;
-}) {
+export default async function FindingPage({ params }: { params: Promise<{ findingId: string }> }) {
   const { findingId } = await params;
   return (
     <div className="mx-auto flex w-full max-w-5xl flex-col gap-4">

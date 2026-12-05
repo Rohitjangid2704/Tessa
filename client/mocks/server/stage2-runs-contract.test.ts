@@ -60,11 +60,11 @@ describe("POST /runs", () => {
       started_at: null,
       finished_at: null,
       stop_requested_at: null,
-      run_group_id: null,
       event_head_seq: 1,
       workflow_id: handle.workflow_id,
       budget: { max_usd: 5, spent_usd: 0, max_minutes: 30, elapsed_ms: 0 },
     });
+    expect("run_group_id" in run).toBe(false);
     expect(run.counters.scenarios_total).toBe(0);
     expect(run.temporal_ui_url).toContain(handle.workflow_id);
     const inline = await client.get(`/api/v1/plans/${run.plan_id}`);
@@ -270,48 +270,69 @@ describe("GET /runs", () => {
     const page = (await (
       await client.get("/api/v1/runs?include_total=true")
     ).json()) as RunSummaryPage;
-    expect(page.total).toBe(6);
-    expect(page.items.map((run) => run.id)).toEqual([
+    expect(page.total).toBe(15);
+    expect(page.items).toHaveLength(15);
+    const created = page.items.map((run) => Date.parse(run.created_at));
+    expect(created).toEqual([...created].sort((left, right) => right - left));
+    const suites = page.items.filter((run) => run.kind === "suite");
+    expect(suites.map((run) => run.id)).toEqual([
       STAGE_TWO_IDS.runs.showcase,
       STAGE_TWO_IDS.runs.completed,
       STAGE_TWO_IDS.runs.flaky,
       STAGE_TWO_IDS.runs.failed,
+      STAGE_TWO_IDS.runs.previousCompleted,
       STAGE_TWO_IDS.runs.canceled,
       STAGE_TWO_IDS.runs.budgetExceeded,
     ]);
-    expect(page.items.map((run) => run.status)).toEqual([
+    expect(suites.map((run) => run.status)).toEqual([
       "completed",
       "completed",
       "completed",
       "failed",
+      "completed",
       "canceled",
       "budget_exceeded",
     ]);
-    expect(page.items[0]).toMatchObject({ kind: "suite", target_id: GRACIE_ID, read_only: false });
+    expect(suites[0]).toMatchObject({ target_id: GRACIE_ID, read_only: false });
+    const mutations = page.items.filter((run) => run.kind === "mutation");
+    expect(mutations).toHaveLength(8);
+    expect(mutations.every((run) => run.status === "completed")).toBe(true);
     expect("config_snapshot" in (page.items[0] ?? {})).toBe(false);
   });
 
   it("filters by status, kind, target, plan and created bounds", async () => {
     const list = async (query: string) =>
       ((await (await client.get(`/api/v1/runs${query}`)).json()) as RunSummaryPage).items;
+    const smartLog = STAGE_TWO_IDS.plans.smartLog;
     expect(await list("?status=failed&status=canceled")).toHaveLength(2);
     expect(await list("?kind=hello")).toHaveLength(0);
+    expect(await list("?kind=suite")).toHaveLength(7);
+    expect(await list("?kind=mutation")).toHaveLength(8);
     expect(await list(`?target_id=${STAGE_ONE_IDS.billing}`)).toHaveLength(0);
-    expect(await list(`?plan_id=${STAGE_TWO_IDS.plans.smartLog}`)).toHaveLength(3);
-    expect(await list("?created_after=2026-10-03T00:00:00Z")).toHaveLength(3);
+    expect(await list(`?plan_id=${smartLog}&kind=suite`)).toHaveLength(4);
+    expect(await list(`?plan_id=${smartLog}`)).toHaveLength(12);
+    expect(await list("?created_after=2026-10-03T00:00:00Z&kind=suite")).toHaveLength(3);
+    expect(await list("?created_after=2026-10-03T00:00:00Z")).toHaveLength(11);
     expect(await list("?created_before=2026-10-02T00:00:00Z")).toHaveLength(1);
-    expect(await list("?run_group_id=0198f6f2-4c2a-7d10-9c1e-6a4f0d3bffff")).toHaveLength(0);
   });
 
   it("paginates with a cursor and sorts by created_at", async () => {
-    const first = (await (await client.get("/api/v1/runs?limit=4")).json()) as RunSummaryPage;
-    expect(first.items).toHaveLength(4);
-    expect(first.next_cursor).not.toBeNull();
-    const second = (await (
-      await client.get(`/api/v1/runs?limit=4&cursor=${first.next_cursor}`)
-    ).json()) as RunSummaryPage;
-    expect(second.items).toHaveLength(2);
-    expect(second.next_cursor).toBeNull();
+    const sizes: number[] = [];
+    const seen = new Set<string>();
+    let cursor: string | null = null;
+    do {
+      const query: string = cursor === null ? "" : `&cursor=${cursor}`;
+      const page = (await (
+        await client.get(`/api/v1/runs?limit=4${query}`)
+      ).json()) as RunSummaryPage;
+      sizes.push(page.items.length);
+      for (const run of page.items) {
+        seen.add(run.id);
+      }
+      cursor = page.next_cursor;
+    } while (cursor !== null);
+    expect(sizes).toEqual([4, 4, 4, 3]);
+    expect(seen.size).toBe(15);
     const ascending = (await (
       await client.get("/api/v1/runs?sort=created_at")
     ).json()) as RunSummaryPage;
@@ -330,6 +351,18 @@ describe("GET /runs", () => {
       const response = await client.get(`/api/v1/runs${query}`);
       expect(response.status, query).toBe(422);
     }
+  });
+
+  it("rejects the removed run_group_id filter like any unknown parameter", async () => {
+    const response = await client.get(
+      "/api/v1/runs?run_group_id=0198f6f2-4c2a-7d10-9c1e-6a4f0d3bffff",
+    );
+    expect(response.status).toBe(422);
+    const error = await errorOf(response);
+    expect(error.code).toBe("validation_failed");
+    expect(error.details).toMatchObject([
+      { loc: ["query", "run_group_id"], code: "unknown_query_parameter" },
+    ]);
   });
 
   it("shows a new run in the list and starts empty on the empty seed", async () => {

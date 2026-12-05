@@ -27,6 +27,7 @@ export const TEMPLATE_LABELS: Record<PromptTemplateName, string> = {
   author: "Author",
   hooks: "Hooks",
   mutants: "Mutants",
+  propose: "Propose",
 };
 
 export type PromptIssueDialogProps = {

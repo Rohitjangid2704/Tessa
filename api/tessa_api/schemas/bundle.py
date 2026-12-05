@@ -9,7 +9,10 @@ from tessa_api.schemas.bundle_references import (
     find_reference_problems,
     to_validation_error,
 )
+from tessa_api.schemas.code_globs import MAX_CODE_GLOBS, CodeGlob
+from tessa_api.schemas.criteria import MAX_CRITERIA_PER_FEATURE, AcceptanceCriterion
 from tessa_api.schemas.enums import AdapterKind, AppKind, Confidence, EnvVarKind, FeatureKind
+from tessa_api.schemas.testability import MAX_TESTABILITY_ITEMS, TestabilityItem
 
 Widget = Literal["text", "textarea", "select", "chips", "yaml", "sql", "number", "toggle"]
 
@@ -538,6 +541,37 @@ class Feature(BaseModel):
         "yaml",
         default=None,
     )
+    criteria: list[AcceptanceCriterion] = manifest_field(
+        "Acceptance criteria",
+        "Statements of what the feature must do that a requirement, user story, ticket or "
+        "answer gives, each with a stable id; a scenario proves a criterion by citing its id.",
+        [
+            [
+                {
+                    "id": "AC-12",
+                    "statement": "A manager sees only the rooms of their own property.",
+                    "origin": {"kind": "requirement", "ref": "docs/requirements/rooms.md#r-12"},
+                }
+            ]
+        ],
+        "Features",
+        16,
+        "yaml",
+        default_factory=list,
+        max_length=MAX_CRITERIA_PER_FEATURE,
+    )
+    code: list[CodeGlob] = manifest_field(
+        "Code",
+        "Repository-relative glob patterns of the source files that implement the feature, with "
+        "forward slashes; ** matches any number of directories, * and ? stay inside one name. "
+        "A pull request that changes a matching file selects the scenarios of this feature.",
+        [["app/billing/**", "app/routes/rooms.py"]],
+        "Features",
+        17,
+        "chips",
+        default_factory=list,
+        max_length=MAX_CODE_GLOBS,
+    )
 
 
 class Entity(BaseModel):
@@ -804,6 +838,26 @@ class Invariant(BaseModel):
     )
     check: Literal["code", "probe", "oracle", "db"] = manifest_field(
         "Check", "How the rule can be checked.", ["code"], "Invariants", 3, "select"
+    )
+    oracle: str | None = manifest_field(
+        "Oracle",
+        "Name of the bundle oracle (oracle/<name>.yaml) that returns the rows that break the "
+        "rule; any row is a violation. Required when check is oracle and ignored otherwise.",
+        ["stuck_orders"],
+        "Invariants",
+        4,
+        default=None,
+        min_length=1,
+    )
+    params: dict[str, str | int | float | bool] = manifest_field(
+        "Oracle parameters",
+        "Values for the parameters of the oracle, by parameter name; a ${NAME} placeholder is "
+        "filled from the environment when the oracle runs.",
+        [{"stale_after_days": 7, "status": "open"}],
+        "Invariants",
+        5,
+        "yaml",
+        default_factory=dict,
     )
 
 
@@ -1301,6 +1355,27 @@ class BundleManifest(BaseModel):
         17,
         "yaml",
         default=None,
+    )
+    testability: list[TestabilityItem] = manifest_field(
+        "Testability",
+        "Interactive elements of the key flows that a test cannot address reliably because they "
+        "have no accessible name and no stable id; the hooks skill fixes them in the app.",
+        [
+            [
+                {
+                    "flow": "login_and_chat",
+                    "element": "clear chat button",
+                    "problem": "no_accessible_name",
+                    "where": "src/components/ChatToolbar.tsx",
+                    "suggestion": "chat-clear-button",
+                }
+            ]
+        ],
+        "Testability",
+        18,
+        "yaml",
+        default_factory=list,
+        max_length=MAX_TESTABILITY_ITEMS,
     )
 
     @model_validator(mode="after")

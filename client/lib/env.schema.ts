@@ -13,21 +13,10 @@ const emptyToUndefined = (value: unknown) => (value === "" ? undefined : value);
 
 const optionalText = z.preprocess(emptyToUndefined, z.string().min(1).optional());
 
-const optionalIssuerUrl = z.preprocess(
-  emptyToUndefined,
-  z.url({ protocol: /^https?$/ }).optional(),
-);
-
 const optionalBooleanText = z.preprocess(emptyToUndefined, z.enum(["true", "false"]).optional());
 
 const booleanFlag = (defaultValue: boolean) =>
   optionalBooleanText.transform((value) => (value === undefined ? defaultValue : value === "true"));
-
-export const oidcEnvKeys = [
-  "AUTH_OIDC_ISSUER",
-  "AUTH_OIDC_CLIENT_ID",
-  "AUTH_OIDC_CLIENT_SECRET",
-] as const;
 
 export const clientEnvSchema = z.strictObject({
   NEXT_PUBLIC_API_URL: httpUrl,
@@ -49,9 +38,6 @@ export const serverEnvSchema = z
       .enum(["true", "false"])
       .optional()
       .transform((value) => value === "true"),
-    AUTH_OIDC_ISSUER: optionalIssuerUrl,
-    AUTH_OIDC_CLIENT_ID: optionalText,
-    AUTH_OIDC_CLIENT_SECRET: optionalText,
     AUTH_PASSWORD_LOGIN_ENABLED: booleanFlag(true),
     CSP_ENFORCE: booleanFlag(false),
   })
@@ -68,25 +54,6 @@ export const serverEnvSchema = z
         code: "custom",
         path: ["AUTH_SECRET"],
         message: "AUTH_SECRET must differ from API_SERVICE_KEY",
-      });
-    }
-    const missingOidcKeys = oidcEnvKeys.filter((key) => env[key] === undefined);
-    const oidcFullySet = missingOidcKeys.length === 0;
-    const oidcNotSet = missingOidcKeys.length === oidcEnvKeys.length;
-    if (!oidcFullySet && !oidcNotSet) {
-      for (const key of missingOidcKeys) {
-        context.addIssue({
-          code: "custom",
-          path: [key],
-          message: "set all three AUTH_OIDC_* keys or none of them",
-        });
-      }
-    }
-    if (!env.AUTH_PASSWORD_LOGIN_ENABLED && !oidcFullySet) {
-      context.addIssue({
-        code: "custom",
-        path: ["AUTH_PASSWORD_LOGIN_ENABLED"],
-        message: "AUTH_PASSWORD_LOGIN_ENABLED=false needs all three AUTH_OIDC_* keys",
       });
     }
   });

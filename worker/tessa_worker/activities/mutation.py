@@ -21,6 +21,7 @@ from tessa_api.schemas.temporal import (
     ScoreMutationResult,
 )
 from tessa_api.services.mutation_scoring import RunResults, score_mutation_run
+from tessa_api.services.proposal_mutants import refresh_after_scoring
 from tessa_api.services.run_service import run_created_event
 from tessa_api.services.settings_service import effective_settings
 from tessa_api.services.vault import Vault
@@ -261,9 +262,22 @@ class MutationActivities:
                 "aborted": aborted,
             },
         )
+        await self.refresh_proposal_items(request.mutation_run_id)
         return ScoreMutationResult(
             outcomes=score.outcomes, power=score.power, mutant_outcome=score.mutant_outcome
         )
+
+    async def refresh_proposal_items(self, mutation_run_id: uuid.UUID) -> None:
+        try:
+            async with self.session_factory() as session:
+                events = await refresh_after_scoring(session, mutation_run_id)
+            await self.events.deliver(events)
+        except Exception:
+            logger.warning(
+                "proposal_mutant_items_failed",
+                extra={"mutation_run_id": str(mutation_run_id)},
+                exc_info=True,
+            )
 
     async def mutant_results(
         self, session: AsyncSession, mutation: MutationRunRow, aborted: bool

@@ -17,11 +17,6 @@ const ENDPOINT_FIELDS = [
     leaf: "laya_url",
     description: "Where the grader answers typed questions, for example http://127.0.0.1:7006.",
   },
-  {
-    leaf: "jev_url",
-    description:
-      "Optional second opinion. Leave it empty to keep Jev off; there is no default to fall back to.",
-  },
 ] as const;
 
 export function EndpointsForm({ settings, readOnly }: EndpointsFormProps) {

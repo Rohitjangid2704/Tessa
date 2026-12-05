@@ -12,6 +12,9 @@ from tessa_api.schemas.bundle_files import (
     ORACLE_NAME_PATTERN,
 )
 from tessa_api.schemas.bundle_references import ManifestProblem, to_validation_error
+from tessa_api.schemas.cases import MAX_CASE_STEPS, CasesSpec
+from tessa_api.schemas.criteria import CRITERION_ID_PATTERN
+from tessa_api.schemas.within import Within, first_row_problems, listed_rows_problems
 
 SCENARIO_SCHEMA_VERSION = 1
 ANONYMOUS_IDENTITY = "anonymous"
@@ -23,6 +26,7 @@ GRAPHQL_NAME_PATTERN = r"^[_A-Za-z][_0-9A-Za-z]*$"
 MAX_STEP_OFFSET_MS = 60000
 MAX_STEP_MESSAGES = 100
 MAX_GRAPHQL_DOCUMENT_CHARS = 20000
+MAX_PROVEN_CRITERIA = 50
 
 HttpMethod = Literal["GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS"]
 HttpStatus = Annotated[int, Field(ge=100, le=599)]
@@ -32,6 +36,7 @@ ConsoleLevel = Literal["error", "warning"]
 QueryScalar = str | int | float | bool
 QueryValue = QueryScalar | list[QueryScalar]
 RowBound = Annotated[int, Field(ge=0)] | Annotated[str, Field(pattern=GOLD_REFERENCE_VALUE_PATTERN)]
+CriterionRef = Annotated[str, Field(pattern=CRITERION_ID_PATTERN)]
 
 
 def header_field(
@@ -186,6 +191,16 @@ class FieldCheck(BaseModel):
     lte: float | None = expect_field(
         "At most", "Largest accepted number.", [100], 9, "number", default=None
     )
+    within: Within | None = expect_field(
+        "Within",
+        "Tolerance for a number: the value, or a numeric string such as 12.50, must differ from "
+        "of by at most abs, or by at most rel times the absolute value of of; when both are "
+        "given the larger limit applies. The target of may be a ${gold.<key>} reference. "
+        "Use it instead of equals.",
+        [{"of": 12.5, "abs": 0.01}, {"of": "${gold.expected_total}", "rel": 0.001}],
+        10,
+        default=None,
+    )
 
     @model_validator(mode="after")
     def asserts_something(self) -> Self:
@@ -198,18 +213,27 @@ class FieldCheck(BaseModel):
             self.max_length,
             self.gte,
             self.lte,
+            self.within,
         )
+        problems: list[ManifestProblem] = []
         if all(assertion is None for assertion in assertions):
-            raise to_validation_error(
-                "FieldCheck",
-                [
-                    ManifestProblem(
-                        code="field_check_empty",
-                        message="A field check needs at least one assertion besides path",
-                        loc=(),
-                    )
-                ],
+            problems.append(
+                ManifestProblem(
+                    code="field_check_empty",
+                    message="A field check needs at least one assertion besides path",
+                    loc=(),
+                )
             )
+        if self.within is not None and self.equals is not None:
+            problems.append(
+                ManifestProblem(
+                    code="field_check_within_with_equals",
+                    message="within is an alternative to equals; use one of them",
+                    loc=("within",),
+                )
+            )
+        if problems:
+            raise to_validation_error("FieldCheck", problems)
         return self
 
 
@@ -751,8 +775,13 @@ class DbExpect(BaseModel):
     )
     first_row: dict[str, JsonValue] = expect_field(
         "First row",
-        "Columns the first row must carry with exactly these values.",
-        [{"status": "open"}],
+        "Columns the first row must carry with exactly these values; a column may instead be "
+        "{within: {of, abs, rel}} to accept a number within a tolerance of a target, where of "
+        "may be a ${gold.<key>} reference.",
+        [
+            {"status": "open"},
+            {"total": {"within": {"of": "${gold.expected_total}", "abs": 0.01}}},
+        ],
         4,
         "yaml",
         default_factory=dict,
@@ -798,6 +827,8 @@ class DbExpect(BaseModel):
                     loc=("min_rows",),
                 )
             )
+        problems.extend(first_row_problems(self.first_row))
+        problems.extend(listed_rows_problems(self.rows))
         if problems:
             raise to_validation_error("DbExpect", problems)
         return self
@@ -1025,7 +1056,7 @@ class MessageFieldCheck(FieldCheck):
         "Index of the received message the check applies to, from 0; absent means some received "
         "message must satisfy it.",
         [0],
-        10,
+        11,
         "number",
         default=None,
         ge=0,
@@ -1391,11 +1422,40 @@ class ScenarioDoc(BaseModel):
         "toggle",
         default=False,
     )
+    proves: list[CriterionRef] = header_field(
+        "Proves",
+        "Ids of the acceptance criteria of the bundle manifest that this scenario proves; "
+        "each id appears once. Leave empty when the scenario is written from the code.",
+        [["AC-12", "AC-13"]],
+        12,
+        "chips",
+        default_factory=list,
+        max_length=MAX_PROVEN_CRITERIA,
+    )
+    from_code: bool = header_field(
+        "From code",
+        "True when the scenario was written from the code alone and proves no stated "
+        "requirement; it cannot be combined with proves.",
+        [True],
+        13,
+        "toggle",
+        default=False,
+    )
+    cases: CasesSpec | None = header_field(
+        "Cases",
+        "Runs the steps once per row of a table of cases, from a seed CSV file or an oracle, "
+        "and passes when at least min_rate of the cases pass. Steps use ${case.<column>}. "
+        "Steps of such a scenario cannot use expect_db.",
+        [{"from": {"seed_file": "seeds/cases.csv"}, "max": 500, "min_rate": 0.95}],
+        14,
+        "yaml",
+        default=None,
+    )
     steps: list[ScenarioStep] = header_field(
         "Steps",
         "Ordered steps; each runs after the previous one.",
         [[{"adapter": "http", "request": {"method": "GET", "path": "/api/rooms"}}]],
-        12,
+        15,
         "yaml",
         min_length=1,
         max_length=200,
@@ -1415,4 +1475,62 @@ class ScenarioDoc(BaseModel):
                     )
                 ],
             )
+        return self
+
+    @model_validator(mode="after")
+    def source_is_stated_once(self) -> Self:
+        problems: list[ManifestProblem] = []
+        if self.proves and self.from_code:
+            problems.append(
+                ManifestProblem(
+                    code="scenario_source_conflict",
+                    message="A scenario cannot both prove criteria and be written from the "
+                    "code; list the criteria in proves or set from_code, not both",
+                    loc=("from_code",),
+                )
+            )
+        first_seen: set[str] = set()
+        for position, criterion_id in enumerate(self.proves):
+            if criterion_id in first_seen:
+                problems.append(
+                    ManifestProblem(
+                        code="duplicate_criterion_reference",
+                        message=f"Criterion {criterion_id!r} is listed in proves more than once",
+                        loc=("proves", position),
+                        value=criterion_id,
+                    )
+                )
+            first_seen.add(criterion_id)
+        if problems:
+            raise to_validation_error("ScenarioDoc", problems)
+        return self
+
+    @model_validator(mode="after")
+    def cases_fit_the_steps(self) -> Self:
+        cases = self.cases
+        if cases is None:
+            return self
+        problems: list[ManifestProblem] = []
+        for position, step in enumerate(self.steps):
+            if step.expect_db is not None:
+                problems.append(
+                    ManifestProblem(
+                        code="cases_expect_db_unsupported",
+                        message="A scenario with cases cannot use expect_db: its steps are "
+                        "stored once per case, and the database check reads them back by "
+                        "position",
+                        loc=("steps", position, "expect_db"),
+                    )
+                )
+        if cases.max * len(self.steps) > MAX_CASE_STEPS:
+            problems.append(
+                ManifestProblem(
+                    code="cases_too_many_steps",
+                    message=f"{cases.max} cases of {len(self.steps)} steps are more than "
+                    f"{MAX_CASE_STEPS} steps in all; lower max or shorten the steps",
+                    loc=("cases", "max"),
+                )
+            )
+        if problems:
+            raise to_validation_error("ScenarioDoc", problems)
         return self

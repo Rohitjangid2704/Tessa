@@ -14,17 +14,14 @@ import {
 } from "./schemas";
 
 describe("leaf specs", () => {
-  it("lists four leaves for each of the seven roles and the flat groups", () => {
-    expect(leafSpecs("models")).toHaveLength(28);
+  it("lists four leaves for each of the two roles and the flat groups", () => {
+    expect(leafSpecs("models")).toHaveLength(8);
     expect(leafSpecs("thresholds").map((spec) => spec.dotted)).toEqual([
       "thresholds.probe_confidence",
       "thresholds.judge_escalate_below",
       "thresholds.label_audit_rate",
     ]);
-    expect(leafSpecs("endpoints").map((spec) => spec.dotted)).toEqual([
-      "endpoints.laya_url",
-      "endpoints.jev_url",
-    ]);
+    expect(leafSpecs("endpoints").map((spec) => spec.dotted)).toEqual(["endpoints.laya_url"]);
     expect(leafSpecs("budgets").map((spec) => spec.dotted)).toEqual([
       "budgets.default_max_usd",
       "budgets.default_max_minutes",
@@ -39,7 +36,7 @@ describe("leaf specs", () => {
     expect(spec.id).toBe("models__judge_tiebreak__timeout_seconds");
     expect(spec.id).not.toContain(".");
     expect(spec.label).toBe("Judge tie-break timeout in seconds");
-    expect(leafId("endpoints", "jev_url")).toBe("endpoints__jev_url");
+    expect(leafId("endpoints", "laya_url")).toBe("endpoints__laya_url");
   });
 
   it("throws for a leaf that does not exist", () => {
@@ -51,22 +48,16 @@ describe("stored values", () => {
   const store = new SettingsStore();
   store.apply([
     { path: ["models", "judge", "effort"], value: "high" },
-    { path: ["endpoints", "jev_url"], value: "https://jev.qa.example.test" },
+    { path: ["endpoints", "laya_url"], value: "http://laya.qa.example.test:7006" },
   ]);
   const settings = store.read();
 
-  it("reads a leaf, an unset nullable leaf and the override flag", () => {
+  it("reads a leaf and the override flag", () => {
     expect(storedLeaf(settings, findLeafSpec("models", "judge", "effort"))).toBe("high");
     expect(storedLeaf(settings, findLeafSpec("models", "judge", "max_usd"))).toBe(0.05);
     expect(storedLeaf(settings, findLeafSpec("thresholds", "probe_confidence"))).toBe(0.75);
     expect(isOverridden(settings, findLeafSpec("models", "judge", "effort"))).toBe(true);
     expect(isOverridden(settings, findLeafSpec("models", "judge", "model"))).toBe(false);
-
-    const unset = new SettingsStore().read();
-    expect(storedLeaf(unset, findLeafSpec("endpoints", "jev_url"))).toBeNull();
-    expect(defaultSectionValues("endpoints", unset).values[leafId("endpoints", "jev_url")]).toBe(
-      "",
-    );
   });
 
   it("builds string form values and an all-false reset map", () => {
@@ -116,9 +107,6 @@ describe("validateLeaf", () => {
     ["url", "laya", "Enter a URL like http://host:port"],
     ["url", "ftp://laya.example.test", "Enter a URL like http://host:port"],
     ["url", "", "Enter a URL like http://host:port"],
-    ["optional-url", "", null],
-    ["optional-url", "https://jev.example.test", null],
-    ["optional-url", "jev", "Enter a URL like https://host, or leave it empty"],
   ] as const)("%s of %j gives %j", (kind, typed, expected) => {
     expect(validateLeaf(kind, typed)).toBe(expected);
   });

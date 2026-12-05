@@ -1,9 +1,6 @@
 import type { ErrorDetail } from "../types";
 import {
   EFFORTS,
-  EMAIL_MAX_ITEMS,
-  EMAIL_MAX_LENGTH,
-  EMAIL_PATTERN,
   MODEL_LEAVES,
   MODEL_MAX_LENGTH,
   MODEL_PATTERN,
@@ -14,7 +11,7 @@ import {
   type SettingsGroupName,
 } from "./settings-spec";
 
-export type LeafValue = string | number | boolean | string[];
+export type LeafValue = string | number | boolean;
 
 export interface ParsedLeaf {
   path: readonly string[];
@@ -32,13 +29,11 @@ type LeafRule =
   | { kind: "number"; exclusiveMin?: number; min?: number; max?: number }
   | { kind: "integer"; min: number; max?: number }
   | { kind: "url" }
-  | { kind: "boolean" }
-  | { kind: "emails" };
+  | { kind: "boolean" };
 
 interface LeafProblem {
   code: string;
   message: string;
-  index?: number;
 }
 
 const MODEL_LEAF_RULES: Record<ModelLeaf, LeafRule> = {
@@ -56,7 +51,6 @@ const FLAT_LEAF_RULES: Record<Exclude<SettingsGroupName, "models">, Record<strin
   },
   endpoints: {
     laya_url: { kind: "url" },
-    jev_url: { kind: "url" },
   },
   budgets: {
     default_max_usd: { kind: "number", exclusiveMin: 0 },
@@ -65,7 +59,6 @@ const FLAT_LEAF_RULES: Record<Exclude<SettingsGroupName, "models">, Record<strin
   },
   notifications: {
     slack_enabled: { kind: "boolean" },
-    email_to: { kind: "emails" },
   },
   policies: {
     flaky_quarantine_after: { kind: "integer", min: 1 },
@@ -174,33 +167,10 @@ function checkBoolean(value: unknown): LeafProblem | null {
     : { code: "bool_type", message: "Input should be a valid boolean" };
 }
 
-function checkEmails(value: unknown): LeafProblem | null {
-  if (!Array.isArray(value)) {
-    return { code: "list_type", message: "Input should be a valid list" };
-  }
-  if (value.length > EMAIL_MAX_ITEMS) {
-    return {
-      code: "too_long",
-      message: `List should have at most ${EMAIL_MAX_ITEMS} items after validation, not ${value.length}`,
-    };
-  }
-  for (const [index, address] of value.entries()) {
-    if (typeof address !== "string") {
-      return { code: "string_type", message: "Input should be a valid string", index };
-    }
-    if (address.length > EMAIL_MAX_LENGTH || !EMAIL_PATTERN.test(address)) {
-      return { code: "value_error", message: "Enter a valid email address", index };
-    }
-  }
-  return null;
-}
-
 function checkLeaf(rule: LeafRule, value: unknown): LeafProblem | null {
   switch (rule.kind) {
     case "boolean":
       return checkBoolean(value);
-    case "emails":
-      return checkEmails(value);
     case "model":
       return checkModel(value);
     case "effort":
@@ -227,11 +197,7 @@ function parseLeaf(
   }
   const problem = checkLeaf(rule, value);
   if (problem !== null) {
-    const { index, ...problemDetail } = problem;
-    result.details.push({
-      loc: ["body", ...path, ...(index === undefined ? [] : [index])],
-      ...problemDetail,
-    });
+    result.details.push({ loc: ["body", ...path], ...problem });
     return;
   }
   result.leaves.push({ path, value: value as LeafValue });

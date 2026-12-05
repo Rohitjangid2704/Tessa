@@ -31,6 +31,11 @@ class CatalogItem(BaseModel):
     writes_to: str | None = None
     confirmation: str | None = None
     expect_db: dict[str, Any] | None = None
+    code: list[str] = Field(
+        default_factory=list,
+        description="repository-relative glob patterns of the source files that implement the "
+        "feature, from the manifest; empty when the bundle does not say",
+    )
     proposal_risk: ProposalRisk | None = Field(
         default=None,
         description="highest risk among the items of the current proposal that name the feature "

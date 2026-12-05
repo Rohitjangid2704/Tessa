@@ -7,8 +7,14 @@ from tessa_api.schemas.bundle_references import (
     ManifestProblem,
     walk_strings,
 )
+from tessa_api.services.selector_lint import (
+    BRITTLE_SELECTOR_CODE,
+    brittle_selector_message,
+    brittle_selector_reason,
+)
 
 ANONYMOUS_ROLE = "anonymous"
+SELECTOR_KEY = "selector"
 
 
 def lint_flow(
@@ -72,4 +78,23 @@ def lint_flow(
                         value=match.group(0),
                     )
                 )
+    return problems
+
+
+def lint_flow_selectors(flow: Flow) -> list[ManifestProblem]:
+    document = flow.model_dump(mode="json", by_alias=True)
+    problems: list[ManifestProblem] = []
+    for loc, text in walk_strings(document, ()):
+        if not loc or loc[-1] != SELECTOR_KEY:
+            continue
+        reason = brittle_selector_reason(text)
+        if reason is not None:
+            problems.append(
+                ManifestProblem(
+                    code=BRITTLE_SELECTOR_CODE,
+                    message=brittle_selector_message(text, reason),
+                    loc=loc,
+                    value=text,
+                )
+            )
     return problems

@@ -5,9 +5,4 @@ export {
   type SchemaFormController,
   type UseSchemaFormOptions,
 } from "./use-schema-form";
-export {
-  resolveWidget,
-  type SchemaWidget,
-  type SchemaWidgets,
-  type WidgetProps,
-} from "./widgets";
+export { resolveWidget, type SchemaWidget, type SchemaWidgets, type WidgetProps } from "./widgets";

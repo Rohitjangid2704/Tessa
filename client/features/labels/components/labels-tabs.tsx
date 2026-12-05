@@ -1,11 +1,9 @@
 "use client";
 
-import { RoleGate } from "@/components/role-gate";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useUrlFilters } from "@/lib/url-state";
 import { DEFAULT_LABELS_TAB, labelsTabCodec, readLabelsTab, type LabelsTab } from "../tab-schemas";
 import { CalibrationTable } from "./calibration-table";
-import { ExportTab } from "./export-tab";
 import { LabelQueue } from "./label-queue";
 
 export function LabelsTabs() {
@@ -24,18 +22,12 @@ export function LabelsTabs() {
       <TabsList aria-label="Labels views">
         <TabsTrigger value="queue">Review queue</TabsTrigger>
         <TabsTrigger value="calibration">Calibration</TabsTrigger>
-        <RoleGate action="labels.export">
-          <TabsTrigger value="export">Export and fit</TabsTrigger>
-        </RoleGate>
       </TabsList>
       <TabsContent value="queue" className="text-base">
         <LabelQueue />
       </TabsContent>
       <TabsContent value="calibration" className="text-base">
         <CalibrationTable />
-      </TabsContent>
-      <TabsContent value="export" className="text-base">
-        <ExportTab />
       </TabsContent>
     </Tabs>
   );

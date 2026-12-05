@@ -23,6 +23,12 @@ export interface ProposalHeaderProps {
   onRestartFeed: () => void;
 }
 
+const ORIGIN_LABELS: Record<Proposal["source"], string> = {
+  bundle: "From a bundle upload",
+  put: "Stored through the API",
+  history: "Built from Tessa's own records",
+};
+
 function BundleVersion({ bundleId }: { bundleId: string }) {
   const bundle = useQuery(bundleDetailQuery(bundleId));
   return (
@@ -74,7 +80,7 @@ export function ProposalHeader({ proposal, items, stream, onRestartFeed }: Propo
         <BundleSourceChips bundle={proposal} />
         {proposal.bundle_id === null ? null : <BundleVersion bundleId={proposal.bundle_id} />}
         <Badge variant="outline" data-slot="proposal-origin">
-          {proposal.source === "bundle" ? "From a bundle upload" : "Stored through the API"}
+          {ORIGIN_LABELS[proposal.source]}
         </Badge>
       </div>
       {proposal.stale ? (

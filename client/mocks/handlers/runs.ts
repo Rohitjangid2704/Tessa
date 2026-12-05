@@ -163,7 +163,6 @@ async function listRuns(context: ApiContext): Promise<Response> {
   const statuses = query.enumList("status", RUN_STATUSES);
   const kinds = query.enumList("kind", RUN_KINDS);
   const planId = query.uuid("plan_id");
-  const runGroupId = query.uuid("run_group_id");
   const createdAfter = queryDateTime(query, "created_after");
   const createdBefore = queryDateTime(query, "created_before");
   const paginate = readPage(query, RUN_PAGE);
@@ -173,7 +172,6 @@ async function listRuns(context: ApiContext): Promise<Response> {
     .filter(({ run }) => statuses === undefined || statuses.includes(run.status))
     .filter(({ run }) => kinds === undefined || kinds.includes(run.kind))
     .filter(({ run }) => planId === undefined || run.plan_id === planId.toLowerCase())
-    .filter(({ run }) => runGroupId === undefined || run.run_group_id === runGroupId.toLowerCase())
     .filter(({ run }) => createdAfter === undefined || Date.parse(run.created_at) >= createdAfter)
     .filter(({ run }) => createdBefore === undefined || Date.parse(run.created_at) <= createdBefore)
     .map(toRunSummary);

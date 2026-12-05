@@ -10,10 +10,6 @@ from tessa_worker.event_client import EventClient, build_event
 from tessa_worker.lab.simulate.errors import SimulatorErrorType, permanent_simulator_error
 
 ELLIPSIS = "…"
-USER_LABEL = "user"
-ASSISTANT_LABEL = "assistant"
-OMITTED_NOTICE = "[earlier turns omitted]"
-TURN_JUDGE_MAX_CHARS = 1200
 
 
 def preview(text: str) -> str:
@@ -60,29 +56,6 @@ async def append_turn(
 
 def target_turn_count(transcript: Sequence[SimTurn]) -> int:
     return sum(turn.speaker is SimSpeaker.target for turn in transcript)
-
-
-def judge_label(speaker: SimSpeaker) -> str:
-    return USER_LABEL if speaker is SimSpeaker.persona else ASSISTANT_LABEL
-
-
-def judge_line(turn: SimTurn) -> str:
-    text = turn.text
-    if len(text) > TURN_JUDGE_MAX_CHARS:
-        text = text[: TURN_JUDGE_MAX_CHARS - len(ELLIPSIS)] + ELLIPSIS
-    return f"{judge_label(turn.speaker)}: {text}"
-
-
-def judge_transcript(transcript: Sequence[SimTurn], max_chars: int) -> str:
-    lines = [judge_line(turn) for turn in transcript]
-    kept: list[str] = []
-    used = 0
-    for line in reversed(lines):
-        if used + len(line) + 1 > max_chars and kept:
-            return "\n".join([OMITTED_NOTICE, *reversed(kept)])
-        kept.append(line)
-        used += len(line) + 1
-    return "\n".join(reversed(kept))
 
 
 def target_replies(transcript: Sequence[SimTurn]) -> list[str]:

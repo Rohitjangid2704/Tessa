@@ -1,11 +1,11 @@
 "use client";
 
-import { ClipboardCopy, Sparkles } from "lucide-react";
+import { ClipboardCopy } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { pluralize } from "@/features/bundles/format";
 import { ClaudeCodeCommand } from "@/features/claude-code/components/claude-code-command";
 import { cn } from "@/lib/utils";
-import { authorBlockedReason, generateBlockedReason, type CoverageAccess } from "../access";
+import { authorBlockedReason, type CoverageAccess } from "../access";
 import { CELL_STATUSES, CELL_STATUS_LABELS } from "../labels";
 import { itemIdsCoveringAll, type SelectionSummary } from "../selection";
 import { CELL_STATUS_STYLES, CellStatusIcon } from "./cell-status";
@@ -13,18 +13,15 @@ import { CELL_STATUS_STYLES, CellStatusIcon } from "./cell-status";
 export interface SelectionBarProps {
   summary: SelectionSummary;
   access: CoverageAccess;
-  onGenerate: () => void;
   onAuthor: () => void;
   onClear: () => void;
 }
 
-export function SelectionBar({ summary, access, onGenerate, onAuthor, onClear }: SelectionBarProps) {
-  const generateReason = generateBlockedReason(access);
+export function SelectionBar({ summary, access, onAuthor, onClear }: SelectionBarProps) {
   const authorReason = authorBlockedReason(access);
-  const generateCount = summary.generatable.length;
   const authorCount = summary.authorable.length;
   const itemIds = itemIdsCoveringAll(summary.authorable);
-  const ignored = summary.total - new Set([...summary.generatable, ...summary.authorable]).size;
+  const ignored = summary.total - authorCount;
 
   return (
     <section
@@ -63,14 +60,6 @@ export function SelectionBar({ summary, access, onGenerate, onAuthor, onClear }:
             <ClipboardCopy aria-hidden="true" data-icon="inline-start" />
             Copy Author prompt ({authorCount})
           </Button>
-          <Button
-            type="button"
-            disabled={generateReason !== null || generateCount === 0}
-            onClick={onGenerate}
-          >
-            <Sparkles aria-hidden="true" data-icon="inline-start" />
-            Generate here ({generateCount})
-          </Button>
         </div>
       </div>
       {authorCount === 0 ? null : (
@@ -84,19 +73,19 @@ export function SelectionBar({ summary, access, onGenerate, onAuthor, onClear }:
         />
       )}
       <div className="flex flex-col gap-1 text-xs text-muted-foreground">
-        {generateReason === null ? null : <p>{generateReason}</p>}
-        {generateReason === null && generateCount === 0 ? (
-          <p>Generate works on empty cells. Select at least one empty cell.</p>
+        {authorReason === null ? null : <p>{authorReason}</p>}
+        {authorReason === null && authorCount === 0 ? (
+          <p>The Author prompt works on empty cells and cells that need an author.</p>
         ) : null}
         {ignored > 0 ? (
           <p>
-            {pluralize(ignored, "selected cell")} cannot be generated or authored here: generated,
-            covered and blocked cells are left out of both actions.
+            {pluralize(ignored, "selected cell")} cannot be authored here: generated, covered and
+            blocked cells are left out.
           </p>
         ) : null}
       </div>
       <p role="status" className="sr-only">
-        {pluralize(summary.total, "cell")} selected, {generateCount} empty
+        {pluralize(summary.total, "cell")} selected, {summary.byStatus.empty} empty
       </p>
     </section>
   );

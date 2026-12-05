@@ -50,7 +50,9 @@ export function classifyStartError(
       kind: "production_blocked",
       title: "This target does not allow the session",
       message:
-        policy === "blocked" ? PRODUCTION_ALWAYS_BLOCKED_MESSAGE : PRODUCTION_READ_ONLY_REFUSED_MESSAGE,
+        policy === "blocked"
+          ? PRODUCTION_ALWAYS_BLOCKED_MESSAGE
+          : PRODUCTION_READ_ONLY_REFUSED_MESSAGE,
       issues: [],
     };
   }

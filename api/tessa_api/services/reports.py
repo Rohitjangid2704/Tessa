@@ -8,14 +8,16 @@ from pydantic import ValidationError
 from sqlalchemy import and_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from tessa_api.db.models import FindingRow, RunRow
+from tessa_api.db.models import FindingRow, RunRow, RunScenarioRow, ScenarioRow
 from tessa_api.errors import ApiError
+from tessa_api.schemas.enums import RunScenarioStatus
 from tessa_api.schemas.findings import FindingSummary
 from tessa_api.schemas.reports import (
     REPORT_HTML_CONTENT_SECURITY_POLICY,
     REPORT_HTML_CONTENT_TYPE_OPTIONS,
     REPORT_HTML_FILE_NAME,
     REPORT_JSON_FILE_NAME,
+    MeasuredScenario,
     RunReport,
     report_html_content_disposition,
     report_relative_path,
@@ -30,12 +32,19 @@ from tessa_api.services.findings.queries import (
 from tessa_api.services.report_html import render_report_html
 from tessa_api.services.run_diff import build_run_diff, previous_completed_run
 from tessa_api.services.run_stats import read_run_stats
-from tessa_api.services.run_views import TERMINAL_RUN_STATUSES, get_run_row, to_run_with_link
+from tessa_api.services.run_views import (
+    TERMINAL_RUN_STATUSES,
+    get_run_row,
+    to_run_with_link,
+    verdict_of,
+)
 from tessa_api.services.storage import Storage, StorageError, StorageKey, storage_key
+from tessa_api.services.trust import build_trust_block
 
 logger = logging.getLogger("tessa_api.reports")
 
 REPORT_FINDINGS_MAX = 500
+REPORT_MEASURED_SCENARIOS_MAX = 200
 REPORT_JSON_CONTENT_TYPE = "application/json"
 REPORT_HTML_CONTENT_TYPE = "text/html; charset=utf-8"
 
@@ -93,6 +102,34 @@ async def list_run_findings(session: AsyncSession, run_id: UUID) -> list[Finding
     return [to_summary(row) for row in rows]
 
 
+async def list_measured_scenarios(session: AsyncSession, run_id: UUID) -> list[MeasuredScenario]:
+    rows = await session.execute(
+        select(RunScenarioRow.scenario_id, ScenarioRow.title, RunScenarioRow.verdict)
+        .join(ScenarioRow, ScenarioRow.id == RunScenarioRow.scenario_id)
+        .where(
+            RunScenarioRow.run_id == run_id,
+            RunScenarioRow.status == RunScenarioStatus.finished,
+            RunScenarioRow.verdict["measure"].astext.is_not(None),
+        )
+        .order_by(ScenarioRow.title, RunScenarioRow.created_at, RunScenarioRow.id)
+        .limit(REPORT_MEASURED_SCENARIOS_MAX)
+    )
+    measured: list[MeasuredScenario] = []
+    for scenario_id, title, raw_verdict in rows:
+        verdict = verdict_of(raw_verdict)
+        if verdict is None or verdict.measure is None:
+            continue
+        measured.append(
+            MeasuredScenario(
+                scenario_id=scenario_id,
+                title=title,
+                verdict_status=verdict.status,
+                measure=verdict.measure,
+            )
+        )
+    return measured
+
+
 async def report_diff(session: AsyncSession, row: RunRow) -> RunDiff | None:
     previous = await previous_completed_run(session, row)
     if previous is None:
@@ -105,12 +142,15 @@ async def build_report_of(session: AsyncSession, row: RunRow) -> RunReport:
         raise report_not_ready()
     generated_at = datetime.now(UTC)
     run = to_run_with_link(row, generated_at, None)
+    stats = await read_run_stats(session, row.id)
     return RunReport(
         run=run,
-        stats=await read_run_stats(session, row.id),
+        stats=stats,
         findings=await list_run_findings(session, row.id),
         diff=await report_diff(session, row),
         config_snapshot=run.config_snapshot,
+        trust=await build_trust_block(session, stats, row.target_id),
+        measured_scenarios=await list_measured_scenarios(session, row.id),
         generated_at=generated_at,
     )
 

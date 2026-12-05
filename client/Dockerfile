@@ -7,6 +7,10 @@ RUN --mount=type=cache,target=/root/.npm npm ci
 
 FROM node:${NODE_VERSION}-bookworm-slim AS builder
 WORKDIR /app
+# The slim image has no certificate bundle, and the build downloads the Geist fonts from Google over HTTPS.
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends ca-certificates \
+    && rm -rf /var/lib/apt/lists/*
 ARG NEXT_PUBLIC_API_URL
 ARG NEXT_PUBLIC_PLUGIN_SOURCE
 ENV NEXT_PUBLIC_API_URL=${NEXT_PUBLIC_API_URL} \

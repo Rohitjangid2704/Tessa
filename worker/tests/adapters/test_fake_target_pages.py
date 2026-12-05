@@ -5,9 +5,9 @@ import pytest
 import yaml
 from playwright.async_api import Browser, Locator, Page, async_playwright, expect
 
-from tests.fake_target.bundle import read_bundle_files
-from tests.fake_target.dataset import STAFF_EMAIL, STAFF_PASSWORD
-from tests.fake_target.server import RunningTarget
+from tessa_demo.bundle import read_bundle_files
+from tessa_demo.dataset import STAFF_EMAIL, STAFF_PASSWORD
+from tessa_demo.server import RunningTarget
 
 PLACEHOLDERS = {"${STAFF_EMAIL}": STAFF_EMAIL, "${STAFF_PASSWORD}": STAFF_PASSWORD}
 TIMEOUT_MS = 10000

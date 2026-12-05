@@ -4,23 +4,31 @@ import type {
   LabelTaskPage,
   OracleTemplatePage,
   Run,
+  RunHandle,
   RunScenarioPage,
   RunSummaryPage,
+  Scenario,
+  ScenarioVersionPage,
+  SeedPage,
   Step,
 } from "@/lib/api/types";
 import { ORACLE_RESULT_IDS, ORACLE_TEMPLATE_IDS } from "@/mocks/fixtures/oracle-templates";
+import { handlers } from "@/mocks/handlers";
+import { isTerminal } from "@/mocks/stage2/support";
 import type { RunningMockServer } from "@/mocks/server/http";
 import { mockState } from "@/mocks/state";
 import { startMockApi } from "@/tests/utils/mock-api";
 import { createContractValidator, type ContractCheck } from "@/tests/utils/contract";
 import {
   createStage2Client,
+  FeedProbe,
   GRACIE_ID,
   STAGE_ONE_IDS,
   STAGE_TWO_IDS,
   type Role,
   type Stage2Client,
 } from "@/tests/utils/stage2";
+import { mintApiToken } from "@/tests/utils/tokens";
 
 type Method = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
 type Caller = Role | "anonymous";
@@ -35,17 +43,25 @@ interface Exchange {
   as?: Caller;
   headers?: Record<string, string>;
   status: number;
+  mediaType?: string;
 }
 
 interface Result {
   response: Response;
   json: unknown;
+  text: string;
 }
 
 vi.setConfig({ testTimeout: 120_000 });
 
 const MISSING_ID = "0198f6f2-4c2a-7d10-9c1e-000000000000";
 const SETTLE_WAIT_MS = 450;
+const FINISHED_RUN_STATUSES: readonly string[] = [
+  "completed",
+  "failed",
+  "canceled",
+  "budget_exceeded",
+];
 
 const STAGE_PATH_PATTERNS = [
   /^\/api\/v1\/plans/,
@@ -64,12 +80,17 @@ const STAGE_PATH_PATTERNS = [
 ];
 
 const SKIPPED_OPERATIONS: Readonly<Record<string, string>> = {
-  "GET /api/v1/targets/{target_id}/seeds": "the seeds mock handlers do not exist yet (fe-p3-seeds)",
-  "POST /api/v1/targets/{target_id}/seeds/verify":
-    "the seeds mock handlers do not exist yet (fe-p3-seeds)",
-  "POST /api/v1/targets/{target_id}/seeds/reset":
-    "the seeds mock handlers do not exist yet (fe-p3-seeds)",
-  "GET /api/v1/seeds/{seed_id}": "the seeds mock handlers do not exist yet (fe-p3-seeds)",
+  "GET /api/v1/runs/{run_id}/evidence-pack":
+    "the web app links to the evidence pack and never fetches it, so the mock API does not serve it",
+  "GET /api/v1/runs/{run_id}/evidence-pack.html":
+    "the web app links to the printable page and never fetches it, so the mock API does not serve it",
+  "POST /api/v1/scenarios/{scenario_id}/repair":
+    "only the plugin records a repair; no screen of the web app calls it",
+};
+
+const ROUTE_ALIASES: Readonly<Record<string, string>> = {
+  "GET /schemas/{file}": "GET /schemas/{name}.v{version}.json",
+  "GET /api/v1/bundles/{bundle_id}/files/*": "GET /api/v1/bundles/{bundle_id}/files/{path}",
 };
 
 const contract = createContractValidator();
@@ -92,6 +113,18 @@ beforeEach(async () => {
   mockState.reset();
   await client.control.clock({ speed: 1000 });
 });
+
+function servedRoutes(): string[] {
+  return handlers.flatMap((handler) => {
+    const { method, path } = handler.info;
+    if (typeof path !== "string" || path.startsWith("*/__mock/")) {
+      return [];
+    }
+    const template = path.replace(/^\*/, "").replace(/:(\w+)/g, "{$1}");
+    const label = `${String(method).toUpperCase()} ${template}`;
+    return [ROUTE_ALIASES[label] ?? label];
+  });
+}
 
 function fill(template: string, params: Record<string, string>): string {
   return template.replace(/\{(\w+)\}/g, (_match, name: string) => {
@@ -148,14 +181,24 @@ async function exchange(spec: Exchange): Promise<Result> {
   covered.add(label);
   if (spec.status === 204) {
     expect(text, `${label} 204 body`).toBe("");
-    return { response, json: null };
+    return { response, json: null, text };
+  }
+  if (spec.mediaType !== undefined) {
+    expect(response.headers.get("content-type") ?? "", `${label} content type`).toContain(
+      spec.mediaType,
+    );
+    expectConforming(
+      contract.checkResponse(spec.method, spec.template, spec.status, text, spec.mediaType),
+      `${label} ${spec.status} response`,
+    );
+    return { response, json: null, text };
   }
   const json: unknown = JSON.parse(text);
   expectConforming(
     contract.checkResponse(spec.method, spec.template, spec.status, json),
     `${label} ${spec.status} response`,
   );
-  return { response, json };
+  return { response, json, text };
 }
 
 function seededStep(name: string): string {
@@ -388,7 +431,6 @@ describe("Stage 2: runs, run scenarios and steps of the seeded history", () => {
       "status=completed&status=failed&kind=suite",
       `plan_id=${STAGE_TWO_IDS.plans.smartLog}`,
       "created_after=2020-01-01T00:00:00Z&created_before=2099-01-01T00:00:00Z&sort=-created_at",
-      `run_group_id=${MISSING_ID}`,
     ]) {
       await exchange({ method: "GET", template: "/api/v1/runs", query, status: 200 });
     }
@@ -403,6 +445,12 @@ describe("Stage 2: runs, run scenarios and steps of the seeded history", () => {
         })
       ).json as Run;
       expect(run.id).toBe(runId);
+      await exchange({
+        method: "GET",
+        template: "/api/v1/runs/{run_id}/gate",
+        params: { run_id: runId },
+        status: isTerminal(run.status) ? 200 : 409,
+      });
       const scenarios = (
         await exchange({
           method: "GET",
@@ -438,6 +486,40 @@ describe("Stage 2: runs, run scenarios and steps of the seeded history", () => {
         query: "status=ended&status=active",
         status: 200,
       });
+      await exchange({
+        method: "GET",
+        template: "/api/v1/runs/{run_id}/stats",
+        params: { run_id: runId },
+        status: 200,
+      });
+      for (const query of [
+        "limit=200&include_total=true",
+        "limit=2&sort=-status",
+        "status=fail&status=flaky&status=uncertain&pack=generic&pack=llm_app&pack=target",
+        "invariant_id=auth_boundaries&sort=created_at",
+      ]) {
+        await exchange({
+          method: "GET",
+          template: "/api/v1/runs/{run_id}/invariants",
+          params: { run_id: runId },
+          query,
+          status: 200,
+        });
+      }
+      const finished = FINISHED_RUN_STATUSES.includes(run.status);
+      await exchange({
+        method: "GET",
+        template: "/api/v1/runs/{run_id}/report",
+        params: { run_id: runId },
+        status: finished ? 200 : 409,
+      });
+      await exchange({
+        method: "GET",
+        template: "/api/v1/runs/{run_id}/report.html",
+        params: { run_id: runId },
+        status: finished ? 200 : 409,
+        mediaType: finished ? "text/html" : undefined,
+      });
       const events = (await client.getEvents(runId)) as Array<Record<string, unknown>>;
       for (const event of events) {
         expectConforming(
@@ -455,6 +537,49 @@ describe("Stage 2: runs, run scenarios and steps of the seeded history", () => {
       });
     }
     expect(stepIds.size).toBeGreaterThan(100);
+  });
+
+  it("diffs a run against an earlier one", async () => {
+    const { completed, previousCompleted, failed } = STAGE_TWO_IDS.runs;
+    await exchange({
+      method: "GET",
+      template: "/api/v1/runs/{run_id}/diff",
+      params: { run_id: completed },
+      status: 200,
+    });
+    for (const [runId, against] of [
+      [completed, previousCompleted],
+      [failed, completed],
+      [completed, completed],
+    ] as const) {
+      await exchange({
+        method: "GET",
+        template: "/api/v1/runs/{run_id}/diff",
+        params: { run_id: runId },
+        query: `against=${against}`,
+        status: 200,
+      });
+    }
+    await exchange({
+      method: "GET",
+      template: "/api/v1/runs/{run_id}/diff",
+      params: { run_id: previousCompleted },
+      status: 404,
+    });
+    await exchange({
+      method: "GET",
+      template: "/api/v1/runs/{run_id}/diff",
+      params: { run_id: completed },
+      query: `against=${MISSING_ID}`,
+      status: 404,
+    });
+    await exchange({
+      method: "GET",
+      template: "/api/v1/runs/{run_id}/diff",
+      params: { run_id: completed },
+      query: "against=nope",
+      status: 422,
+    });
   });
 
   it("filters run scenarios and pages the event log", async () => {
@@ -488,6 +613,11 @@ describe("Stage 2: runs, run scenarios and steps of the seeded history", () => {
       ["/api/v1/runs/{run_id}", "run_id"],
       ["/api/v1/runs/{run_id}/scenarios", "run_id"],
       ["/api/v1/runs/{run_id}/browser-sessions", "run_id"],
+      ["/api/v1/runs/{run_id}/stats", "run_id"],
+      ["/api/v1/runs/{run_id}/invariants", "run_id"],
+      ["/api/v1/runs/{run_id}/diff", "run_id"],
+      ["/api/v1/runs/{run_id}/report", "run_id"],
+      ["/api/v1/runs/{run_id}/report.html", "run_id"],
       ["/api/v1/run-scenarios/{run_scenario_id}", "run_scenario_id"],
       ["/api/v1/steps/{step_id}", "step_id"],
     ] as const) {
@@ -508,6 +638,19 @@ describe("Stage 2: runs, run scenarios and steps of the seeded history", () => {
       status: 422,
     });
     await exchange({ method: "GET", template: "/api/v1/runs", query: "bogus=1", status: 422 });
+    await exchange({
+      method: "GET",
+      template: "/api/v1/runs",
+      query: `run_group_id=${MISSING_ID}`,
+      status: 422,
+    });
+    await exchange({
+      method: "GET",
+      template: "/api/v1/runs/{run_id}/invariants",
+      params: { run_id: STAGE_TWO_IDS.runs.completed },
+      query: "pack=nonsense",
+      status: 422,
+    });
   });
 });
 
@@ -570,6 +713,18 @@ describe("Stage 2: starting and canceling runs", () => {
         params: { run_id: runId },
         status: 200,
       });
+      for (const template of [
+        "/api/v1/runs/{run_id}/stats",
+        "/api/v1/runs/{run_id}/invariants",
+      ] as const) {
+        await exchange({ method: "GET", template, params: { run_id: runId }, status: 200 });
+      }
+      for (const template of [
+        "/api/v1/runs/{run_id}/report",
+        "/api/v1/runs/{run_id}/report.html",
+      ] as const) {
+        await exchange({ method: "GET", template, params: { run_id: runId }, status: 409 });
+      }
     }
     const canceled = await exchange({
       method: "POST",
@@ -597,6 +752,18 @@ describe("Stage 2: starting and canceling runs", () => {
         })
       ).json as Run;
       expect(["canceled", "completed"]).toContain(run.status);
+      await exchange({
+        method: "GET",
+        template: "/api/v1/runs/{run_id}/report",
+        params: { run_id: runId },
+        status: 200,
+      });
+      await exchange({
+        method: "GET",
+        template: "/api/v1/runs/{run_id}/stats",
+        params: { run_id: runId },
+        status: 200,
+      });
       const events = (await client.getEvents(runId)) as Array<Record<string, unknown>>;
       for (const event of events) {
         expectConforming(
@@ -1034,6 +1201,834 @@ describe("Stage 3: oracle", () => {
   });
 });
 
+describe("Stage 3: seeds", () => {
+  const SEED_STATES = [
+    "matched",
+    "never_reset",
+    "mismatch",
+    "first_reset",
+    "no_reset_script",
+    "reset_fails",
+  ];
+
+  async function seedState(state: string): Promise<void> {
+    const response = await fetch(`${running.baseUrl}/__mock/stage3/seed`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ seeds_state: state }),
+    });
+    expect(response.status).toBe(200);
+  }
+
+  async function nameOfGracie(): Promise<string> {
+    const target = (await (await client.get(`/api/v1/targets/${GRACIE_ID}`)).json()) as {
+      name: string;
+    };
+    return target.name;
+  }
+
+  it("lists and reads the seed versions in every seeded state", async () => {
+    for (const state of SEED_STATES) {
+      await seedState(state);
+      const page = (
+        await exchange({
+          method: "GET",
+          template: "/api/v1/targets/{target_id}/seeds",
+          params: { target_id: GRACIE_ID },
+          query: "limit=50&include_total=true",
+          as: "viewer",
+          status: 200,
+        })
+      ).json as SeedPage;
+      expect(page.items.length, state).toBeGreaterThan(0);
+      for (const seed of page.items) {
+        await exchange({
+          method: "GET",
+          template: "/api/v1/seeds/{seed_id}",
+          params: { seed_id: seed.id },
+          as: "viewer",
+          status: 200,
+        });
+      }
+    }
+    await exchange({
+      method: "GET",
+      template: "/api/v1/targets/{target_id}/seeds",
+      params: { target_id: GRACIE_ID },
+      query: "limit=1&sort=version",
+      status: 200,
+    });
+    await exchange({
+      method: "GET",
+      template: "/api/v1/targets/{target_id}/seeds",
+      params: { target_id: STAGE_ONE_IDS.legacyPortal },
+      status: 200,
+    });
+  });
+
+  it("answers the declared errors of the reads", async () => {
+    const seeds = { target_id: GRACIE_ID };
+    await exchange({
+      method: "GET",
+      template: "/api/v1/targets/{target_id}/seeds",
+      params: { target_id: MISSING_ID },
+      status: 404,
+    });
+    await exchange({
+      method: "GET",
+      template: "/api/v1/targets/{target_id}/seeds",
+      params: { target_id: "nope" },
+      status: 422,
+    });
+    await exchange({
+      method: "GET",
+      template: "/api/v1/targets/{target_id}/seeds",
+      params: seeds,
+      query: "bogus=1",
+      status: 422,
+    });
+    await exchange({
+      method: "GET",
+      template: "/api/v1/targets/{target_id}/seeds",
+      params: seeds,
+      as: "anonymous",
+      status: 401,
+    });
+    await exchange({
+      method: "GET",
+      template: "/api/v1/seeds/{seed_id}",
+      params: { seed_id: MISSING_ID },
+      status: 404,
+    });
+    await exchange({
+      method: "GET",
+      template: "/api/v1/seeds/{seed_id}",
+      params: { seed_id: "nope" },
+      status: 422,
+    });
+    await exchange({
+      method: "GET",
+      template: "/api/v1/seeds/{seed_id}",
+      params: { seed_id: MISSING_ID },
+      as: "anonymous",
+      status: 401,
+    });
+  });
+
+  it("starts a verify run and a reset run for a seed", async () => {
+    const seeds = { target_id: GRACIE_ID };
+    const name = await nameOfGracie();
+    const page = (
+      await exchange({
+        method: "GET",
+        template: "/api/v1/targets/{target_id}/seeds",
+        params: seeds,
+        status: 200,
+      })
+    ).json as SeedPage;
+    const seedId = page.items[0]?.id;
+    expect(seedId).toBeTruthy();
+    const verified = (
+      await exchange({
+        method: "POST",
+        template: "/api/v1/targets/{target_id}/seeds/verify",
+        params: seeds,
+        body: {},
+        headers: key(),
+        as: "member",
+        status: 202,
+      })
+    ).json as RunHandle;
+    expect(verified.kind).toBe("seed");
+    await settleAll();
+    await exchange({
+      method: "POST",
+      template: "/api/v1/targets/{target_id}/seeds/verify",
+      params: seeds,
+      body: { seed_id: seedId },
+      headers: key(),
+      status: 202,
+    });
+    await settleAll();
+    const reset = (
+      await exchange({
+        method: "POST",
+        template: "/api/v1/targets/{target_id}/seeds/reset",
+        params: seeds,
+        body: { confirm_target_name: name },
+        headers: key(),
+        as: "member",
+        status: 202,
+      })
+    ).json as RunHandle;
+    expect(reset.kind).toBe("seed");
+    await settleAll();
+    await exchange({
+      method: "POST",
+      template: "/api/v1/targets/{target_id}/seeds/reset",
+      params: seeds,
+      body: { seed_id: seedId, confirm_target_name: name },
+      headers: key(),
+      status: 202,
+    });
+    await settleAll();
+    for (const runId of [verified.run_id, reset.run_id]) {
+      const run = (
+        await exchange({
+          method: "GET",
+          template: "/api/v1/runs/{run_id}",
+          params: { run_id: runId },
+          status: 200,
+        })
+      ).json as Run;
+      expect(run.kind).toBe("seed");
+      const events = (await client.getEvents(runId)) as Array<Record<string, unknown>>;
+      for (const event of events) {
+        expectConforming(
+          contract.checkSchema("StreamEvent", event),
+          `${runId} event ${String(event.type)}#${String(event.seq)}`,
+        );
+      }
+    }
+  });
+
+  it("answers the declared errors when a seed run cannot start", async () => {
+    const seeds = { target_id: GRACIE_ID };
+    const name = await nameOfGracie();
+    for (const action of ["verify", "reset"] as const) {
+      const template = `/api/v1/targets/{target_id}/seeds/${action}` as const;
+      const body = action === "reset" ? { confirm_target_name: name } : {};
+      await exchange({ method: "POST", template, params: seeds, body, status: 400 });
+      await exchange({
+        method: "POST",
+        template,
+        params: seeds,
+        body,
+        headers: key(),
+        as: "viewer",
+        status: 403,
+      });
+      await exchange({
+        method: "POST",
+        template,
+        params: seeds,
+        body,
+        headers: key(),
+        as: "anonymous",
+        status: 401,
+      });
+      await exchange({
+        method: "POST",
+        template,
+        params: { target_id: MISSING_ID },
+        body,
+        headers: key(),
+        status: 404,
+      });
+      await exchange({
+        method: "POST",
+        template,
+        params: seeds,
+        body: { ...body, seed_id: MISSING_ID },
+        headers: key(),
+        status: 404,
+      });
+      await exchange({
+        method: "POST",
+        template,
+        params: { target_id: "nope" },
+        body,
+        headers: key(),
+        status: 422,
+      });
+      await exchange({
+        method: "POST",
+        template,
+        params: seeds,
+        body: { ...body, seed_id: "nope" },
+        invalidBody: "format",
+        headers: key(),
+        status: 422,
+      });
+    }
+    await exchange({
+      method: "POST",
+      template: "/api/v1/targets/{target_id}/seeds/reset",
+      params: seeds,
+      body: { confirm_target_name: `${name} but not quite` },
+      headers: key(),
+      status: 422,
+    });
+    await exchange({
+      method: "POST",
+      template: "/api/v1/targets/{target_id}/seeds/reset",
+      params: seeds,
+      body: {},
+      invalidBody: true,
+      headers: key(),
+      status: 422,
+    });
+    await exchange({
+      method: "POST",
+      template: "/api/v1/targets/{target_id}/seeds/reset",
+      params: seeds,
+      body: { confirm_target_name: "n".repeat(121) },
+      invalidBody: true,
+      headers: key(),
+      status: 422,
+    });
+    await seedState("no_reset_script");
+    await exchange({
+      method: "POST",
+      template: "/api/v1/targets/{target_id}/seeds/reset",
+      params: seeds,
+      body: { confirm_target_name: name },
+      headers: key(),
+      status: 409,
+    });
+    await seedState("matched");
+    await client.control.faults({ production_target: true });
+    for (const action of ["verify", "reset"] as const) {
+      await exchange({
+        method: "POST",
+        template: `/api/v1/targets/{target_id}/seeds/${action}` as const,
+        params: seeds,
+        body: action === "reset" ? { confirm_target_name: name } : {},
+        headers: key(),
+        status: 409,
+      });
+    }
+  });
+});
+
+describe("Stage 6: scenario editing", () => {
+  const VALID_YAML = [
+    "schema_version: 1",
+    "title: Staff login rejects a wrong password",
+    "family: account-access",
+    "role: guest",
+    "interface_id: rest_api",
+    "steps:",
+    "  - adapter: http",
+    "    request:",
+    "      method: POST",
+    "      path: /auth/login",
+    "    expect:",
+    "      status: 401",
+    "",
+  ].join("\n");
+  const BROKEN_YAML = VALID_YAML.replace("role: guest", "role: nobody\nmystery: 1");
+
+  async function scenarioIds(query: string): Promise<string[]> {
+    const page = (
+      await exchange({
+        method: "GET",
+        template: "/api/v1/scenarios",
+        query: `target_id=${GRACIE_ID}&include_synthetic=true&limit=200&${query}`,
+        status: 200,
+      })
+    ).json as { items: Array<{ id: string }> };
+    return page.items.map((item) => item.id);
+  }
+
+  async function firstScenarioWith(status: string): Promise<string> {
+    const [id] = await scenarioIds(`status=${status}`);
+    if (id === undefined) {
+      throw new Error(`no seeded scenario is ${status}`);
+    }
+    return id;
+  }
+
+  it("validates scenario yaml without saving it", async () => {
+    for (const yaml of [VALID_YAML, BROKEN_YAML, "title: [unclosed", ""]) {
+      const result = (
+        await exchange({
+          method: "POST",
+          template: "/api/v1/scenarios/validate",
+          body: { target_id: GRACIE_ID, yaml },
+          as: "viewer",
+          status: 200,
+        })
+      ).json as { valid: boolean };
+      expect(result.valid, JSON.stringify(yaml)).toBe(yaml === VALID_YAML);
+    }
+    await exchange({
+      method: "POST",
+      template: "/api/v1/scenarios/validate",
+      body: { target_id: STAGE_ONE_IDS.legacyPortal, yaml: VALID_YAML },
+      status: 200,
+    });
+  });
+
+  it("creates a scenario, saves a new version and reads its history and provenance", async () => {
+    const created = (
+      await exchange({
+        method: "POST",
+        template: "/api/v1/scenarios",
+        body: { target_id: GRACIE_ID, yaml: VALID_YAML },
+        headers: key(),
+        as: "member",
+        status: 201,
+      })
+    ).json as Scenario;
+    expect(created).toMatchObject({ version: 1, status: "draft", origin: "manual" });
+    await exchange({
+      method: "POST",
+      template: "/api/v1/scenarios",
+      body: { target_id: GRACIE_ID, yaml: VALID_YAML.replace("wrong password", "locked account") },
+      status: 201,
+    });
+    const params = { scenario_id: created.id };
+    const edited = (
+      await exchange({
+        method: "PUT",
+        template: "/api/v1/scenarios/{scenario_id}",
+        params,
+        body: { yaml: VALID_YAML.replace("wrong password", "unknown account"), base_version: 1 },
+        as: "member",
+        status: 200,
+      })
+    ).json as Scenario;
+    expect(edited.version).toBe(2);
+    const versions = (
+      await exchange({
+        method: "GET",
+        template: "/api/v1/scenarios/{scenario_id}/versions",
+        params,
+        query: "limit=1&include_total=true",
+        as: "viewer",
+        status: 200,
+      })
+    ).json as ScenarioVersionPage;
+    expect(versions.total).toBe(2);
+    expect(versions.items).toHaveLength(1);
+    await exchange({
+      method: "GET",
+      template: "/api/v1/scenarios/{scenario_id}/versions",
+      params,
+      query: "sort=version",
+      status: 200,
+    });
+    await exchange({
+      method: "GET",
+      template: "/api/v1/scenarios/{scenario_id}/provenance",
+      params,
+      as: "viewer",
+      status: 200,
+    });
+    await exchange({
+      method: "PATCH",
+      template: "/api/v1/scenarios/{scenario_id}",
+      params,
+      body: { status: "accepted" },
+      status: 409,
+    });
+    const retired = (
+      await exchange({
+        method: "PATCH",
+        template: "/api/v1/scenarios/{scenario_id}",
+        params,
+        body: { status: "retired" },
+        as: "member",
+        status: 200,
+      })
+    ).json as Scenario;
+    expect(retired.status).toBe("retired");
+    await exchange({
+      method: "PATCH",
+      template: "/api/v1/scenarios/{scenario_id}",
+      params,
+      body: { status: "quarantined" },
+      status: 409,
+    });
+  });
+
+  it("reads the history and provenance of every kind of scenario", async () => {
+    const ids = await scenarioIds("");
+    expect(ids.length).toBeGreaterThan(20);
+    for (const id of ids) {
+      await exchange({
+        method: "GET",
+        template: "/api/v1/scenarios/{scenario_id}/versions",
+        params: { scenario_id: id },
+        status: 200,
+      });
+      await exchange({
+        method: "GET",
+        template: "/api/v1/scenarios/{scenario_id}/provenance",
+        params: { scenario_id: id },
+        status: 200,
+      });
+    }
+  });
+
+  it("quarantines and restores an accepted scenario", async () => {
+    const params = { scenario_id: await firstScenarioWith("accepted") };
+    const quarantined = (
+      await exchange({
+        method: "PATCH",
+        template: "/api/v1/scenarios/{scenario_id}",
+        params,
+        body: { status: "quarantined" },
+        as: "member",
+        status: 200,
+      })
+    ).json as Scenario;
+    expect(quarantined.status).toBe("quarantined");
+    const restored = (
+      await exchange({
+        method: "PATCH",
+        template: "/api/v1/scenarios/{scenario_id}",
+        params,
+        body: { status: "accepted" },
+        status: 200,
+      })
+    ).json as Scenario;
+    expect(restored.status).toBe("accepted");
+  });
+
+  it("accepts and rejects the scenarios of the review queue", async () => {
+    const [toAccept, toReject] = await scenarioIds("status=in_review");
+    expect(toAccept).toBeDefined();
+    expect(toReject).toBeDefined();
+    const accepted = (
+      await exchange({
+        method: "POST",
+        template: "/api/v1/scenarios/{scenario_id}/review",
+        params: { scenario_id: toAccept ?? "" },
+        body: { decision: "accept", note: null },
+        as: "member",
+        status: 200,
+      })
+    ).json as Scenario;
+    expect(accepted.status).toBe("accepted");
+    await exchange({
+      method: "POST",
+      template: "/api/v1/scenarios/{scenario_id}/review",
+      params: { scenario_id: toAccept ?? "" },
+      body: { decision: "accept" },
+      status: 409,
+    });
+    const rejected = (
+      await exchange({
+        method: "POST",
+        template: "/api/v1/scenarios/{scenario_id}/review",
+        params: { scenario_id: toReject ?? "" },
+        body: { decision: "reject", note: "The expected status is wrong" },
+        status: 200,
+      })
+    ).json as Scenario;
+    expect(rejected.status).toBe("rejected");
+  });
+
+  it("answers the declared errors", async () => {
+    const scenario = { scenario_id: await firstScenarioWith("accepted") };
+    for (const [method, template, body] of [
+      ["GET", "/api/v1/scenarios/{scenario_id}/versions", undefined],
+      ["GET", "/api/v1/scenarios/{scenario_id}/provenance", undefined],
+      ["PUT", "/api/v1/scenarios/{scenario_id}", { yaml: VALID_YAML, base_version: 1 }],
+      ["PATCH", "/api/v1/scenarios/{scenario_id}", { status: "retired" }],
+      ["POST", "/api/v1/scenarios/{scenario_id}/review", { decision: "accept" }],
+    ] as const) {
+      await exchange({ method, template, params: { scenario_id: MISSING_ID }, body, status: 404 });
+      await exchange({ method, template, params: { scenario_id: "nope" }, body, status: 422 });
+      await exchange({ method, template, params: scenario, body, as: "anonymous", status: 401 });
+      if (method !== "GET") {
+        await exchange({ method, template, params: scenario, body, as: "viewer", status: 403 });
+      }
+    }
+    await exchange({
+      method: "POST",
+      template: "/api/v1/scenarios",
+      body: { target_id: GRACIE_ID, yaml: VALID_YAML },
+      as: "viewer",
+      status: 403,
+    });
+    await exchange({
+      method: "POST",
+      template: "/api/v1/scenarios",
+      body: { target_id: GRACIE_ID, yaml: VALID_YAML },
+      as: "anonymous",
+      status: 401,
+    });
+    await exchange({
+      method: "POST",
+      template: "/api/v1/scenarios",
+      body: { target_id: MISSING_ID, yaml: VALID_YAML },
+      status: 404,
+    });
+    await exchange({
+      method: "POST",
+      template: "/api/v1/scenarios/validate",
+      body: { target_id: MISSING_ID, yaml: VALID_YAML },
+      status: 404,
+    });
+    await exchange({
+      method: "POST",
+      template: "/api/v1/scenarios/validate",
+      body: { target_id: GRACIE_ID, yaml: VALID_YAML },
+      as: "anonymous",
+      status: 401,
+    });
+    await exchange({
+      method: "PUT",
+      template: "/api/v1/scenarios/{scenario_id}",
+      params: scenario,
+      body: { yaml: VALID_YAML, base_version: 99 },
+      status: 409,
+    });
+    await exchange({
+      method: "POST",
+      template: "/api/v1/scenarios/{scenario_id}/review",
+      params: scenario,
+      body: { decision: "accept" },
+      status: 409,
+    });
+    await exchange({
+      method: "PATCH",
+      template: "/api/v1/scenarios/{scenario_id}",
+      params: scenario,
+      body: { status: "accepted" },
+      status: 409,
+    });
+  });
+
+  it("rejects the bodies the request schemas reject", async () => {
+    const scenario = { scenario_id: await firstScenarioWith("accepted") };
+    for (const body of [
+      {},
+      { target_id: GRACIE_ID },
+      { target_id: GRACIE_ID, yaml: "" },
+      { target_id: GRACIE_ID, yaml: 5 },
+      { yaml: VALID_YAML },
+    ]) {
+      await exchange({
+        method: "POST",
+        template: "/api/v1/scenarios",
+        body,
+        invalidBody: true,
+        status: 422,
+      });
+    }
+    await exchange({
+      method: "POST",
+      template: "/api/v1/scenarios",
+      body: { target_id: "nope", yaml: VALID_YAML },
+      invalidBody: "format",
+      status: 422,
+    });
+    for (const body of [
+      {},
+      { target_id: GRACIE_ID },
+      { yaml: VALID_YAML },
+      { target_id: 5, yaml: "" },
+    ]) {
+      await exchange({
+        method: "POST",
+        template: "/api/v1/scenarios/validate",
+        body,
+        invalidBody: true,
+        status: 422,
+      });
+    }
+    for (const body of [
+      {},
+      { yaml: VALID_YAML },
+      { base_version: 1 },
+      { yaml: "", base_version: 1 },
+      { yaml: VALID_YAML, base_version: 0 },
+      { yaml: VALID_YAML, base_version: "1" },
+    ]) {
+      await exchange({
+        method: "PUT",
+        template: "/api/v1/scenarios/{scenario_id}",
+        params: scenario,
+        body,
+        invalidBody: true,
+        status: 422,
+      });
+    }
+    for (const body of [{}, { status: "draft" }, { status: "" }, { status: null }]) {
+      await exchange({
+        method: "PATCH",
+        template: "/api/v1/scenarios/{scenario_id}",
+        params: scenario,
+        body,
+        invalidBody: true,
+        status: 422,
+      });
+    }
+    for (const body of [
+      {},
+      { decision: "maybe" },
+      { decision: "accept", note: "n".repeat(1001) },
+      { decision: "accept", note: 5 },
+    ]) {
+      await exchange({
+        method: "POST",
+        template: "/api/v1/scenarios/{scenario_id}/review",
+        params: scenario,
+        body,
+        invalidBody: true,
+        status: 422,
+      });
+    }
+    await exchange({
+      method: "GET",
+      template: "/api/v1/scenarios/{scenario_id}/versions",
+      params: scenario,
+      query: "bogus=1",
+      status: 422,
+    });
+  });
+});
+
+describe("Stage 5, 6 and 8: findings, coverage and home feeds", () => {
+  async function openFeed(name: string, query = ""): Promise<FeedProbe> {
+    const template = `/api/v1/feeds/${name}`;
+    const probe = await FeedProbe.open(
+      `${running.baseUrl}${template}${query === "" ? "" : `?${query}`}`,
+      await mintApiToken(),
+    );
+    expect(probe.status).toBe(200);
+    expect(probe.contentType).toContain("text/event-stream");
+    expect(
+      Object.keys(contract.operation("GET", template).responses["200"]?.content ?? {}),
+    ).toContain("text/event-stream");
+    await probe.waitForType("stream.hello");
+    return probe;
+  }
+
+  function expectStreamEvents(probe: FeedProbe): void {
+    expect(probe.messages.length).toBeGreaterThan(1);
+    for (const message of probe.messages) {
+      expectConforming(
+        contract.checkSchema("StreamEvent", message.envelope),
+        `feed ${message.envelope.type}`,
+      );
+    }
+  }
+
+  async function emitFinding(action: "created" | "moved" | "occurrence"): Promise<void> {
+    const response = await fetch(`${running.baseUrl}/__mock/stage5/emit`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action }),
+    });
+    expect(response.status).toBe(200);
+  }
+
+  it("streams finding events in the StreamEvent shape", async () => {
+    const feed = await openFeed("findings", `target_id=${GRACIE_ID}`);
+    await emitFinding("created");
+    await emitFinding("moved");
+    await emitFinding("occurrence");
+    await feed.waitForType("finding.created");
+    expectStreamEvents(feed);
+    expect(feed.types).toContain("finding.created");
+    feed.close();
+  });
+
+  it("streams coverage and scenario events in the StreamEvent shape", async () => {
+    const feed = await openFeed("coverage", `target_id=${GRACIE_ID}`);
+    const page = (
+      await exchange({
+        method: "GET",
+        template: "/api/v1/scenarios",
+        query: `target_id=${GRACIE_ID}&status=accepted&limit=1`,
+        status: 200,
+      })
+    ).json as { items: Array<{ id: string }> };
+    const scenarioId = page.items[0]?.id ?? "";
+    for (const status of ["quarantined", "accepted"]) {
+      await exchange({
+        method: "PATCH",
+        template: "/api/v1/scenarios/{scenario_id}",
+        params: { scenario_id: scenarioId },
+        body: { status },
+        status: 200,
+      });
+    }
+    await feed.waitForType("scenario.changed");
+    expectStreamEvents(feed);
+    feed.close();
+  });
+
+  it("streams run and finding events on the home feed in the StreamEvent shape", async () => {
+    const feed = await openFeed("home", `target_id=${GRACIE_ID}`);
+    await emitFinding("created");
+    await client.startInlineRun({ feature_ids: ["smart_log.read.open_maintenance"] });
+    await client.control.settle();
+    await feed.waitForType("run.finished");
+    expectStreamEvents(feed);
+    feed.close();
+    const unfiltered = await openFeed("home");
+    unfiltered.close();
+  });
+
+  it.each(["findings", "coverage", "home"])(
+    "answers the declared errors of the %s feed",
+    async (name) => {
+      const template = `/api/v1/feeds/${name}`;
+      await exchange({ method: "GET", template, as: "anonymous", status: 401 });
+      await exchange({ method: "GET", template, query: "bogus=1", status: 422 });
+      await exchange({ method: "GET", template, query: "target_id=nope", status: 422 });
+    },
+  );
+});
+
+describe("Stage 10: retention", () => {
+  const POLICY = { steps_days: 30, artifacts_days: 14, run_events_days: 7 };
+
+  it("reads the policy and the last sweep in every seeded state", async () => {
+    for (const retention of ["with_sweep", "never_swept"]) {
+      await fetch(`${running.baseUrl}/__mock/stage10/seed`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ variants: { retention } }),
+      });
+      await exchange({ method: "GET", template: "/api/v1/settings/retention", status: 200 });
+    }
+  });
+
+  it("sets the policy, edge values included", async () => {
+    for (const body of [
+      POLICY,
+      { steps_days: 1, artifacts_days: 1, run_events_days: 1 },
+      { steps_days: 3650, artifacts_days: 3650, run_events_days: 3650 },
+    ]) {
+      await exchange({ method: "PUT", template: "/api/v1/settings/retention", body, status: 200 });
+    }
+    const state = (
+      await exchange({ method: "GET", template: "/api/v1/settings/retention", status: 200 })
+    ).json as { policy: typeof POLICY };
+    expect(state.policy).toEqual({ steps_days: 3650, artifacts_days: 3650, run_events_days: 3650 });
+  });
+
+  it("answers the declared errors and rejects the bodies the schema rejects", async () => {
+    const template = "/api/v1/settings/retention";
+    await exchange({ method: "GET", template, as: "anonymous", status: 401 });
+    await exchange({ method: "GET", template, as: "viewer", status: 403 });
+    await exchange({ method: "GET", template, as: "member", status: 403 });
+    const unknownQuery = await fetch(`${running.baseUrl}${template}?bogus=1`, {
+      headers: await client.headers("admin"),
+    });
+    expect(unknownQuery.status).toBe(422);
+    await exchange({ method: "PUT", template, body: POLICY, as: "anonymous", status: 401 });
+    await exchange({ method: "PUT", template, body: POLICY, as: "member", status: 403 });
+    for (const body of [
+      {},
+      { steps_days: 30, artifacts_days: 14 },
+      { ...POLICY, steps_days: 0 },
+      { ...POLICY, artifacts_days: 3651 },
+      { ...POLICY, run_events_days: 1.5 },
+      { ...POLICY, steps_days: "30" },
+    ]) {
+      await exchange({ method: "PUT", template, body, invalidBody: true, status: 422 });
+    }
+  });
+});
+
 describe("Stage 4: probes and settings", () => {
   it("lists the probe bank", async () => {
     await exchange({
@@ -1065,9 +2060,12 @@ describe("Stage 4: probes and settings", () => {
         models: { judge: { effort: "high", max_usd: 0.1, model: "judge-1", timeout_seconds: 90 } },
       },
       { thresholds: { probe_confidence: 0.8, judge_escalate_below: 0.5, label_audit_rate: 0.2 } },
-      { endpoints: { jev_url: "https://jev.example.test", laya_url: "http://localhost:9000" } },
+      { endpoints: { laya_url: "http://localhost:9000" } },
       { budgets: { default_max_usd: 7, default_max_minutes: 20, max_concurrency: 3 } },
-      { endpoints: { jev_url: null }, thresholds: { probe_confidence: null } },
+      { models: { judge_tiebreak: { model: "tiebreak-1", effort: "minimal" } } },
+      { notifications: { slack_enabled: false } },
+      { policies: { flaky_quarantine_after: 5 } },
+      { endpoints: { laya_url: null }, thresholds: { probe_confidence: null } },
       { models: { judge: { effort: null } } },
       {},
     ];
@@ -1087,7 +2085,10 @@ describe("Stage 4: probes and settings", () => {
       { models: { judge: { effort: "extreme" } } },
       { models: { judge: { max_usd: -1 } } },
       { models: { judge: { model: "" } } },
-      { endpoints: { jev_url: "" } },
+      { endpoints: { laya_url: "" } },
+      { endpoints: { unknown_url: "http://localhost:9000" } },
+      { notifications: { slack_enabled: "no" } },
+      { policies: { flaky_quarantine_after: 0 } },
       { budgets: "lots" },
     ];
     for (const body of invalid) {
@@ -1107,13 +2108,7 @@ describe("Stage 4: probes and settings", () => {
       status: 403,
     });
     await exchange({ method: "GET", template: "/api/v1/settings", as: "anonymous", status: 401 });
-    for (const name of [
-      "openai_api_key",
-      "anthropic_api_key",
-      "jev_api_key",
-      "slack_webhook_url",
-      "smtp_password",
-    ]) {
+    for (const name of ["openai_api_key", "anthropic_api_key", "slack_webhook_url"]) {
       await exchange({
         method: "PUT",
         template: "/api/v1/settings/secrets/{name}",
@@ -1143,13 +2138,15 @@ describe("Stage 4: probes and settings", () => {
         status: 422,
       });
     }
-    await exchange({
-      method: "PUT",
-      template: "/api/v1/settings/secrets/{name}",
-      params: { name: "not_a_secret" },
-      body: { value: "x" },
-      status: 422,
-    });
+    for (const name of ["not_a_secret", "smtp_password"]) {
+      await exchange({
+        method: "PUT",
+        template: "/api/v1/settings/secrets/{name}",
+        params: { name },
+        body: { value: "x" },
+        status: 422,
+      });
+    }
     await exchange({
       method: "DELETE",
       template: "/api/v1/settings/secrets/{name}",
@@ -1164,7 +2161,7 @@ describe("Stage 4: probes and settings", () => {
       as: "member",
       status: 403,
     });
-    for (const service of ["laya", "openai", "anthropic", "jev", "temporal", "slack", "smtp"]) {
+    for (const service of ["laya", "openai", "anthropic", "temporal", "slack"]) {
       await exchange({
         method: "POST",
         template: "/api/v1/settings/test/{service}",
@@ -1179,12 +2176,14 @@ describe("Stage 4: probes and settings", () => {
       params: { service: "laya" },
       status: 200,
     });
-    await exchange({
-      method: "POST",
-      template: "/api/v1/settings/test/{service}",
-      params: { service: "not_a_service" },
-      status: 422,
-    });
+    for (const service of ["not_a_service", "smtp"]) {
+      await exchange({
+        method: "POST",
+        template: "/api/v1/settings/test/{service}",
+        params: { service },
+        status: 422,
+      });
+    }
     await exchange({
       method: "POST",
       template: "/api/v1/settings/test/{service}",
@@ -1404,7 +2403,8 @@ describe("request boundaries of the generated schemas", () => {
       { models: { judge: { max_usd: 0, timeout_seconds: 1 } } },
       { thresholds: { probe_confidence: 0, judge_escalate_below: 1, label_audit_rate: 0 } },
       { budgets: { default_max_usd: 0.01, default_max_minutes: 1, max_concurrency: 1 } },
-      { endpoints: { jev_url: `https://jev.example.test/${"a".repeat(2000)}` } },
+      { endpoints: { laya_url: `http://laya.example.test/${"a".repeat(2000)}` } },
+      { policies: { flaky_quarantine_after: 1 } },
     ];
     for (const body of edgePatches) {
       await exchange({ method: "PATCH", template: "/api/v1/settings", body, status: 200 });
@@ -1444,7 +2444,8 @@ describe("request boundaries of the generated schemas", () => {
       { thresholds: { judge_escalate_below: -0.01 } },
       { budgets: { default_max_minutes: 0 } },
       { budgets: { default_max_usd: 0 } },
-      { endpoints: { jev_url: `https://jev.example.test/${"a".repeat(2100)}` } },
+      { endpoints: { laya_url: `http://laya.example.test/${"a".repeat(2100)}` } },
+      { policies: { flaky_quarantine_after: 0 } },
       { unknown: {} },
     ];
     for (const body of patches) {
@@ -1481,6 +2482,27 @@ describe("faulted runs", () => {
       })
     ).json as Run;
     expect(run.status).toBe("budget_exceeded");
+    for (const template of [
+      "/api/v1/runs/{run_id}/stats",
+      "/api/v1/runs/{run_id}/invariants",
+      "/api/v1/runs/{run_id}/report",
+      "/api/v1/runs/{run_id}/report.html",
+    ] as const) {
+      await exchange({
+        method: "GET",
+        template,
+        params: { run_id: handle.run_id },
+        status: 200,
+        mediaType: template.endsWith(".html") ? "text/html" : undefined,
+      });
+    }
+    await exchange({
+      method: "GET",
+      template: "/api/v1/runs/{run_id}/diff",
+      params: { run_id: handle.run_id },
+      query: `against=${STAGE_TWO_IDS.runs.completed}`,
+      status: 200,
+    });
     const events = (await client.getEvents(handle.run_id)) as Array<Record<string, unknown>>;
     expect(events.some((event) => event.type === "budget.exhausted")).toBe(true);
     for (const event of events) {
@@ -1528,13 +2550,27 @@ describe("coverage of the OpenAPI document", () => {
     expect(staged.length).toBeGreaterThan(40);
     const labels = staged.map(({ method, path }) => `${method.toUpperCase()} ${path}`);
     const missing = labels.filter((label) => !covered.has(label) && !(label in SKIPPED_OPERATIONS));
-    expect(missing, "operations neither exercised nor skipped").toEqual([]);
+    if (missing.length > 0) {
+      throw new Error(`operations neither exercised nor skipped: ${missing.join(" | ")}`);
+    }
     const staleSkips = Object.keys(SKIPPED_OPERATIONS).filter(
       (label) => !labels.includes(label) || covered.has(label),
     );
     expect(staleSkips, "skip entries that no longer apply").toEqual([]);
     const unknownCovered = [...covered].filter((label) => !labels.includes(label));
     expect(unknownCovered).toEqual([]);
+  });
+
+  it("serves no route that the OpenAPI document does not declare", () => {
+    const declared = new Set(
+      contract.operations().map(({ method, path }) => `${method.toUpperCase()} ${path}`),
+    );
+    const served = servedRoutes();
+    expect(served.length).toBeGreaterThan(90);
+    expect(
+      served.filter((label) => !declared.has(label)),
+      "mock routes the real API does not have",
+    ).toEqual([]);
   });
 
   it.each(Object.keys(SKIPPED_OPERATIONS))(
@@ -1544,6 +2580,8 @@ describe("coverage of the OpenAPI document", () => {
       const path = fill(template, {
         target_id: GRACIE_ID,
         seed_id: MISSING_ID,
+        run_id: MISSING_ID,
+        scenario_id: MISSING_ID,
       });
       const headers = {
         ...(await client.headers("admin")),

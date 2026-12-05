@@ -75,7 +75,7 @@ describe("GET /steps/{id} fixtures", () => {
     expect(browser.response).toMatchObject({ kind: "browser", title: "Sign in | Gracie" });
   });
 
-  it("carries the full Step field set with declared Stage 3 and 4 fields empty", async () => {
+  it("carries the full Step field set, graded by Laya without oracle or judge data", async () => {
     const full = await step("sseAnswer");
     expect(Object.keys(full).sort()).toEqual(
       [
@@ -111,13 +111,14 @@ describe("GET /steps/{id} fixtures", () => {
     expect(full).toMatchObject({
       gold_points: [],
       db_checks: [],
-      probes: [],
       judge: null,
       evidence: null,
-      verdict: null,
       cost_usd: 0,
       run_id: STAGE_TWO_IDS.runs.showcase,
     });
+    expect(full.probes).toHaveLength(2);
+    expect(full.probes.every((probe) => probe.engine === "laya")).toBe(true);
+    expect(full.verdict).toMatchObject({ status: "pass", tier: "laya" });
   });
 
   it("flags a truncated response and a purged payload", async () => {
@@ -215,7 +216,7 @@ async function findSummary(runScenarioId: string, stepId: string) {
 describe("step fixture registration point", () => {
   const freeCell = {
     feature_id: "reports.read.occupancy_summary",
-    role: "manager",
+    role: "admin",
     interface_id: "rest_api",
   };
 

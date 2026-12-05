@@ -28,7 +28,7 @@ export interface TruncatedTextProps {
 }
 
 export function TruncatedText({ text, limit = INLINE_TEXT_LIMIT, className }: TruncatedTextProps) {
-  const { isCut, expanded, shown, toggle, toggleLabel } = useTruncation(text, limit);
+  const { isCut, shown, toggle, toggleLabel } = useTruncation(text, limit);
   return (
     <span data-slot="truncated-text" className={cn("min-w-0", className)}>
       <span className="wrap-anywhere whitespace-pre-wrap">{shown}</span>
@@ -70,7 +70,7 @@ export function TextView({ text, label, limit = TEXT_PREVIEW_LIMIT, className }:
       <pre
         tabIndex={expanded ? 0 : undefined}
         className={cn(
-          "wrap-anywhere rounded-md border bg-muted/40 px-3 py-2 font-mono text-xs whitespace-pre-wrap",
+          "rounded-md border bg-muted/40 px-3 py-2 font-mono text-xs wrap-anywhere whitespace-pre-wrap",
           expanded && "max-h-128 overflow-auto",
         )}
       >

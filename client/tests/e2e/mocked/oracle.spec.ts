@@ -6,8 +6,9 @@ import { expectNoAxeViolations } from "../helpers/axe";
 import { apiOrigin } from "../helpers/env";
 import { signInThroughForm } from "../helpers/login";
 import { clearMockFaults, resetMockApi, setMockFaults } from "../helpers/mock-api";
+import { listOnlyArchivedTargets } from "../helpers/targets";
 
-const { gracie, billing } = STAGE_ONE_IDS;
+const { gracie, billing, legacyPortal } = STAGE_ONE_IDS;
 const SETTLE_TIMEOUT_MS = 15_000;
 const RELOADS = 12;
 const HYDRATION_TEST_TIMEOUT_MS = 120_000;
@@ -113,19 +114,34 @@ async function tabUntil(page: Page, target: Locator): Promise<void> {
 }
 
 test.describe("oracle template list", () => {
-  test("asks for a target, then lists the templates of the one that is chosen", async ({
+  test("lists the templates of the oldest active target when none is chosen", async ({ page }) => {
+    await page.goto("/oracle");
+
+    await expect(page.getByRole("heading", { level: 1, name: "Oracle" })).toBeVisible();
+    await expect(templateButton(page, "open_maintenance")).toBeVisible({
+      timeout: SETTLE_TIMEOUT_MS,
+    });
+    await expect(page.getByText("Showing 11 of 11 templates")).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Choose a target" })).toHaveCount(0);
+    await expect(page.getByRole("combobox", { name: "Current target" })).toHaveText("Gracie");
+    await expect(page).toHaveURL(/\/oracle$/);
+  });
+
+  test("asks for a target when only an archived one is listed, then lists the templates of the one that is chosen", async ({
     page,
   }) => {
+    await listOnlyArchivedTargets(page);
     await page.goto("/oracle");
 
     await expect(page.getByRole("heading", { level: 1, name: "Oracle" })).toBeVisible();
     await expect(page.getByRole("heading", { level: 2, name: "Choose a target" })).toBeVisible();
+    await expect(page.getByRole("search", { name: "Filter templates" })).toHaveCount(0);
     await page.getByRole("combobox", { name: "Choose a target" }).click();
-    await page.getByRole("option", { name: "Gracie" }).click();
+    await page.getByRole("option", { name: "Legacy Portal" }).click();
 
-    await expect(page).toHaveURL(new RegExp(`/oracle\\?target_id=${gracie}$`));
-    await expect(templateButton(page, "open_maintenance")).toBeVisible();
-    await expect(page.getByText("Showing 11 of 11 templates")).toBeVisible();
+    await expect(page).toHaveURL(new RegExp(`/oracle\\?target_id=${legacyPortal}$`));
+    await expect(page.getByRole("heading", { name: "Choose a target" })).toHaveCount(0);
+    await expect(page.getByRole("heading", { name: "No oracle templates" })).toBeVisible();
   });
 
   test("shows language, approval and read-only verification on every template", async ({
@@ -841,14 +857,15 @@ for (const scheme of colorSchemes) {
       });
     });
 
-    test("no target, no templates, a missing template and a server error", async ({
-      page,
-      request,
-    }) => {
+    test("with no active target to fall back on", async ({ page }) => {
+      await listOnlyArchivedTargets(page);
       await page.goto("/oracle");
       await expect(page.getByRole("heading", { level: 2, name: "Choose a target" })).toBeVisible();
-      await expectNoAxeViolations(page);
 
+      await expectNoAxeViolations(page);
+    });
+
+    test("no templates, a missing template and a server error", async ({ page, request }) => {
       await page.goto(`/oracle?target_id=${billing}`);
       await expect(page.getByRole("heading", { name: "No oracle templates" })).toBeVisible();
       await expectNoAxeViolations(page);

@@ -254,7 +254,70 @@ async function readHealth(context: ApiContext): Promise<Response> {
   );
 }
 
+async function readSetup(context: ApiContext): Promise<Response> {
+  await requireUser(context, "viewer");
+  const target = requireTarget(context, pathUuid(context, "target_id"));
+  const entries = stageOne(context).environmentOf(target.id);
+  const missing = entries.filter(
+    (entry) => entry.required && !entry.stale && entry.value === null,
+  ).length;
+  const hasBundle = entries.length > 0;
+  const environmentDone = hasBundle && missing === 0;
+  const step = (id: string, title: string, done: boolean, detail: string, next: string) => ({
+    id,
+    title,
+    done,
+    detail,
+    next_step: done ? null : next,
+  });
+  const items = [
+    step(
+      "bundle",
+      "A bundle is uploaded",
+      hasBundle,
+      hasBundle ? "A bundle is uploaded." : "No bundle has been uploaded.",
+      "Upload a bundle.",
+    ),
+    step(
+      "environment",
+      "The environment is complete",
+      environmentDone,
+      `${missing} required values are missing.`,
+      "Fill in the missing values.",
+    ),
+    step(
+      "health",
+      "The health checks are green",
+      false,
+      "The last health check was unchecked.",
+      "Run the health checks.",
+    ),
+    step("run", "The first run is done", false, "0 completed runs.", "Start a run."),
+  ];
+  return jsonResponse({
+    target_id: target.id,
+    complete: items.every((item) => item.done),
+    items,
+    in_flight: [
+      { id: "findings_in_fix", title: "Findings in fix or verifying", count: 0, next_step: null },
+      {
+        id: "scenarios_to_review",
+        title: "Scenarios waiting for review",
+        count: 0,
+        next_step: null,
+      },
+      {
+        id: "proposal_items",
+        title: "Proposal items selected but not authored",
+        count: 0,
+        next_step: null,
+      },
+    ],
+  });
+}
+
 export const environmentHandlers = [
+  http.get("*/api/v1/targets/:target_id/setup", api(readSetup)),
   http.get("*/api/v1/targets/:target_id/environment", api(readEnvironment)),
   http.patch("*/api/v1/targets/:target_id/environment", api(patchEnvironment)),
   http.post("*/api/v1/targets/:target_id/health-checks", api(createHealthCheck)),

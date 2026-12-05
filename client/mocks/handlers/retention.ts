@@ -1,18 +1,16 @@
 import { http } from "msw";
 import type { RetentionPolicy } from "@/lib/api/types";
 import { validationFailed } from "../factories/errors";
+import { QueryReader } from "../factories/pagination";
 import { FieldValidator, parseJsonObject } from "../factories/validation";
-import {
-  RETENTION_MAX_DAYS,
-  RETENTION_MIN_DAYS,
-  retentionStore,
-} from "../stage10/retention-store";
+import { RETENTION_MAX_DAYS, RETENTION_MIN_DAYS, retentionStore } from "../stage10/retention-store";
 import { api, jsonResponse, requireUser, type ApiContext } from "./api";
 
 const POLICY_FIELDS = ["steps_days", "artifacts_days", "run_events_days"] as const;
 
 async function readRetention(context: ApiContext): Promise<Response> {
   await requireUser(context, "admin");
+  new QueryReader(context.url.searchParams).finish();
   return jsonResponse(retentionStore.read());
 }
 

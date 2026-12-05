@@ -4,8 +4,6 @@ export type {
   InterfaceMode,
   Plan,
   PlanCreate,
-  PlanCreateExtended,
-  PlanExtended,
   PlanPage,
   PlanPreview,
   PlanSelection,

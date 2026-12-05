@@ -58,7 +58,10 @@ function issue(code: string, pointer: string, message: string): ScenarioIssue {
   return { code, pointer, line: null, column: null, message };
 }
 
-function checkRoot(doc: JsonRecord, record: BundleRecord | undefined): {
+function checkRoot(
+  doc: JsonRecord,
+  record: BundleRecord | undefined,
+): {
   errors: ScenarioIssue[];
   warnings: ScenarioIssue[];
 } {
@@ -76,9 +79,7 @@ function checkRoot(doc: JsonRecord, record: BundleRecord | undefined): {
     }
   }
   if (doc.schema_version !== undefined && doc.schema_version !== 1) {
-    errors.push(
-      issue("schema_version_unsupported", "/schema_version", "schema_version must be 1"),
-    );
+    errors.push(issue("schema_version_unsupported", "/schema_version", "schema_version must be 1"));
   }
   const { title, family, role } = doc;
   if (typeof title === "string" && (title.trim() === "" || title.length > TITLE_MAX)) {
@@ -87,9 +88,7 @@ function checkRoot(doc: JsonRecord, record: BundleRecord | undefined): {
     errors.push(issue("string_type", "/title", "title must be a string"));
   }
   if (typeof family === "string" && !IDENTIFIER_PATTERN.test(family)) {
-    errors.push(
-      issue("pattern_mismatch", "/family", "family must be a slug such as smart-log"),
-    );
+    errors.push(issue("pattern_mismatch", "/family", "family must be a slug such as smart-log"));
   }
   if (typeof role === "string" && record !== undefined) {
     if (!record.roles.some((entry) => entry.id === role)) {
@@ -112,7 +111,11 @@ function checkRoot(doc: JsonRecord, record: BundleRecord | undefined): {
   if (typeof featureId === "string" && record !== undefined) {
     if (!record.features.some((entry) => entry.feature_id === featureId)) {
       warnings.push(
-        issue("unknown_feature", "/feature_id", `feature ${featureId} is not in this bundle version`),
+        issue(
+          "unknown_feature",
+          "/feature_id",
+          `feature ${featureId} is not in this bundle version`,
+        ),
       );
     }
   }
@@ -178,9 +181,7 @@ function checkBrowserStep(step: JsonRecord, base: string, errors: ScenarioIssue[
   }
 }
 
-function checkSteps(
-  steps: unknown,
-): { errors: ScenarioIssue[]; warnings: ScenarioIssue[] } {
+function checkSteps(steps: unknown): { errors: ScenarioIssue[]; warnings: ScenarioIssue[] } {
   const errors: ScenarioIssue[] = [];
   const warnings: ScenarioIssue[] = [];
   if (steps === undefined || steps === null) {
@@ -216,7 +217,11 @@ function checkSteps(
     }
     if (step.expect === undefined || step.expect === null) {
       warnings.push(
-        issue("no_expectations", `${base}/expect`, "this step has no expectations, so it cannot fail"),
+        issue(
+          "no_expectations",
+          `${base}/expect`,
+          "this step has no expectations, so it cannot fail",
+        ),
       );
     }
   });

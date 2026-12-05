@@ -40,9 +40,7 @@ describe("ConnectPanel", () => {
     const user = userEvent.setup();
     renderWithProviders(<ConnectPanel pluginSource={SOURCE} apiUrl="https://tessa.test" />);
     await user.click(screen.getByRole("button", { name: /Copy\s*install command/ }));
-    await expect(navigator.clipboard.readText()).resolves.toBe(
-      "claude plugin install tessa@tessa",
-    );
+    await expect(navigator.clipboard.readText()).resolves.toBe("claude plugin install tessa@tessa");
     await user.click(screen.getByRole("button", { name: /Copy\s*API URL/ }));
     await expect(navigator.clipboard.readText()).resolves.toBe("https://tessa.test");
   });

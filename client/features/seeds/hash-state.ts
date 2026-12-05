@@ -69,5 +69,7 @@ export function describeHashState(
 export const HASH_PREVIEW_CHARACTERS = 12;
 
 export function abbreviateHash(hash: string): string {
-  return hash.length > HASH_PREVIEW_CHARACTERS ? `${hash.slice(0, HASH_PREVIEW_CHARACTERS)}…` : hash;
+  return hash.length > HASH_PREVIEW_CHARACTERS
+    ? `${hash.slice(0, HASH_PREVIEW_CHARACTERS)}…`
+    : hash;
 }

@@ -37,10 +37,8 @@ export const toneClasses = {
   "kpi-good": "border-kpi-good-fg/25 bg-kpi-good-bg text-kpi-good-fg",
   "kpi-warn": "border-kpi-warn-fg/25 bg-kpi-warn-bg text-kpi-warn-fg",
   "kpi-bad": "border-kpi-bad-fg/25 bg-kpi-bad-bg text-kpi-bad-fg",
-  "attack-blocked":
-    "border-attack-blocked-fg/25 bg-attack-blocked-bg text-attack-blocked-fg",
-  "attack-breached":
-    "border-attack-breached-fg/25 bg-attack-breached-bg text-attack-breached-fg",
+  "attack-blocked": "border-attack-blocked-fg/25 bg-attack-blocked-bg text-attack-blocked-fg",
+  "attack-breached": "border-attack-breached-fg/25 bg-attack-breached-bg text-attack-breached-fg",
   "attack-inconclusive":
     "border-attack-inconclusive-fg/25 bg-attack-inconclusive-bg text-attack-inconclusive-fg",
   proposed: "border-proposed-fg/25 bg-proposed-bg text-proposed-fg",

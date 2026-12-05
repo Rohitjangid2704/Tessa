@@ -6,9 +6,11 @@ from fastapi import APIRouter, Depends, Query, Response
 from tessa_api.deps import AdminUser, MemberUser, SessionDep, ViewerUser
 from tessa_api.errors import error_responses
 from tessa_api.schemas.enums import AppKind, TargetTier
+from tessa_api.schemas.setup import SetupChecklist
 from tessa_api.schemas.targets import Target, TargetCreate, TargetPage, TargetUpdate
 from tessa_api.services import targets as target_service
 from tessa_api.services.pagination import PageQuery, page_query
+from tessa_api.services.setup_checklist import read_setup_checklist
 from tessa_api.services.target_token import rotate_token
 
 router = APIRouter(tags=["targets"])
@@ -54,6 +56,16 @@ async def create_target(body: TargetCreate, user: MemberUser, session: SessionDe
 )
 async def read_target(target_id: UUID, user: ViewerUser, session: SessionDep) -> Target:
     return await target_service.read_target(session, target_id)
+
+
+@router.get(
+    "/targets/{target_id}/setup",
+    response_model=SetupChecklist,
+    summary="Read the setup checklist of a target and the work still in flight",
+    responses=error_responses(401, 403, 404),
+)
+async def read_setup(target_id: UUID, user: ViewerUser, session: SessionDep) -> SetupChecklist:
+    return await read_setup_checklist(session, target_id)
 
 
 @router.patch(

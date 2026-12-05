@@ -1,9 +1,13 @@
 import { createHash } from "node:crypto";
 import { http } from "msw";
 import bundleSchema from "../fixtures/bundle.v1.json";
+import findingSchema from "../fixtures/finding.v1.json";
 import goalSchema from "../fixtures/goal.v1.json";
 import mutantSchema from "../fixtures/mutant.v1.json";
 import personaSchema from "../fixtures/persona.v1.json";
+import probeSchema from "../fixtures/probe.v1.json";
+import proposalSchema from "../fixtures/proposal.v1.json";
+import reportSchema from "../fixtures/report.v1.json";
 import scenarioSchema from "../fixtures/scenario.v1.json";
 import scheduleSchema from "../fixtures/schedule.v1.json";
 import streamEventSchema from "../fixtures/stream-event.v1.json";
@@ -26,10 +30,14 @@ const PUBLISHED_SCHEMAS: PublishedSchema[] = [
   { name: "bundle", version: 1, stage: 0, document: bundleSchema },
   { name: "stream-event", version: 1, stage: 0, document: streamEventSchema },
   { name: "scenario", version: 1, stage: 2, document: scenarioSchema },
+  { name: "probe", version: 1, stage: 4, document: probeSchema },
+  { name: "finding", version: 1, stage: 5, document: findingSchema },
   { name: "persona", version: 1, stage: 7, document: personaSchema },
   { name: "goal", version: 1, stage: 7, document: goalSchema },
-  { name: "schedule", version: 1, stage: 8, document: scheduleSchema },
   { name: "mutant", version: 1, stage: 8, document: mutantSchema },
+  { name: "schedule", version: 1, stage: 8, document: scheduleSchema },
+  { name: "report", version: 1, stage: 8, document: reportSchema },
+  { name: "proposal", version: 1, stage: 11, document: proposalSchema },
 ];
 
 function schemaUrl(origin: string, schema: PublishedSchema): string {

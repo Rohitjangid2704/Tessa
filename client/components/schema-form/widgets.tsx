@@ -196,10 +196,10 @@ function ChoiceChips({ spec, id, value, disabled, onChange, describedBy }: Widge
 function OptionListChips({ spec, id, value, disabled, onChange, describedBy }: WidgetProps) {
   const selected = listOfDraftText(value);
   function toggle(optionValue: string, on: boolean): void {
-    const next = on
-      ? [...selected, optionValue]
-      : selected.filter((item) => item !== optionValue);
-    onChange(draftTextOfList(spec.options.map((option) => option.value).filter((v) => next.includes(v))));
+    const next = on ? [...selected, optionValue] : selected.filter((item) => item !== optionValue);
+    onChange(
+      draftTextOfList(spec.options.map((option) => option.value).filter((v) => next.includes(v))),
+    );
   }
   return (
     <div
@@ -339,7 +339,11 @@ function EditorWidget({
 }: WidgetProps & { language: EditorLanguage }) {
   const instanceId = useId();
   return (
-    <div data-slot="schema-editor" data-language={language} className="overflow-hidden rounded-lg border">
+    <div
+      data-slot="schema-editor"
+      data-language={language}
+      className="overflow-hidden rounded-lg border"
+    >
       <CodeEditor
         value={value}
         path={`inmemory://schema-form/${instanceId}-${id}.${EDITOR_EXTENSIONS[language]}`}

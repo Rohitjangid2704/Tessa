@@ -31,7 +31,7 @@ from tessa_api.services.storage import BundleStore
 from tessa_api.services.vault import Vault
 from tessa_worker.activities.drive import heartbeating
 from tessa_worker.activities.mutation_models import OVERRIDE_NOT_APPLICABLE
-from tessa_worker.adapters.auth import ResolvedEnvironment, load_environment
+from tessa_worker.adapters.auth import ResolvedEnvironment, load_run_environment
 from tessa_worker.adapters.context import (
     AdapterContext,
     AdapterLimits,
@@ -264,7 +264,7 @@ class SchemathesisActivities:
             if bundle is None or run.target_id is None:
                 raise permanent(f"run {run.id} has no bundle or target", MANIFEST_INVALID)
             manifest = parse_manifest(bundle)
-            environment = await load_environment(session, self.vault, run.target_id)
+            environment = await load_run_environment(session, self.vault, run.target_id, run.id)
             override = await read_base_url_override(session, run.id)
         try:
             environment = override_environment(manifest, environment, override)

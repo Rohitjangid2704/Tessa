@@ -98,7 +98,14 @@ const PROPERTY_KEYWORDS = new Set([
   UI_KEYWORD,
 ]);
 
-const STRUCTURED_BASE_KEYWORDS = ["title", "description", "type", "default", "examples", UI_KEYWORD];
+const STRUCTURED_BASE_KEYWORDS = [
+  "title",
+  "description",
+  "type",
+  "default",
+  "examples",
+  UI_KEYWORD,
+];
 
 const LIST_KEYWORDS = new Set([
   ...STRUCTURED_BASE_KEYWORDS,

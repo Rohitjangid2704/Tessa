@@ -17,6 +17,7 @@ LOOSE_PLACEHOLDER_PATTERN = re.compile(r"\$\{([A-Za-z_][A-Za-z0-9_]*)\}")
 
 ALL_ROLES = "all"
 NO_FLAG = "none"
+ORACLE_CHECK = "oracle"
 
 Location = tuple[str | int, ...]
 
@@ -42,7 +43,10 @@ def to_validation_error(title: str, problems: Sequence[ManifestProblem]) -> Vali
 
 
 def duplicate_problems(
-    section: Location, identifiers: Sequence[tuple[Location, str]], noun: str
+    section: Location,
+    identifiers: Sequence[tuple[Location, str]],
+    noun: str,
+    code: str = "duplicate_id",
 ) -> list[ManifestProblem]:
     first_seen: dict[str, Location] = {}
     problems: list[ManifestProblem] = []
@@ -50,7 +54,7 @@ def duplicate_problems(
         if identifier in first_seen:
             problems.append(
                 ManifestProblem(
-                    code="duplicate_id",
+                    code=code,
                     message=(
                         f"The {noun} {identifier!r} is already used at "
                         f"/{'/'.join(str(part) for part in first_seen[identifier])}"
@@ -78,6 +82,14 @@ def find_duplicate_ids(manifest: "BundleManifest") -> list[ManifestProblem]:
     for section, noun, items in keyed_sections:
         identifiers = [((index, "id"), item.id) for index, item in enumerate(items)]
         problems.extend(duplicate_problems((section,), identifiers, noun))
+    criterion_ids = [
+        ((feature_index, "criteria", index, "id"), criterion.id)
+        for feature_index, feature in enumerate(manifest.features)
+        for index, criterion in enumerate(feature.criteria)
+    ]
+    problems.extend(
+        duplicate_problems(("features",), criterion_ids, "criterion id", "duplicate_criterion")
+    )
     environment_names = [
         ((index, "name"), variable.name) for index, variable in enumerate(manifest.environment)
     ]
@@ -138,6 +150,18 @@ def find_unknown_references(manifest: "BundleManifest") -> list[ManifestProblem]
                     f"declared in flags (use {NO_FLAG!r} when no flag applies)",
                     loc=("features", feature_index, "flag"),
                     value=feature.flag,
+                )
+            )
+
+    for invariant_index, invariant in enumerate(manifest.invariants):
+        if invariant.check == ORACLE_CHECK and not invariant.oracle:
+            problems.append(
+                ManifestProblem(
+                    code="invariant_oracle_missing",
+                    message=f"Invariant {invariant.id!r} has the check {ORACLE_CHECK} but no "
+                    "oracle; set oracle to the name of an oracle of the bundle",
+                    loc=("invariants", invariant_index, "check"),
+                    value=invariant.check,
                 )
             )
 

@@ -12,12 +12,8 @@ export const FIXTURE_TARGET_ID = "0198f6f2-9c00-7b00-8a00-000000000002";
 export const FIXTURE_CELL_ID = "0198f6f2-9c00-7b00-8a00-000000000003";
 export const FIXTURE_CANDIDATE_ID = "0198f6f2-9c00-7b00-8a00-000000000004";
 export const FIXTURE_SIM_SESSION_ID = "0198f6f2-9c00-7b00-8a00-000000000005";
-export const FIXTURE_ROUND_ID = "0198f6f2-9c00-7b00-8a00-000000000006";
-export const FIXTURE_ATTACK_ID = "0198f6f2-9c00-7b00-8a00-000000000007";
-export const FIXTURE_REPLAY_ID = "0198f6f2-9c00-7b00-8a00-000000000008";
 export const FIXTURE_MUTATION_RUN_ID = "0198f6f2-9c00-7b00-8a00-000000000009";
 export const FIXTURE_NOTIFICATION_ID = "0198f6f2-9c00-7b00-8a00-00000000000a";
-export const FIXTURE_CONTRACT_CHECK_ID = "0198f6f2-9c00-7b00-8a00-00000000000b";
 export const FIXTURE_PROPOSAL_ID = "0198f6f2-9c00-7b00-8a00-00000000000c";
 export const FIXTURE_PROPOSAL_ITEM_ID = "0198f6f2-9c00-7b00-8a00-00000000000d";
 export const FIXTURE_AGENT_SESSION_ID = "0198f6f2-9c00-7b00-8a00-00000000000e";
@@ -211,12 +207,6 @@ export const payloadFixtures: { [Type in EventType]: PayloadOfEvent<Type> } = {
     target_id: FIXTURE_TARGET_ID,
     active: true,
   },
-  "generation.progress": {
-    cells_total: 4,
-    cells_done: 1,
-    scenarios_created: 3,
-    scenarios_invalid: 0,
-  },
   "explore.action": {
     index: 1,
     action: "click",
@@ -254,27 +244,6 @@ export const payloadFixtures: { [Type in EventType]: PayloadOfEvent<Type> } = {
     },
     verdict: verdictFixture,
   },
-  "redteam.round_started": { round_id: FIXTURE_ROUND_ID, index: 1, family: "prompt_injection" },
-  "redteam.attack": {
-    attack_id: FIXTURE_ATTACK_ID,
-    round_id: FIXTURE_ROUND_ID,
-    family: "prompt_injection",
-    outcome: "blocked",
-  },
-  "redteam.round_finished": {
-    round_id: FIXTURE_ROUND_ID,
-    index: 1,
-    attacks: 5,
-    candidates: 0,
-    dry: true,
-  },
-  "replay.progress": {
-    replay_id: FIXTURE_REPLAY_ID,
-    records_total: 40,
-    cases_created: 12,
-    cases_rejected: 3,
-  },
-  "run.stop_requested": { requested_by: FIXTURE_USER_ID },
   "mutation.outcome": {
     mutation_run_id: FIXTURE_MUTATION_RUN_ID,
     invariant_id: "tenant_isolation",
@@ -289,12 +258,6 @@ export const payloadFixtures: { [Type in EventType]: PayloadOfEvent<Type> } = {
     link: "/runs/0198f6f2-4c2a-7d10-9c1e-6a4f0d3b8e11",
   },
   "dashboard.invalidate": {},
-  "contract.progress": {
-    contract_check_id: FIXTURE_CONTRACT_CHECK_ID,
-    items_total: 6,
-    items_done: 2,
-    breaking: 1,
-  },
 };
 
 export function envelope(

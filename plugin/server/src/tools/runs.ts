@@ -57,11 +57,92 @@ function artifactUrl(context: ToolContext, url: string): string {
   return url.startsWith("/") ? `${context.api.baseUrl}${url}` : url;
 }
 
+const BASE_URL_OVERRIDE_MAX_LENGTH = 500;
+const MARKER_PATH_MAX_LENGTH = 200;
+const MARKER_PATH_PATTERN = /^\/([^/\s\\][^\s\\]*)?$/;
+const MARKER_TEXT_MAX_LENGTH = 200;
+const COMMIT_SHA_PATTERN = /^[0-9a-f]{7,40}$/;
+const OVERLAY_MAX_ENTRIES = 50;
+const OVERLAY_NAME_MAX_LENGTH = 200;
+const OVERLAY_VALUE_MAX_LENGTH = 65_536;
+
+type PreviewRunFields = {
+  base_url_override?: string;
+  marker?: { path: string; expected_text: string };
+  commit_sha?: string;
+  environment_overlay?: Record<string, string>;
+};
+
+function httpOrigin(value: string): string | null {
+  let url: URL;
+  try {
+    url = new URL(value);
+  } catch {
+    return null;
+  }
+  const isHttp = url.protocol === "http:" || url.protocol === "https:";
+  const isBare = url.pathname === "/" && url.search === "" && url.hash === "";
+  return isHttp && isBare && url.username === "" && url.password === "" ? url.origin : null;
+}
+
+const baseUrlOverride = z
+  .string()
+  .min(1)
+  .max(BASE_URL_OVERRIDE_MAX_LENGTH)
+  .refine(
+    (value) => httpOrigin(value) !== null,
+    "base_url_override is an http or https origin without a path, query or credentials",
+  );
+
+const previewMarker = z.strictObject({
+  path: z
+    .string()
+    .min(1)
+    .max(MARKER_PATH_MAX_LENGTH)
+    .regex(MARKER_PATH_PATTERN, "marker.path starts with a single / and holds no whitespace or backslash"),
+  expected_text: z.string().min(1).max(MARKER_TEXT_MAX_LENGTH),
+});
+
+const environmentOverlay = z
+  .record(
+    z.string().min(1).max(OVERLAY_NAME_MAX_LENGTH),
+    z.string().min(1).max(OVERLAY_VALUE_MAX_LENGTH),
+  )
+  .refine(
+    (overlay) => Object.keys(overlay).length <= OVERLAY_MAX_ENTRIES,
+    `environment_overlay holds at most ${OVERLAY_MAX_ENTRIES} variables`,
+  );
+
+async function refuseOnProduction(
+  context: ToolContext,
+  targetId: string | undefined,
+  given: string[],
+): Promise<void> {
+  if (given.length === 0) {
+    return;
+  }
+  if (targetId === undefined) {
+    throw localError(
+      "invalid_arguments",
+      `${given.join(" and ")} need a known target: pass target_id with scenario_ids, or call get_target first`,
+    );
+  }
+  const target = await unwrap(
+    context.api.client.GET("/api/v1/targets/{target_id}", { params: { path: { target_id: targetId } } }),
+  );
+  if (target.tier === "production") {
+    throw localError(
+      "production_refused",
+      `${given.join(" and ")} are not allowed on a production target; Tessa never aims a run at a production URL or overlays its environment`,
+    );
+  }
+}
+
 export const startRun = defineTool({
   name: "start_run",
   title: "Start run",
   description:
-    "Write (spends model and runtime budget; ask the user first). Starts a run from a saved plan_id, from a scenario subset (target_id plus scenario_ids, at most 50 accepted scenarios, invariants and fuzz are skipped), or from an inline plan object. reset_seed true resets the QA data with the bundle's seed reset script before the seed gate checks the seed hash; without it, data written by an earlier run fails the gate with a seed mismatch. A bundle without a seed or a reset script refuses it with 409 target_not_ready (detail seed_missing or hook_missing), another active suite or seed run of the target with 409 conflict (detail active_run), and production always. Returns the run handle; use wait_run next.",
+    "Write (spends model and runtime budget; ask the user first). Starts a run from a saved plan_id, from a scenario subset (target_id plus scenario_ids, at most 50 accepted scenarios, invariants and fuzz are skipped), or from an inline plan object. reset_seed true resets the QA data with the bundle's seed reset script before the seed gate checks the seed hash; without it, data written by an earlier run fails the gate with a seed mismatch. A bundle without a seed or a reset script refuses it with 409 target_not_ready (detail seed_missing or hook_missing), another active suite or seed run of the target with 409 conflict (detail active_run), and production always. Preview run: base_url_override (an http or https origin such as https://pr-42.preview.example.test, no path) aims every URL of this one run at a deployment of a branch instead of the shared QA target; the seed and oracle connections stay those of the target. marker (path with a leading slash, plus expected_text) is a route the run reads first to prove which build answers; commit_sha (7 to 40 lowercase hex digits) is the commit that build was made from and is what a passing run records as verified on that commit. environment_overlay (at most 50 name to value pairs) replaces those variables for this run only, for a preview with its own database; its values are secrets: pass only values the user gave, and they are never shown or logged. base_url_override and environment_overlay are refused here, before any request to the run route, on a production target. A pass on a preview marks a finding verified; it does not resolve it. Returns the run handle; use wait_run next.",
   access: "write",
   idempotent: false,
   input: {
@@ -74,6 +155,20 @@ export const startRun = defineTool({
       .optional()
       .describe("Reset the QA data with the seed reset script before the seed gate; default false"),
     max_concurrency: z.number().int().min(1).max(64).optional(),
+    base_url_override: baseUrlOverride
+      .optional()
+      .describe("Origin of a preview deployment that replaces the origin of every URL variable for this run"),
+    marker: previewMarker
+      .optional()
+      .describe("Route of the preview that shows which build is deployed, and the text it must contain"),
+    commit_sha: z
+      .string()
+      .regex(COMMIT_SHA_PATTERN, "commit_sha is 7 to 40 lowercase hex digits")
+      .optional()
+      .describe("Commit the preview was built from; a pass records the finding as verified on it"),
+    environment_overlay: environmentOverlay
+      .optional()
+      .describe("Variable name to value, for this run only; values are secrets"),
   },
   async handler(context, args) {
     const modes = [
@@ -90,17 +185,40 @@ export const startRun = defineTool({
     if (args.scenario_ids !== undefined && args.target_id === undefined) {
       throw localError("invalid_arguments", "scenario_ids need target_id");
     }
+    for (const value of Object.values(args.environment_overlay ?? {})) {
+      context.redactor.addLiteral(value);
+    }
+    const aimed = [
+      ...(args.base_url_override === undefined ? [] : ["base_url_override"]),
+      ...(args.environment_overlay === undefined ? [] : ["environment_overlay"]),
+    ];
+    await refuseOnProduction(context, args.target_id ?? context.session.state.targetId, aimed);
+    const preview: PreviewRunFields = {};
+    if (args.base_url_override !== undefined) {
+      preview.base_url_override = httpOrigin(args.base_url_override) ?? args.base_url_override;
+    }
+    if (args.marker !== undefined) {
+      preview.marker = args.marker;
+    }
+    if (args.commit_sha !== undefined) {
+      preview.commit_sha = args.commit_sha;
+    }
+    if (args.environment_overlay !== undefined) {
+      preview.environment_overlay = args.environment_overlay;
+    }
+    const body: Schemas["RunCreate"] & PreviewRunFields = {
+      plan_id: args.plan_id,
+      plan: args.plan as Schemas["PlanCreate"] | undefined,
+      scenario_ids: args.scenario_ids,
+      target_id: args.scenario_ids ? args.target_id : undefined,
+      reset_seed: args.reset_seed ?? false,
+      max_concurrency: args.max_concurrency,
+      ...preview,
+    };
     const handle = await unwrap(
       context.api.client.POST("/api/v1/runs", {
         params: { header: { "Idempotency-Key": context.generateId() } },
-        body: {
-          plan_id: args.plan_id,
-          plan: args.plan as Schemas["PlanCreate"] | undefined,
-          scenario_ids: args.scenario_ids,
-          target_id: args.scenario_ids ? args.target_id : undefined,
-          reset_seed: args.reset_seed ?? false,
-          max_concurrency: args.max_concurrency,
-        },
+        body,
       }),
     );
     return {

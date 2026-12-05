@@ -3,6 +3,8 @@
 import { useQuery } from "@tanstack/react-query";
 import { useId, useState } from "react";
 import { Skeleton } from "@/components/ui/skeleton";
+import { DemoCard } from "@/features/demo/components/demo-card";
+import { TrustBlock } from "@/features/trust/components/trust-block";
 import { useCurrentTarget } from "@/features/targets/current-target";
 import { dashboardQuery } from "../queries";
 import { useHomeFeed } from "../use-home-feed";
@@ -11,7 +13,6 @@ import { FindingsBySeverity } from "./findings-by-severity";
 import { BudgetBanner, HomeStatusBar, isFeedStale, StaleBanner } from "./home-status";
 import { KappaTile } from "./kappa-tile";
 import { LastRunsTable } from "./last-runs-table";
-import { LiveProbesPanel } from "./live-probes-panel";
 import { MutationCard } from "./mutation-card";
 import { PassKTile } from "./passk-tile";
 import { SuitePowerTile } from "./suite-power-tile";
@@ -44,6 +45,7 @@ function HomeBody({ targetId, onRestartFeed }: HomeBodyProps) {
 
   return (
     <div data-slot="home-dashboard" className="flex flex-col gap-4">
+      <DemoCard />
       <HomeStatusBar targetId={targetId} state={feed.state} />
       {isFeedStale(feed.state) ? <StaleBanner state={feed.state} onRetry={onRestartFeed} /> : null}
       {feed.budgetNotice === null ? null : (
@@ -60,9 +62,9 @@ function HomeBody({ targetId, onRestartFeed }: HomeBodyProps) {
           <SuitePowerTile targetId={targetId} dashboard={dashboard} />
           <KappaTile targetId={targetId} dashboard={dashboard} />
           <MutationCard targetId={targetId} />
-          <LiveProbesPanel targetId={targetId} className="sm:col-span-2 xl:col-span-3" />
         </div>
       </section>
+      <TrustBlock scope={{ targetId }} />
       <LastRunsTable targetId={targetId} dashboard={dashboard} />
     </div>
   );

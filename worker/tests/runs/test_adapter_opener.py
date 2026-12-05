@@ -5,12 +5,12 @@ import pytest
 from tessa_api.db.session import SessionFactory
 from tessa_api.ids import new_id
 from tessa_api.schemas.enums import AdapterKind, SkipReason
+from tessa_demo.dataset import STAFF_PASSWORD
 from tessa_worker.activities.adapter_opener import RegistryAdapterOpener
 from tessa_worker.activities.drive_ports import AdapterOpenError, AdapterOpenRequest
 from tessa_worker.adapters.registry import default_registry
 from tessa_worker.settings import WorkerSettings
 from tests.adapters.support import RegisteredTarget
-from tests.fake_target.dataset import STAFF_PASSWORD
 
 pytestmark = pytest.mark.integration
 

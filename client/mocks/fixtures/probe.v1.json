@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "probe.v1.json",
+  "title": "Tessa probe bank",
+  "description": "Schema of a probes/*.yaml file: typed Laya questions about short texts.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "probes"],
+  "properties": {
+    "schema_version": {
+      "const": 1,
+      "type": "integer",
+      "description": "Version of the probe file format."
+    },
+    "probes": {
+      "type": "array",
+      "items": { "type": "object" }
+    }
+  }
+}

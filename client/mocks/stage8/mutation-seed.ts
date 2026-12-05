@@ -209,6 +209,7 @@ function seedGracie(
         description: seed.description,
         expected_catchers: [...seed.expectedCatchers],
         base_url: seed.baseUrl,
+        deployed_marker: null,
         status: seed.baseUrl === null ? "registered" : "deployed",
         last_outcome: null,
         created_at: seed.createdAt,

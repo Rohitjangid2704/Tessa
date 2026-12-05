@@ -6,8 +6,7 @@ import { requiredRoleFor, type PermissionId } from "@/lib/auth/permissions";
 import type { UserRole } from "@/lib/auth/schemas";
 
 export type RoleGateRequirement =
-  | { min: UserRole; action?: never }
-  | { action: PermissionId; min?: never };
+  { min: UserRole; action?: never } | { action: PermissionId; min?: never };
 
 export type RoleGateProps = RoleGateRequirement & {
   children: ReactNode;

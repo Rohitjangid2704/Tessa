@@ -10,9 +10,10 @@ from uuid import UUID
 
 from playwright.async_api import Error as PlaywrightError
 from playwright.async_api import Locator, Page, ScreencastSize
+from playwright.async_api import TimeoutError as PlaywrightTimeoutError
 
 from tessa_api.schemas.common import Viewport
-from tessa_api.schemas.enums import AdapterKind, ArtifactKind, HealthCheckStatus
+from tessa_api.schemas.enums import AdapterKind, ArtifactKind, HealthCheckStatus, StepFailureCode
 from tessa_api.schemas.health import HealthState
 from tessa_api.schemas.scenario import (
     BrowserStep,
@@ -33,9 +34,12 @@ from tessa_worker.adapters.browser_artifacts import redact_trace_archive
 from tessa_worker.adapters.browser_host import BrowserHost, BrowserHostConfig, ContextLease
 from tessa_worker.adapters.browser_processes import SweepReport
 from tessa_worker.adapters.browser_steps import (
+    FailureNote,
     StepFailure,
     console_message,
     exact_selector,
+    expectation_failure,
+    failure_code_for,
     navigation_url,
     normalise_text,
     page_shows,
@@ -159,6 +163,7 @@ class BrowserAdapter:
         await self._start_chunk(label)
         error: str | None = None
         navigated_to: str | None = None
+        timed_out = False
         try:
             navigated_to = await self._perform(step)
             await self._settle(step)
@@ -166,11 +171,16 @@ class BrowserAdapter:
             error = str(failure)
         except MissingPlaceholderError as missing:
             error = str(missing)
+        except PlaywrightTimeoutError as failure:
+            error = first_line(str(failure))
+            timed_out = True
         except PlaywrightError as failure:
             error = first_line(str(failure))
         latency_ms = int((time.monotonic() - started) * 1000)
         response, truncated = await self._observe(step.expect.dom_state)
         response = await self._with_accessibility(step, response, error is None)
+        if error is not None:
+            response = await self._with_failure(step, response, timed_out)
         artifacts = [
             *await self._screenshot(index),
             *await self._stop_chunk(index),
@@ -357,6 +367,29 @@ class BrowserAdapter:
         return BrowserStepResponse.model_validate(
             {**response.model_dump(mode="json"), ACCESSIBILITY_KEY: capture.model_dump(mode="json")}
         )
+
+    async def _with_failure(
+        self, step: BrowserStep, response: BrowserStepResponse, timed_out: bool
+    ) -> BrowserStepResponse:
+        note = await self._failure_note(step, response, timed_out)
+        return response.model_copy(
+            update={
+                "failure_code": note.code,
+                "failed_target": None if note.target is None else self._redact(note.target),
+            }
+        )
+
+    async def _failure_note(
+        self, step: BrowserStep, response: BrowserStepResponse, timed_out: bool
+    ) -> FailureNote:
+        if step.action == "wait_for":
+            return expectation_failure(step, response.dom_state)
+        if step.target is None:
+            return FailureNote(StepFailureCode.other, None)
+        if not timed_out:
+            return FailureNote(StepFailureCode.other, step.target.key())
+        state = await self._element_state(step.target)
+        return FailureNote(failure_code_for(state), step.target.key())
 
     async def _dom_observation(
         self, expectation: DomStateExpect, page_text: str

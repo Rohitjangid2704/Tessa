@@ -42,6 +42,7 @@ export const qk = {
     diff: (runId: string, against: string | null) => ["runs", runId, "diff", against] as const,
     report: (runId: string) => ["runs", runId, "report"] as const,
     reportHtml: (runId: string) => ["runs", runId, "report-html"] as const,
+    gate: (runId: string) => ["runs", runId, "gate"] as const,
   },
   runScenarios: {
     all: () => ["run-scenarios"] as const,
@@ -65,46 +66,6 @@ export const qk = {
     map: (targetId: string, planId: string | null, filters: object) =>
       ["coverage", targetId, planId, filters] as const,
   },
-  generation: {
-    all: () => ["generation"] as const,
-    run: (runId: string) => ["generation", runId] as const,
-  },
-  personas: {
-    all: () => ["personas"] as const,
-    list: (targetId: string, filters?: object) =>
-      filters === undefined
-        ? (["personas", targetId] as const)
-        : (["personas", targetId, filters] as const),
-    detail: (personaId: string) => ["personas", "detail", personaId] as const,
-  },
-  goals: {
-    all: () => ["goals"] as const,
-    list: (targetId: string, filters?: object) =>
-      filters === undefined
-        ? (["goals", targetId] as const)
-        : (["goals", targetId, filters] as const),
-    detail: (goalId: string) => ["goals", "detail", goalId] as const,
-  },
-  simSessions: {
-    all: () => ["sim-sessions"] as const,
-    list: (runId: string, filters?: object) =>
-      filters === undefined
-        ? (["sim-sessions", runId] as const)
-        : (["sim-sessions", runId, filters] as const),
-    detail: (simSessionId: string) => ["sim-sessions", "detail", simSessionId] as const,
-  },
-  redteam: {
-    all: () => ["redteam"] as const,
-    families: () => ["redteam", "families"] as const,
-    rounds: (runId: string) => ["redteam", "rounds", runId] as const,
-  },
-  attacks: {
-    all: () => ["attacks"] as const,
-    list: (runId: string, filters?: object) =>
-      filters === undefined
-        ? (["attacks", runId] as const)
-        : (["attacks", runId, filters] as const),
-  },
   mutants: {
     all: () => ["mutants"] as const,
     list: (targetId: string, filters?: object) =>
@@ -122,7 +83,6 @@ export const qk = {
   calibration: {
     all: () => ["calibration"] as const,
     report: (targetId: string | null) => ["calibration", "report", targetId] as const,
-    fit: (runId: string) => ["calibration", "fit", runId] as const,
   },
   dashboard: {
     all: () => ["dashboard"] as const,
@@ -143,25 +103,10 @@ export const qk = {
     unread: () => ["notifications", "unread"] as const,
     list: (filters: object) => ["notifications", "list", filters] as const,
   },
-  contracts: {
-    all: () => ["contracts"] as const,
-    lists: () => ["contracts", "list"] as const,
-    list: (filters: object) => ["contracts", "list", filters] as const,
-    detail: (contractCheckId: string) => ["contracts", "detail", contractCheckId] as const,
-  },
-  library: {
-    all: () => ["library"] as const,
-    list: (filters: object) => ["library", filters] as const,
-  },
-  bundleSource: (targetId: string) => ["bundle-source", targetId] as const,
   users: {
     all: () => ["users"] as const,
     lists: () => ["users", "list"] as const,
     list: (filters: object) => ["users", "list", filters] as const,
-  },
-  teams: {
-    all: () => ["teams"] as const,
-    list: () => ["teams", "list"] as const,
   },
   retention: () => ["retention"] as const,
   proposals: {
@@ -180,22 +125,6 @@ export const qk = {
   auditEvents: {
     all: () => ["audit-events"] as const,
     list: (filters: object) => ["audit-events", filters] as const,
-  },
-  liveProbes: (targetId: string | null, windowHours: number | null) =>
-    ["live-probes", targetId, windowHours] as const,
-  runGroups: {
-    all: () => ["run-groups"] as const,
-    detail: (runGroupId: string) => ["run-groups", "detail", runGroupId] as const,
-  },
-  replays: {
-    all: () => ["replays"] as const,
-    lists: () => ["replays", "list"] as const,
-    list: (filters: object) => ["replays", "list", filters] as const,
-    detail: (replayId: string) => ["replays", "detail", replayId] as const,
-    records: (replayId: string, filters?: object) =>
-      filters === undefined
-        ? (["replays", "records", replayId] as const)
-        : (["replays", "records", replayId, filters] as const),
   },
   seeds: {
     all: () => ["seeds"] as const,
@@ -258,6 +187,7 @@ export const qk = {
     environment: (targetId: string) => ["targets", "environment", targetId] as const,
     health: (targetId: string) => ["targets", "health", targetId] as const,
     bundles: (targetId: string) => ["targets", "bundles", targetId] as const,
+    setup: (targetId: string) => ["targets", "setup", targetId] as const,
   },
   promptIssues: {
     detail: (promptIssueId: string) => ["prompt-issues", promptIssueId] as const,
@@ -289,4 +219,18 @@ export const qk = {
     [...CATALOG_ROOT, targetId, bundleId, filters] as const,
   appKinds: () => ["app-kinds"] as const,
   limits: () => ["limits"] as const,
+  demo: () => ["demo"] as const,
+  trust: (runId: string | null, targetId: string | null) => ["trust", runId, targetId] as const,
+  traceability: (targetId: string) => ["traceability", targetId] as const,
+  questions: (targetId: string, filters?: object) =>
+    filters === undefined
+      ? (["questions", targetId] as const)
+      : (["questions", targetId, filters] as const),
+  liveSessions: {
+    all: () => ["live-sessions"] as const,
+    lists: () => ["live-sessions", "list"] as const,
+    list: (targetId: string, filters: object) =>
+      ["live-sessions", "list", targetId, filters] as const,
+    detail: (sessionId: string) => ["live-sessions", "detail", sessionId] as const,
+  },
 } as const;

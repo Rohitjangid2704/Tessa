@@ -39,6 +39,7 @@ from tessa_api.services.prompt_composer import (
     PromptCompositionError,
     render_discovery,
     render_fixup,
+    template_uses_answers,
 )
 from tessa_api.services.prompts.author import render_author
 from tessa_api.services.prompts.author_source import (
@@ -144,6 +145,15 @@ def composition_failed(error: PromptCompositionError) -> ApiError:
     return ApiError(500, "internal_error", f"The prompt template cannot be rendered: {error}")
 
 
+async def load_answers(session: AsyncSession, target: Target, template_text: str) -> str:
+    # Only templates that carry ANSWERS_BLOCK ask for the answers; older versions do not.
+    if not template_uses_answers(template_text):
+        return ""
+    from tessa_api.services.question_answers import answers_block
+
+    return await answers_block(session, target.id)
+
+
 async def issue_discovery(
     session: AsyncSession,
     settings: Settings,
@@ -162,6 +172,7 @@ async def issue_discovery(
             target.target_token,
             target.app_kind,
             hint_ids,
+            await load_answers(session, target, template.text),
         )
     except PromptCompositionError as error:
         raise composition_failed(error) from error
@@ -263,7 +274,13 @@ async def issue_author(
     else:
         inputs, bundle = await load_author_inputs(session, target, params.cell_ids or [], issue_id)
     try:
-        text = render_author(template.text, settings.public_api_url, target.target_token, inputs)
+        text = render_author(
+            template.text,
+            settings.public_api_url,
+            target.target_token,
+            inputs,
+            await load_answers(session, target, template.text),
+        )
     except PromptCompositionError as error:
         raise composition_failed(error) from error
     return PromptIssueRow(
@@ -359,7 +376,13 @@ async def issue_propose(
     issue_id = new_id()
     inputs, bundle = await load_propose_inputs(session, target, params, issue_id)
     try:
-        text = render_propose(template.text, settings.public_api_url, target.target_token, inputs)
+        text = render_propose(
+            template.text,
+            settings.public_api_url,
+            target.target_token,
+            inputs,
+            await load_answers(session, target, template.text),
+        )
     except PromptCompositionError as error:
         raise composition_failed(error) from error
     return PromptIssueRow(
@@ -373,6 +396,10 @@ async def issue_propose(
             "focus": list(inputs.focus),
             "bundle_version": bundle.version,
             "previous_items": len(inputs.previous),
+            "history_failing": len(inputs.history.failing),
+            "history_flaky": len(inputs.history.flaky),
+            "history_mutants": len(inputs.history.mutants),
+            "history_uncovered": len(inputs.history.uncovered),
         },
         text=text,
         bundle_id=bundle.id,
