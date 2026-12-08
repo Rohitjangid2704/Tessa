@@ -36,6 +36,9 @@ api/data/
 planning-notes/
 !api/tests/fixtures/**/README.md
 !/README.md
+!/api/README.md
+!/demo/README.md
+!/plugin/README.md
 !/CONTRIBUTING.md
 !/SECURITY.md
 !docs/**/*.md
