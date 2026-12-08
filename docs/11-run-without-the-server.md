@@ -222,7 +222,7 @@ An error prints one line on stderr and no traceback. Set `TESSA_DEBUG=1` to get 
 
 ## Use it in CI
 
-The `cli` job in [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) runs the command against the demo app with its database, started without the defect, so it must exit 0. It leaves out the browser scenario because the job does not install Chromium. A job for your own app looks like this:
+A job for your own app looks like this:
 
 ```yaml
 jobs:
